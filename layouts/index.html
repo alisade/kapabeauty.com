@@ -1,490 +1,907 @@
-{{- $s := site.Data.studio -}}
 <!DOCTYPE html>
-<html lang="{{ site.LanguageCode | default "en-us" }}">
+<html lang="en" class="scroll-smooth">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ $s.name }} - {{ $s.tagline }}</title>
-  <meta name="description" content="{{ $s.bio }}">
-  <link rel="canonical" href="{{ site.BaseURL }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Belle Nail Studio &amp; Spa | Premium Nail Care &amp; Artistry in Thousand Oaks, CA</title>
+    <meta name="description" content="Russian &amp; e-file manicures, gel, and custom nail art in Thousand Oaks, CA. Book your appointment online.">
+    <link rel="canonical" href="https://labellenailstudio.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="La Belle Nail Studio">
+    <meta property="og:description" content="Russian &amp; e-file manicures, gel, and custom nail art in Thousand Oaks, CA. Book your appointment online.">
+    <meta property="og:url" content="https://labellenailstudio.com/">
+    <link rel="icon" href="https://labellenailstudio.com/favicon.ico">
+    
+    <!-- Google Fonts: High-Fashion Editorial Serifs & Clean Geometric Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: '#141210',
+                        alabaster: '#FBF9F6',
+                        creamNude: '#F6F1EB',
+                        warmBeige: '#EAE0D5',
+                        champagneNude: '#DFD3C3',
+                        travertine: '#CBBBA8',
+                        taupe: '#8C7B6B',
+                        crimson: '#C8102E',
+                        crimsonDark: '#9E0B22'
+                    },
+                    fontFamily: {
+                        display: ['"Playfair Display"', 'Georgia', 'serif'],
+                        editorial: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Montserrat"', 'sans-serif'],
+                    },
+                    letterSpacing: {
+                        widestPlus: '0.24em',
+                    }
+                }
+            }
+        }
+    </script>
 
-  <!-- Open Graph -->
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="{{ $s.name }}">
-  <meta property="og:description" content="{{ $s.bio }}">
-  <meta property="og:url" content="{{ site.BaseURL }}">
+    <style>
+        /* Custom Editorial Touches, Travertine Grain & Surrealist Paper-Tear Styling */
+        body {
+            background-color: #F6F1EB;
+            color: #141210;
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+        }
 
-  <link rel="icon" href="/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+        /* Subtle Travertine / Warm Plaster Texture Overlay */
+        .travertine-surface {
+            background-color: #EAE0D5;
+            background-image: 
+                radial-gradient(at 18% 22%, rgba(251, 249, 246, 0.75) 0px, transparent 55%),
+                radial-gradient(at 84% 78%, rgba(203, 187, 168, 0.42) 0px, transparent 60%),
+                radial-gradient(at 50% 50%, rgba(223, 211, 195, 0.5) 0px, transparent 70%);
+        }
 
-  <style>
-    :root {
-      --bg-top: #f6efe7;
-      --bg-bottom: #e9ddcf;
-      --card: #fffdfb;
-      --ink: #2e2823;
-      --muted: #8a7f72;
-      --line: #e7dccd;
-      --accent: #8a6f57;
-      --accent-ink: #fffaf3;
-      --star: #c8973f;
-      --radius: 16px;
-      --serif: "Cormorant Garamond", Georgia, serif;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { -webkit-text-size-adjust: 100%; }
-    body {
-      font-family: var(--sans);
-      color: var(--ink);
-      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
-      background-attachment: fixed;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-    .wrap {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 0 20px 64px;
-    }
+        /* Realistic Layered Paper Shadow Depth */
+        .paper-shadow-deep {
+            filter: drop-shadow(12px 18px 26px rgba(20, 18, 16, 0.28));
+        }
 
-    /* ---------- Banner (cover photo) ---------- */
-    .banner {
-      width: 100%;
-      height: 210px;
-      background-color: #cdb4a0;
-      background-size: cover;
-      background-position: center;
-    }
-    .banner--default {
-      background:
-        radial-gradient(130% 90% at 50% 0%, rgba(255,255,255,.4), rgba(255,255,255,0) 62%),
-        linear-gradient(120deg, #ecd4c3 0%, #cda88f 46%, #a97e66 100%);
-    }
-    @media (min-width: 600px) { .banner { height: 264px; } }
+        .paper-shadow-soft {
+            filter: drop-shadow(-6px 8px 14px rgba(20, 18, 16, 0.16));
+        }
 
-    /* ---------- Hero ---------- */
-    .hero { text-align: center; margin-top: -62px; }
-    .avatar {
-      width: 104px; height: 104px;
-      border-radius: 50%;
-      margin: 0 auto 18px;
-      object-fit: cover;
-      border: 3px solid #fff;
-      box-shadow: 0 8px 24px rgba(70,55,40,.16);
-      background: var(--accent);
-      display: flex; align-items: center; justify-content: center;
-      font-family: var(--serif);
-      font-size: 40px; color: var(--accent-ink); letter-spacing: 1px;
-    }
-    .name {
-      font-family: var(--serif);
-      font-size: 34px; font-weight: 600;
-      letter-spacing: .3px; line-height: 1.15;
-    }
-    .tagline {
-      color: var(--accent); font-weight: 600;
-      font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase;
-      margin-top: 8px;
-    }
-    .bio { color: var(--muted); font-size: 15px; margin: 14px auto 0; max-width: 34ch; }
+        /* Subtle Floating Avant-Garde Motion */
+        @keyframes editorialFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(0.4deg); }
+        }
+        .animate-editorial-float {
+            animation: editorialFloat 7s ease-in-out infinite;
+        }
 
-    .rating {
-      display: inline-flex; align-items: center; gap: 8px;
-      margin-top: 16px; padding: 6px 14px;
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: 999px; font-size: 13.5px; font-weight: 500;
-      color: inherit; text-decoration: none; cursor: pointer;
-      transition: border-color .15s;
-    }
-    .rating:hover { border-color: var(--accent); }
-    .rating .stars { color: var(--star); letter-spacing: 1px; }
-    .rating .count { color: var(--muted); }
+        /* Subtle Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F6F1EB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #8C7B6B;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #C8102E;
+        }
 
-    .location {
-      display: inline-flex; align-items: center; gap: 6px;
-      margin-top: 12px; color: var(--muted); font-size: 13.5px;
-      text-decoration: none;
-    }
-    .location:hover { color: var(--ink); }
+        /* Editorial Image Zoom Hover */
+        .lookbook-card img,
+        .lookbook-card svg {
+            transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .lookbook-card:hover img,
+        .lookbook-card:hover svg {
+            transform: scale(1.04);
+        }
 
-    /* ---------- Link buttons (Linktree) ---------- */
-    .links { margin: 28px 0 8px; display: flex; flex-direction: column; gap: 12px; }
-    .link {
-      display: flex; align-items: center; gap: 12px;
-      padding: 15px 18px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      color: var(--ink); text-decoration: none;
-      font-weight: 500; font-size: 15.5px;
-      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
-      box-shadow: 0 1px 2px rgba(70,55,40,.04);
-    }
-    .link:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(70,55,40,.12); }
-    .link .ico { flex: 0 0 22px; height: 22px; color: var(--accent); }
-    .link .label { flex: 1; }
-    .link .chev { color: var(--muted); flex: 0 0 auto; }
-    .link.primary {
-      background: var(--accent); color: var(--accent-ink);
-      border-color: var(--accent); font-weight: 600;
-    }
-    .link.primary .ico, .link.primary .chev { color: var(--accent-ink); }
+        /* Active Tab Underline Animation */
+        .tab-btn {
+            position: relative;
+        }
+        .tab-btn::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background-color: #C8102E;
+            transition: width 0.3s ease;
+        }
+        .tab-btn.active::after {
+            width: 100%;
+        }
 
-    /* ---------- Section ---------- */
-    .section { margin-top: 40px; }
-    .section-title {
-      font-family: var(--serif); font-size: 24px; font-weight: 600;
-      text-align: center; margin-bottom: 4px;
-    }
-    .section-sub {
-      text-align: center; color: var(--muted); font-size: 13px;
-      letter-spacing: 1px; text-transform: uppercase; margin-bottom: 20px;
-    }
-
-    /* ---------- Service menu (Fresha) ---------- */
-    .menu-card {
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: var(--radius); overflow: hidden;
-    }
-    .cat + .cat { border-top: 1px solid var(--line); }
-    .cat-name {
-      font-family: var(--serif); font-size: 19px; font-weight: 600;
-      padding: 18px 20px 10px;
-    }
-    .svc {
-      display: flex; align-items: flex-start; gap: 14px;
-      padding: 14px 20px; border-top: 1px solid var(--line);
-    }
-    .svc-main { flex: 1; min-width: 0; }
-    .svc-name { font-weight: 600; font-size: 15px; }
-    .svc-desc { color: var(--muted); font-size: 13px; margin-top: 2px; }
-    .svc-meta { color: var(--muted); font-size: 12.5px; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
-    .svc-right { text-align: right; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-    .svc-price { font-weight: 600; font-size: 15px; white-space: nowrap; }
-    .svc-book {
-      font-size: 12.5px; font-weight: 600; text-decoration: none;
-      color: var(--accent); border: 1px solid var(--line);
-      padding: 5px 12px; border-radius: 999px; white-space: nowrap;
-      transition: background .12s ease, color .12s ease;
-    }
-    .svc-book:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-
-    .menu-cta { margin-top: 16px; }
-
-    /* ---------- Hours ---------- */
-    .hours-card {
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 8px 20px;
-    }
-    .hour-row {
-      display: flex; justify-content: space-between;
-      padding: 10px 0; font-size: 14.5px;
-      border-top: 1px solid var(--line);
-    }
-    .hour-row:first-child { border-top: none; }
-    .hour-row .day { color: var(--muted); }
-    .hour-row.closed .time { color: var(--muted); }
-
-    /* ---------- Footer ---------- */
-    footer { text-align: center; margin-top: 44px; color: var(--muted); font-size: 13px; }
-    .socials { display: flex; justify-content: center; gap: 18px; margin-bottom: 16px; }
-    .socials a { color: var(--accent); }
-    .socials a:hover { color: var(--ink); }
-    footer .addr { max-width: 30ch; margin: 0 auto 8px; }
-    footer a { color: inherit; }
-
-    @media (max-width: 420px) {
-      .name { font-size: 29px; }
-      .wrap { padding-top: 28px; }
-    }
-
-    /* ---------- Shrinking sticky header (T14) ---------- */
-    .topbar {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      transform: translateY(-100%); opacity: 0;
-      transition: transform .28s ease, opacity .28s ease;
-      background: rgba(246, 239, 231, .9);
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--line);
-      box-shadow: 0 2px 12px rgba(70, 55, 40, .07);
-    }
-    .topbar.show { transform: translateY(0); opacity: 1; }
-    .topbar-in {
-      max-width: 600px; margin: 0 auto; padding: 9px 18px;
-      display: flex; align-items: center; gap: 11px;
-    }
-    .tb-logo {
-      width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: 0 0 auto;
-      border: 2px solid #fff; box-shadow: 0 2px 8px rgba(70, 55, 40, .14);
-      background: var(--accent); display: flex; align-items: center; justify-content: center;
-      font-family: var(--serif); font-size: 15px; color: var(--accent-ink);
-    }
-    .tb-name {
-      flex: 1; min-width: 0; font-family: var(--serif); font-size: 18px; font-weight: 600;
-      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .tb-book {
-      flex: 0 0 auto; background: var(--accent); color: var(--accent-ink); text-decoration: none;
-      font-weight: 600; font-size: 13.5px; padding: 8px 16px; border-radius: 999px; white-space: nowrap;
-    }
-    .tb-book:hover { opacity: .93; }
-    @media (prefers-reduced-motion: reduce) { .topbar { transition: none; } }
-
-    /* ---------- Booking modal (single-page overlay) ---------- */
-    /* height:100dvh tracks the visible viewport on iOS (survives the Safari
-       toolbar show/hide); vh is the fallback for older browsers. */
-    .bookmodal { position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100dvh; z-index: 200; display: none; }
-    .bookmodal.open { display: flex; align-items: center; justify-content: center; }
-    .bookmodal-backdrop {
-      position: fixed; inset: 0; background: rgba(46, 40, 35, .5);
-      opacity: 0; transition: opacity .25s ease; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-    }
-    .bookmodal.open .bookmodal-backdrop { opacity: 1; }
-    .bookmodal-panel {
-      position: relative; z-index: 1;
-      width: min(620px, 96vw);
-      height: min(760px, 92vh); height: min(760px, 92dvh); max-height: 100%;
-      background: #f6efe7; border-radius: 20px; overflow: hidden;
-      box-shadow: 0 24px 60px rgba(46, 40, 35, .3);
-      opacity: 0; transform: translateY(14px);
-      transition: opacity .25s ease, transform .25s ease;
-      display: flex; overscroll-behavior: contain;
-    }
-    .bookmodal.open .bookmodal-panel { opacity: 1; transform: translateY(0); }
-    .bookmodal-frame { flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: #f6efe7; }
-    @media (max-width: 600px) {
-      .bookmodal.open { align-items: flex-end; }
-      .bookmodal-panel { width: 100%; height: 94vh; height: 94dvh; max-height: 94dvh; border-radius: 20px 20px 0 0; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .bookmodal-backdrop, .bookmodal-panel { transition: none; }
-    }
-  </style>
+        /* Marquee Animation */
+        @keyframes marquee {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+        .animate-marquee {
+            display: flex;
+            width: max-content;
+            animation: marquee 32s linear infinite;
+        }
+        .animate-marquee:hover {
+            animation-play-state: paused;
+        }
+    </style>
 </head>
-<body>
-  <!-- Shrinking sticky header: appears when the big logo scrolls off (T14) -->
-  <header id="topbar" class="topbar" aria-hidden="true">
-    <div class="topbar-in">
-      {{ if $s.avatar }}<img class="tb-logo" src="{{ $s.avatar }}" alt="">{{ else }}<div class="tb-logo">{{ $s.initials }}</div>{{ end }}
-      <span class="tb-name">{{ $s.name }}</span>
-      <a class="tb-book" href="{{ $s.bookingURL }}"{{ if hasPrefix $s.bookingURL "http" }} target="_blank" rel="noopener"{{ end }}>Book</a>
+<body class="antialiased selection:bg-crimson selection:text-white">
+
+    <!-- La Belle monogram (same artwork as /images/logo.svg), reused in the header and footer -->
+    <svg width="0" height="0" class="absolute" aria-hidden="true"><symbol id="lb-logo" viewBox="0 0 320 320"><circle cx="160" cy="160" r="160" fill="#eecfb2"/><g transform="translate(100.21,77.50) scale(0.9270)"><g transform="translate(0.000000,178.000000) scale(0.100000,-0.100000)"
+fill="#141010" stroke="none">
+<path d="M125 1685 c-22 -7 -39 -17 -38 -21 1 -5 9 -29 18 -52 21 -58 18
+-1043 -2 -1050 -7 -2 -13 -12 -13 -23 0 -17 8 -19 95 -19 87 0 95 2 95 19 0
+10 -7 21 -15 25 -13 5 -15 77 -15 571 l0 565 -42 -1 c-24 -1 -61 -7 -83 -14z"/>
+<path d="M345 1243 c-62 -19 -60 -17 -41 -45 14 -20 16 -84 16 -565 0 -299 4
+-543 8 -543 5 0 19 22 31 49 l23 48 57 -34 c172 -104 433 -108 590 -9 170 108
+234 318 151 495 -102 216 -410 300 -634 175 -24 -14 -50 -31 -56 -39 -7 -8
+-16 -15 -21 -15 -5 0 -9 113 -9 250 l0 250 -32 -1 c-18 0 -55 -7 -83 -16z
+m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
+-24 270 l0 238 36 28 c100 76 256 92 368 37z"/>
+</g></g></symbol></svg>
+
+    <!-- Top Micro-Announcement Bar -->
+    <div class="bg-obsidian text-creamNude text-[10px] sm:text-xs tracking-widestPlus uppercase py-2.5 px-4 border-b border-travertine/20">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 text-center">
+            <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="text-champagneNude hover:text-white transition-colors">1863 E Thousand Oaks Blvd, Thousand Oaks</a>
+            <span class="hidden md:inline text-travertine/50">|</span>
+            <span class="font-medium text-alabaster">10-Free, HEMA-Free &amp; Strictly MMA-Free Luxury Nail Artistry</span>
+            <span class="hidden lg:inline whitespace-nowrap text-champagneNude">Open 7 Days a Week</span>
+        </div>
     </div>
-  </header>
 
-  {{ if $s.banner }}
-  <div class="banner" style="background-image: url('{{ $s.banner }}');"></div>
-  {{ else }}
-  <div class="banner banner--default"></div>
-  {{ end }}
+    <!-- Sticky Minimalist Luxury Header in Warm Cream-Nude & Champagne -->
+    <header id="navbar" class="sticky top-0 z-40 bg-creamNude/95 backdrop-blur-md border-b border-travertine/50 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between">
+            
+            <!-- Bespoke La Belle Logo in Warm Champagne Nude, Gold-Taupe & Obsidian -->
+            <a href="#" class="flex items-center gap-3.5 group focus:outline-none">
+                <svg class="w-11 h-11 shrink-0 rounded-full border border-travertine shadow-sm group-hover:border-crimson transition-colors duration-300" aria-hidden="true"><use href="#lb-logo"/></svg>
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-display font-bold text-2xl tracking-[0.2em] text-obsidian leading-none">LA BELLE</span>
+                    </div>
+                    <span class="text-[9px] font-medium tracking-[0.3em] uppercase text-taupe mt-1">Nail Studio &amp; Spa</span>
+                </div>
+            </a>
 
-  <main class="wrap">
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex items-center gap-9 text-xs font-medium uppercase tracking-widest text-obsidian/85">
+                <a href="#philosophy" class="hover:text-crimson transition-colors">Atelier &amp; Craft</a>
+                <a href="#services" class="hover:text-crimson transition-colors">Service Menu</a>
+                <a href="#lookbook" class="hover:text-crimson transition-colors">Lookbook</a>
+                <a href="https://labellenailstudio.com/gift/" class="hidden lg:inline hover:text-crimson transition-colors">Gift Cards</a>
+                <a href="#visit" class="hover:text-crimson transition-colors">Visit</a>
+            </nav>
 
-    <!-- ===================== HERO ===================== -->
-    <header class="hero">
-      {{ if $s.avatar }}
-        <img class="avatar" src="{{ $s.avatar }}" alt="{{ $s.name }}">
-      {{ else }}
-        <div class="avatar">{{ $s.initials }}</div>
-      {{ end }}
+            <!-- Action Controls -->
+            <div class="flex items-center gap-3 sm:gap-5">
+                <a href="tel:+18053729916" class="hidden xl:flex items-center gap-2 text-xs font-medium tracking-wider text-obsidian/85 hover:text-crimson transition-colors">
+                    <svg class="w-3.5 h-3.5 text-crimson" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                    </svg>
+                    (805) 372-9916
+                </a>
 
-      <h1 class="name">{{ $s.name }}</h1>
-      {{ with $s.tagline }}<div class="tagline">{{ . }}</div>{{ end }}
-      {{ with $s.bio }}<p class="bio">{{ . }}</p>{{ end }}
+                <a href="https://labellenailstudio.com/book/" class="text-center bg-crimson hover:bg-obsidian text-white text-[11px] sm:text-xs font-semibold uppercase tracking-widest px-5 sm:px-7 py-3 rounded-full shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer">
+                    Book Now
+                </a>
 
-      {{ if $s.rating }}
-      <a class="rating" id="ratingLink" href="{{ $s.mapsURL }}" target="_blank" rel="noopener" title="See our reviews on Google">
-        <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-        <strong>{{ $s.rating }}</strong>
-        <span class="count">({{ $s.reviewCount }} review{{ if ne $s.reviewCount "1" }}s{{ end }})</span>
-      </a>
-      {{ end }}
+                <!-- Mobile Menu Toggle -->
+                <button id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Toggle navigation menu" class="md:hidden p-2 rounded-lg text-obsidian hover:bg-warmBeige transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 7h16M4 12h16M4 17h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
 
-      {{ with $s.address }}
-      <div><a class="location" href="{{ $s.mapsURL }}" target="_blank" rel="noopener">
-        <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-        {{ . }}
-      </a></div>
-      {{ end }}
-
-      {{ if or $s.instagram $s.email $s.phone }}
-      <div class="socials" style="margin:14px 0 0">
-        {{ with $s.instagram }}<a href="{{ . }}" target="_blank" rel="noopener" aria-label="Instagram">{{ partial "svg-icon.html" "instagram" }}</a>{{ end }}
-        {{ with $s.email }}<a href="mailto:{{ . }}" aria-label="Email">{{ partial "svg-icon.html" "mail" }}</a>{{ end }}
-        {{ with $s.phone }}<a href="tel:{{ . }}" aria-label="Phone">{{ partial "svg-icon.html" "phone" }}</a>{{ end }}
-      </div>
-      {{ end }}
+        <!-- Mobile Dropdown Drawer -->
+        <div id="mobile-menu" class="hidden md:hidden bg-creamNude border-b border-travertine/60 px-6 py-6 space-y-4">
+            <a href="#philosophy" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Atelier &amp; Interior Craft</a>
+            <a href="#services" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Curated Service Menu</a>
+            <a href="#lookbook" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Editorial Lookbook</a>
+            <a href="https://labellenailstudio.com/gift/" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Gift Cards</a>
+            <a href="#visit" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Location &amp; Hours</a>
+            <div class="pt-2 border-t border-travertine/50">
+                <a href="https://labellenailstudio.com/book/" class="block text-center w-full bg-crimson text-white text-xs font-semibold uppercase tracking-widest py-3.5 rounded-full">
+                    Book Your Experience
+                </a>
+            </div>
+        </div>
     </header>
 
-    <!-- ===================== LINK BUTTONS ===================== -->
-    {{ with $s.links }}
-    <nav class="links">
-      {{ range . }}
-      <a class="link{{ if .primary }} primary{{ end }}" href="{{ .url }}"{{ if hasPrefix .url "http" }} target="_blank" rel="noopener"{{ end }}>
-        <span class="ico">{{ partial "svg-icon.html" .icon }}</span>
-        <span class="label">{{ .label }}</span>
-        <span class="chev">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-        </span>
-      </a>
-      {{ end }}
-    </nav>
-    {{ end }}
-
-    <!-- ===================== SERVICE MENU ===================== -->
-    {{ with $s.categories }}
-    <section class="section">
-      <h2 class="section-title">Services</h2>
-      <div class="section-sub">Book your appointment</div>
-      <div class="menu-card">
-        {{ range . }}
-        <div class="cat">
-          <div class="cat-name">{{ .name }}</div>
-          {{ range .services }}
-          <div class="svc">
-            <div class="svc-main">
-              <div class="svc-name">{{ .name }}</div>
-              {{ with .desc }}<div class="svc-desc">{{ . }}</div>{{ end }}
-              {{ with .duration }}<div class="svc-meta">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
-                {{ . }}
-              </div>{{ end }}
-            </div>
-            <div class="svc-right">
-              <div class="svc-price">{{ .price }}</div>
-              <a class="svc-book" href="{{ $s.bookingURL }}{{ with .bookingId }}?service={{ . }}{{ end }}"{{ if hasPrefix $s.bookingURL "http" }} target="_blank" rel="noopener"{{ end }}>Book</a>
-            </div>
-          </div>
-          {{ end }}
+    <!-- HERO SECTION: Surrealist Torn-Paper Avant-Garde Beauty Editorial in Warm Beige, Nude & Crimson -->
+    <section class="relative travertine-surface border-b border-travertine/60 overflow-hidden">
+        <!-- Giant Subtle Editorial Watermark in Warm Travertine -->
+        <div class="pointer-events-none select-none absolute -bottom-10 right-2 font-display font-extrabold text-[10rem] xl:text-[15.5rem] leading-none text-obsidian/[0.035] tracking-tight hidden lg:block">
+            BELLE
         </div>
-        {{ end }}
-      </div>
-      <div class="menu-cta">
-        <a class="link primary" href="{{ $s.bookingURL }}"{{ if hasPrefix $s.bookingURL "http" }} target="_blank" rel="noopener"{{ end }}>
-          <span class="ico">{{ partial "svg-icon.html" "calendar" }}</span>
-          <span class="label">See all services &amp; book</span>
-          <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
-        </a>
-      </div>
-    </section>
-    {{ end }}
 
-    <!-- ===================== HOURS ===================== -->
-    {{ with $s.hours }}
-    <section class="section">
-      <h2 class="section-title">Opening Hours</h2>
-      <div class="section-sub">When to find us</div>
-      <div class="hours-card">
-        {{ range . }}
-        <div class="hour-row{{ if eq (lower .time) "closed" }} closed{{ end }}">
-          <span class="day">{{ .day }}</span>
-          <span class="time">{{ .time }}</span>
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[85vh] lg:min-h-[min(85vh,64vw,800px)] items-center">
+                
+                <!-- LEFT COLUMN: Custom Surrealist Torn-Paper Beauty & Avant-Garde Stiletto Nail Art Composition -->
+                <div class="lg:col-span-6 relative aspect-[5/6] sm:aspect-auto sm:h-[640px] lg:h-[min(85vh,64vw,800px)] w-full flex items-center justify-center overflow-hidden bg-warmBeige">
+                    
+                    <!-- Hero photo: three versions, the next one on each page load. Only the chosen file is downloaded.
+                         object-position keeps the face and both hands in frame. -->
+                    <img id="hero-photo" alt="Woman with deep red lips and crimson, glitter and gold-accented nails looking through torn beige paper" class="w-full h-full object-cover object-[6%_50%] select-none" fetchpriority="high">
+                    <script>
+                        (function () {
+                            var photos = ['/images/hero-1.webp', '/images/hero-2.webp', '/images/hero-3.webp'];
+                            var i;
+                            try {
+                                i = (parseInt(localStorage.getItem('lbHero'), 10) + 1 || 0) % photos.length;
+                                localStorage.setItem('lbHero', i);
+                            } catch (e) {
+                                i = Math.floor(Math.random() * photos.length); // storage blocked
+                            }
+                            document.getElementById('hero-photo').src = photos[i];
+                        })();
+                    </script>
+                    <noscript><img alt="Woman with deep red lips and crimson, glitter and gold-accented nails looking through torn beige paper" src="/images/hero-1.webp" class="absolute inset-0 w-full h-full object-cover object-[6%_50%] select-none"></noscript>
+
+                    <!-- Avant-Garde Floating Editorial Caption Card in Warm Nude-Alabaster -->
+                    <div class="hidden sm:block absolute bottom-5 left-5 sm:bottom-8 sm:left-8 bg-alabaster/95 backdrop-blur-md border border-travertine p-4 sm:p-5 rounded-2xl max-w-[265px] shadow-xl">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="w-2 h-2 rounded-full bg-crimson animate-pulse"></span>
+                            <span class="text-[10px] font-semibold uppercase tracking-widest text-crimson">Issue No. 04 • Avant-Garde</span>
+                        </div>
+                        <p class="font-editorial italic text-lg leading-snug text-obsidian">
+                            "Rouge Stiletto &amp; Travertine Nude"
+                        </p>
+                        <p class="text-[11px] text-obsidian/70 mt-1">
+                            Hand-sculpted 10-Free soft gel &amp; editorial couture linework.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: Bold High-Contrast Editorial Serif & Warm Beige Negative Space -->
+                <div class="lg:col-span-6 px-6 sm:px-12 lg:px-16 py-14 lg:py-10 flex flex-col justify-center relative z-10">
+                    <div class="inline-flex items-center gap-3 mb-6">
+                        <span class="h-[1px] w-10 bg-crimson"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson">
+                            Premium Nail Care &amp; Artistry
+                        </span>
+                    </div>
+
+                    <h1 class="font-display font-bold text-4xl sm:text-6xl xl:text-[64px] text-obsidian leading-[1.06] tracking-tight mb-6">
+                        Your Nails Say <br/>
+                        <span class="italic font-medium text-crimson">Everything</span> <br/>
+                        About You.
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-obsidian/80 leading-relaxed max-w-md mb-6 font-normal">
+                        Russian &amp; e-file manicures, gel, and custom nail art in a warm travertine and champagne-nude sanctuary in Thousand Oaks, CA.
+                    </p>
+
+                    <!-- Google rating & address -->
+                    <div class="flex flex-col items-start gap-3 mb-9">
+                        <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" title="See our reviews on Google" class="inline-flex items-center gap-2 bg-alabaster/80 border border-travertine hover:border-crimson rounded-full px-4 py-2 text-xs text-obsidian transition-colors">
+                            <span class="text-crimson tracking-wider" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                            <strong class="font-semibold">5.0</strong>
+                            <span class="text-obsidian/65">(1 review on Google)</span>
+                        </a>
+                        <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs text-obsidian/75 hover:text-crimson transition-colors">
+                            <svg class="w-4 h-4 shrink-0 text-crimson" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            1863 E Thousand Oaks Blvd, Thousand Oaks, CA 91362
+                        </a>
+                    </div>
+
+                    <!-- Primary Crimson & Secondary Obsidian/Beige CTAs -->
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                        <a href="https://labellenailstudio.com/book/" class="bg-crimson hover:bg-crimsonDark text-white text-xs font-semibold uppercase tracking-widestPlus px-8 py-4 rounded-full shadow-lg shadow-crimson/25 hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3 cursor-pointer">
+                            <span>Book Your Experience</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+                            </svg>
+                        </a>
+
+                        <a href="#services" class="border border-obsidian/35 hover:border-obsidian bg-alabaster/60 hover:bg-obsidian hover:text-white text-obsidian text-xs font-semibold uppercase tracking-widestPlus px-8 py-4 rounded-full transition-all duration-300 text-center">
+                            Explore Menu
+                        </a>
+                    </div>
+
+                    <!-- Signature Editorial Highlights Strip -->
+                    <div class="grid grid-cols-3 gap-4 pt-12 mt-12 lg:pt-8 lg:mt-8 border-t border-travertine/70">
+                        <div>
+                            <span class="block font-display font-bold text-2xl sm:text-3xl text-obsidian">10-Free</span>
+                            <span class="text-[10px] uppercase tracking-wider text-obsidian/65 mt-1 block">HEMA &amp; Toxin Free</span>
+                        </div>
+                        <div>
+                            <span class="block font-display font-bold text-2xl sm:text-3xl text-crimson">0% MMA</span>
+                            <span class="text-[10px] uppercase tracking-wider text-obsidian/65 mt-1 block">Pure Nail Integrity</span>
+                        </div>
+                        <div>
+                            <span class="block font-display font-bold text-2xl sm:text-3xl text-obsidian">300+</span>
+                            <span class="text-[10px] uppercase tracking-wider text-obsidian/65 mt-1 block">Nude &amp; Couture Shades</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
         </div>
-        {{ end }}
-      </div>
     </section>
-    {{ end }}
 
-    <!-- ===================== FOOTER ===================== -->
-    <footer>
-      <div class="socials">
-        {{ with $s.instagram }}<a href="{{ . }}" target="_blank" rel="noopener" aria-label="Instagram">{{ partial "svg-icon.html" "instagram" }}</a>{{ end }}
-        {{ with $s.email }}<a href="mailto:{{ . }}" aria-label="Email">{{ partial "svg-icon.html" "mail" }}</a>{{ end }}
-        {{ with $s.phone }}<a href="tel:{{ . }}" aria-label="Phone">{{ partial "svg-icon.html" "phone" }}</a>{{ end }}
-      </div>
-      {{ with $s.address }}<p class="addr"><a href="{{ $s.mapsURL }}" target="_blank" rel="noopener">{{ . }}</a></p>{{ end }}
-      <p>&copy; {{ now.Year }} {{ $s.name }} &middot; <a href="/privacy/">Privacy Policy</a></p>
+    <!-- EDITORIAL MARQUEE TICKER -->
+    <div class="bg-obsidian text-creamNude py-3.5 overflow-hidden border-b border-obsidian">
+        <div class="animate-marquee flex items-center gap-10 text-[11px] font-medium uppercase tracking-widestPlus">
+            <span>Bespoke Avant-Garde Nail Artistry</span>
+            <span class="text-crimson">✦</span>
+            <span>Japanese Soft Gel &amp; Sculpted Builder</span>
+            <span class="text-crimson">✦</span>
+            <span>Carved Natural Travertine Stone Pedicure Bowls</span>
+            <span class="text-crimson">✦</span>
+            <span>Strictly 10-Free, HEMA-Free &amp; MMA-Free</span>
+            <span class="text-crimson">✦</span>
+            <span>East Thousand Oaks Blvd</span>
+            <span class="text-crimson">✦</span>
+            <span>Bespoke Avant-Garde Nail Artistry</span>
+            <span class="text-crimson">✦</span>
+            <span>Japanese Soft Gel &amp; Sculpted Builder</span>
+            <span class="text-crimson">✦</span>
+            <span>Carved Natural Travertine Stone Pedicure Bowls</span>
+            <span class="text-crimson">✦</span>
+            <span>Strictly 10-Free, HEMA-Free &amp; MMA-Free</span>
+            <span class="text-crimson">✦</span>
+            <span>East Thousand Oaks Blvd</span>
+            <span class="text-crimson">✦</span>
+        </div>
+    </div>
+
+    <!-- BRAND PHILOSOPHY & INTERIOR CRAFT SECTION (Warm Beige & Travertine Palette) -->
+    <section id="philosophy" class="py-20 sm:py-28 px-4 sm:px-8 max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            
+            <!-- Left Editorial Copy & Warm Beige Pillar Cards -->
+            <div class="lg:col-span-6 space-y-6">
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block">
+                    01 / The La Belle Sanctuary
+                </span>
+                
+                <h2 class="font-display font-bold text-3xl sm:text-5xl text-obsidian leading-[1.15]">
+                    Warm travertine serenity paired with <span class="font-editorial italic font-normal text-taupe">avant-garde</span> nail craft.
+                </h2>
+
+                <p class="text-sm sm:text-base text-obsidian/80 leading-relaxed">
+                    Designed in soothing tones of champagne nude, raw travertine stone, and warm sand on East Thousand Oaks Boulevard, La Belle reimagines the nail salon as an architectural, gallery-inspired sanctuary.
+                </p>
+
+                <p class="text-sm sm:text-base text-obsidian/80 leading-relaxed">
+                    Every lacquer, Japanese potted gel, and builder formula in our studio is strictly 10-Free, HEMA-free, and MMA-free - protecting your natural nail plate while our bespoke hand-carved stone pedicure bowls turn every visit into a restorative ritual.
+                </p>
+
+                <!-- Three Pillars Cards in Warm Beige & Champagne -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                    <div class="bg-warmBeige/75 border border-travertine/70 p-5 rounded-2xl">
+                        <div class="w-8 h-8 rounded-full bg-obsidian text-creamNude flex items-center justify-center font-editorial italic text-lg mb-3">I</div>
+                        <h3 class="font-display font-bold text-base text-obsidian mb-1">10-Free &amp; HEMA-Free</h3>
+                        <p class="text-xs text-obsidian/75 leading-relaxed">Breathable, low-odor luxury formulations engineered for sensitive skin and nail health.</p>
+                    </div>
+
+                    <div class="bg-warmBeige/75 border border-travertine/70 p-5 rounded-2xl">
+                        <div class="w-8 h-8 rounded-full bg-crimson text-white flex items-center justify-center font-editorial italic text-lg mb-3">II</div>
+                        <h3 class="font-display font-bold text-base text-obsidian mb-1">Carved Stone Bowls</h3>
+                        <p class="text-xs text-obsidian/75 leading-relaxed">Pipeless, hygienic natural stone pedicure basins paired with organic botanical soaks.</p>
+                    </div>
+
+                    <div class="bg-warmBeige/75 border border-travertine/70 p-5 rounded-2xl">
+                        <div class="w-8 h-8 rounded-full bg-obsidian text-creamNude flex items-center justify-center font-editorial italic text-lg mb-3">III</div>
+                        <h3 class="font-display font-bold text-base text-obsidian mb-1">Editorial Artists</h3>
+                        <p class="text-xs text-obsidian/75 leading-relaxed">Specialists in micro-French linework, Russian cuticle care, and sculpted stiletto extensions.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Dual-Image Editorial Collage in Warm Nude & Travertine Tones -->
+            <div class="lg:col-span-6">
+                <div class="grid grid-cols-12 gap-4 sm:gap-6 items-end">
+                    <div class="col-span-7 relative">
+                        <div class="overflow-hidden rounded-2xl shadow-lg border border-travertine aspect-[3/4] bg-warmBeige">
+                            <img 
+                                src="https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=900&q=85" 
+                                onerror="this.src='https://placehold.co/600x800/DFD3C3/141210?text=MINIMALIST+NUDE+ART'"
+                                alt="Minimalist geometric nude and noir nail art at La Belle" 
+                                class="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                            />
+                        </div>
+                        <span class="block text-[10px] uppercase tracking-widest text-taupe font-medium mt-3">
+                            Fig 01. Champagne Nude &amp; Graphic Linework
+                        </span>
+                    </div>
+
+                    <div class="col-span-5 relative mb-8">
+                        <div class="overflow-hidden rounded-2xl shadow-lg border border-travertine aspect-[3/4] bg-warmBeige">
+                            <img 
+                                src="https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&w=800&q=85" 
+                                onerror="this.src='https://placehold.co/500x700/141210/F6F1EB?text=TRAVERTINE+SPA+RITUAL'"
+                                alt="Luxury warm travertine spa manicure ritual" 
+                                class="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                            />
+                        </div>
+                        <div class="bg-obsidian text-creamNude p-4 rounded-xl -mt-10 mx-3 relative z-10 shadow-md border border-travertine/30">
+                            <p class="font-editorial italic text-base leading-snug text-champagneNude">
+                                "Hospital-grade autoclave sterilization &amp; single-use files for every guest."
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- CURATED INTERACTIVE SERVICE MENU (Warm Beige & Champagne Card Styling) -->
+    <section id="services" class="py-20 sm:py-28 travertine-surface border-y border-travertine/60">
+        <div class="max-w-6xl mx-auto px-4 sm:px-8">
+            
+            <!-- Section Header -->
+            <div class="text-center max-w-2xl mx-auto mb-14">
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-3">
+                    02 / Curated Menu
+                </span>
+                <h2 class="font-display font-bold text-3xl sm:text-5xl text-obsidian mb-4">
+                    Bespoke Nail &amp; Spa Rituals
+                </h2>
+                <p class="text-sm text-obsidian/75 leading-relaxed">
+                    Choose a treatment to see open times and book your appointment online.
+                </p>
+            </div>
+
+            <!-- Interactive Category Tabs -->
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-8 border-b border-travertine pb-4 mb-12" role="tablist">
+                <button onclick="switchServiceTab('manicures')" id="tab-manicures" class="tab-btn active text-xs sm:text-sm font-semibold uppercase tracking-widest text-obsidian pb-2 px-2 cursor-pointer transition-colors">
+                    Manicures
+                </button>
+                <button onclick="switchServiceTab('pedicures')" id="tab-pedicures" class="tab-btn text-xs sm:text-sm font-semibold uppercase tracking-widest text-obsidian/60 hover:text-obsidian pb-2 px-2 cursor-pointer transition-colors">
+                    Pedicures
+                </button>
+                <button onclick="switchServiceTab('art')" id="tab-art" class="tab-btn text-xs sm:text-sm font-semibold uppercase tracking-widest text-obsidian/60 hover:text-obsidian pb-2 px-2 cursor-pointer transition-colors">
+                    Nail Art &amp; Add-ons
+                </button>
+                
+            </div>
+
+            <!-- Dynamic Service List Container -->
+            <div id="service-menu-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Full booking CTA -->
+            <div class="mt-12 text-center">
+                <a href="https://labellenailstudio.com/book/" class="inline-flex items-center justify-center gap-3 bg-crimson hover:bg-obsidian text-white text-xs font-semibold uppercase tracking-widestPlus px-8 py-4 rounded-full transition-colors duration-300 shadow-md">
+                    See All Services &amp; Book <span aria-hidden="true">→</span>
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- EDITORIAL LOOKBOOK GALLERY (Warm Nude Minimalism, Crimson Couture, Chrome & Tortoiseshell) -->
+    <section id="lookbook" class="py-20 sm:py-28 px-4 sm:px-8 max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
+            <div>
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-3">
+                    03 / Visual Archive
+                </span>
+                <h2 class="font-display font-bold text-3xl sm:text-5xl text-obsidian">
+                    The Editorial Lookbook
+                </h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <p class="text-xs sm:text-sm text-obsidian/75 max-w-xs">
+                    Signature creations from our Thousand Oaks studio. Follow <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="font-semibold text-obsidian hover:text-crimson underline">@wearelabelle</a> for daily editorial drops.
+                </p>
+            </div>
+        </div>
+
+        <!-- Asymmetric 4-Card Editorial Masonry Showcase -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
+            
+            <!-- Card 1: Tall Editorial Crimson Couture -->
+            <div class="lg:col-span-5 lookbook-card group relative overflow-hidden rounded-2xl bg-obsidian aspect-[4/5] border border-travertine/50">
+                <img 
+                    src="https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=85" 
+                    onerror="this.src='https://placehold.co/700x900/C8102E/FBF9F6?text=LA+BELLE+ROUGE+COUTURE'"
+                    alt="La Belle Rouge Couture High-Gloss Almond Set" 
+                    class="w-full h-full object-cover opacity-90"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/20 to-transparent p-6 sm:p-8 flex flex-col justify-end">
+                    <span class="text-[10px] uppercase tracking-widestPlus text-crimson font-semibold bg-creamNude px-3 py-1 rounded-full w-fit mb-3">Crimson Couture</span>
+                    <h3 class="font-display font-bold text-2xl text-white">La Belle Rouge Gloss</h3>
+                    <p class="text-xs text-creamNude/80 mt-1 mb-4">Sculpted almond silhouette in high-pigment 10-Free crimson lacquer.</p>
+                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-crimson transition-colors flex items-center gap-2 w-fit cursor-pointer">
+                        Book This Look <span>→</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Middle Column: Stacked Editorial Cards (Nude Minimalism & Tortoiseshell Art) -->
+            <div class="lg:col-span-4 flex flex-col gap-6">
+                <!-- Card 2: Nude Minimalism -->
+                <div class="lookbook-card group relative overflow-hidden rounded-2xl bg-warmBeige aspect-[4/3] border border-travertine/60">
+                    <img 
+                        src="https://images.unsplash.com/photo-1607779097040-26e80aa78e66?auto=format&fit=crop&w=800&q=85" 
+                        onerror="this.src='https://placehold.co/700x525/DFD3C3/141210?text=CHAMPAGNE+NUDE+MINIMALISM'"
+                        alt="Champagne Nude Minimalist Micro-French" 
+                        class="w-full h-full object-cover"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-obsidian/85 via-transparent to-transparent p-6 flex flex-col justify-end">
+                        <span class="text-[10px] uppercase tracking-widest text-champagneNude">Nude Minimalism</span>
+                        <h3 class="font-display font-bold text-xl text-white">Champagne Silk Micro-French</h3>
+                    </div>
+                </div>
+
+                <!-- Card 3: Tortoiseshell & Amber Editorial Art -->
+                <div class="lookbook-card group relative overflow-hidden rounded-2xl bg-warmBeige aspect-[4/3] border border-travertine/60">
+                    <img 
+                        src="https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=800&q=85" 
+                        onerror="this.src='https://placehold.co/700x525/8C7B6B/FBF9F6?text=TORTOISESHELL+%26+NOIR+ART'"
+                        alt="Tortoiseshell and Noir Graphic Nail Art" 
+                        class="w-full h-full object-cover"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-obsidian/85 via-transparent to-transparent p-6 flex flex-col justify-end">
+                        <span class="text-[10px] uppercase tracking-widest text-champagneNude">Tortoiseshell &amp; Graphic Art</span>
+                        <h3 class="font-display font-bold text-xl text-white">Amber Tortoise &amp; Noir Linework</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: Tall Editorial Chrome Sculpture -->
+            <div class="lg:col-span-3 lookbook-card group relative overflow-hidden rounded-2xl bg-warmBeige aspect-[4/5] lg:aspect-auto border border-travertine/60">
+                <img 
+                    src="https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=800&q=85" 
+                    onerror="this.src='https://placehold.co/600x900/CBBBA8/141210?text=CHROME+SCULPTURE+GLAZE'"
+                    alt="Travertine Pearl Chrome Sculpture Gel" 
+                    class="w-full h-full object-cover"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-obsidian/85 via-obsidian/15 to-transparent p-6 flex flex-col justify-end">
+                    <span class="text-[10px] uppercase tracking-widest text-champagneNude mb-1">Chrome Sculpture</span>
+                    <h3 class="font-display font-bold text-xl text-white">Travertine Pearl Glaze</h3>
+                    <p class="text-xs text-creamNude/80 mt-1 mb-3">3D sculpted builder gel with champagne mirror chrome.</p>
+                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-crimson transition-colors flex items-center gap-2 w-fit cursor-pointer">
+                        Book This Look <span>→</span>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- VISIT: gift cards, opening hours & studio links -->
+    <section id="visit" class="py-20 sm:py-28 travertine-surface border-t border-travertine/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8">
+            <div class="mb-14">
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-3">04 / Visit &amp; Gift</span>
+                <h2 class="font-display font-bold text-3xl sm:text-5xl text-obsidian">Plan Your Visit</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Gift card -->
+                <div class="bg-obsidian text-creamNude rounded-2xl p-8 flex flex-col justify-between gap-10 shadow-lg">
+                    <div class="flex items-start justify-between">
+                        <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-champagneNude">Gift Card</span>
+                        <svg class="w-11 h-11 rounded-full" aria-hidden="true"><use href="#lb-logo"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-3xl text-white leading-tight mb-3">The gift of <span class="italic font-medium text-champagneNude">self-care</span></h3>
+                        <p class="text-sm text-creamNude/75 leading-relaxed mb-7">Delivered by email with a personal note. Redeemable toward any service, in amounts from $25 to $500.</p>
+                        <a href="https://labellenailstudio.com/gift/" class="inline-flex items-center gap-3 bg-crimson hover:bg-crimsonDark text-white text-xs font-semibold uppercase tracking-widest px-7 py-3.5 rounded-full transition-colors">Send a Gift Card <span aria-hidden="true">→</span></a>
+                    </div>
+                </div>
+
+                <!-- Opening hours -->
+                <div class="bg-alabaster border border-travertine/80 rounded-2xl p-8 shadow-sm">
+                    <h3 class="font-display font-bold text-2xl text-obsidian mb-4">Opening Hours</h3>
+                    <ul id="hours-list" class="text-sm text-obsidian/70">
+                    <li data-day="1" class="flex justify-between gap-4 py-2.5 border-t border-travertine/50 first:border-t-0"><span>Monday</span><span class="text-obsidian">10:00 AM - 7:00 PM</span></li>
+                    <li data-day="2" class="flex justify-between gap-4 py-2.5 border-t border-travertine/50 first:border-t-0"><span>Tuesday</span><span class="text-obsidian">10:00 AM - 7:00 PM</span></li>
+                    <li data-day="3" class="flex justify-between gap-4 py-2.5 border-t border-travertine/50 first:border-t-0"><span>Wednesday</span><span class="text-obsidian">10:00 AM - 7:00 PM</span></li>
+                    <li data-day="4" class="flex justify-between gap-4 py-2.5 border-t border-travertine/50 first:border-t-0"><span>Thursday</span><span class="text-obsidian">10:00 AM - 7:00 PM</span></li>
+                    <li data-day="5" class="flex justify-between gap-4 py-2.5 border-t border-travertine/50 first:border-t-0"><span>Friday</span><span class="text-obsidian">10:00 AM - 7:00 PM</span></li>
+                    <li data-day="6" class="flex justify-between gap-4 py-2.5 border-t border-travertine/50 first:border-t-0"><span>Saturday</span><span class="text-obsidian">10:00 AM - 7:00 PM</span></li>
+                    <li data-day="0" class="flex justify-between gap-4 py-2.5 border-t border-travertine/50 first:border-t-0"><span>Sunday</span><span class="text-obsidian">10:00 AM - 5:00 PM</span></li>
+                    </ul>
+                </div>
+
+                <!-- Studio links -->
+                <div class="md:col-span-2 lg:col-span-1 flex flex-col gap-4">
+                <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Get Directions</span>
+                        <span class="block text-xs text-obsidian/70 mt-0.5 break-words">1863 E Thousand Oaks Blvd, Thousand Oaks, CA 91362</span>
+                    </span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                </a>
+                <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Follow on Instagram</span>
+                        <span class="block text-xs text-obsidian/70 mt-0.5 break-words">@wearelabelle</span>
+                    </span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                </a>
+                <a href="mailto:hello@labellenailstudio.com" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Email the Studio</span>
+                        <span class="block text-xs text-obsidian/70 mt-0.5 break-words">hello@labellenailstudio.com</span>
+                    </span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                </a>
+                <a href="mailto:hello@labellenailstudio.com?subject=Nail%20Technician%20Application" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Nail Technician Application</span>
+                        <span class="block text-xs text-obsidian/70 mt-0.5 break-words">Join the La Belle team</span>
+                    </span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- THOUSAND OAKS ATELIER LOCATION & FOOTER -->
+    <footer id="location" class="bg-obsidian text-creamNude pt-20 pb-12 px-4 sm:px-8 border-t border-travertine/20">
+        <div class="max-w-7xl mx-auto">
+            
+            <!-- Top Editorial CTA Banner in Warm Beige & Travertine inside Footer -->
+            <div class="travertine-surface text-obsidian rounded-3xl p-8 sm:p-14 mb-20 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 border border-travertine">
+                <div class="max-w-xl">
+                    <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-2">
+                        Reserve Your Private Chair
+                    </span>
+                    <h2 class="font-display font-bold text-3xl sm:text-4xl text-obsidian leading-tight">
+                        Step inside Thousand Oaks' premier travertine &amp; nude nail sanctuary.
+                    </h2>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
+                    <a href="https://labellenailstudio.com/book/" class="bg-crimson hover:bg-obsidian text-white text-xs font-semibold uppercase tracking-widestPlus px-8 lg:px-6 xl:px-8 py-4 rounded-full transition-colors duration-300 cursor-pointer text-center shadow-md whitespace-nowrap">
+                        Book Appointment
+                    </a>
+                    <a href="tel:+18053729916" class="border border-obsidian/30 bg-alabaster/70 hover:border-obsidian text-obsidian text-xs font-semibold uppercase tracking-widestPlus px-8 lg:px-6 xl:px-8 py-4 rounded-full transition-colors text-center whitespace-nowrap">
+                        Call (805) 372-9916
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4-Column Luxury Footer Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 pb-16 border-b border-white/15">
+                
+                <!-- Brand Col with Champagne Nude / Gold-Taupe Emblem -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-11 h-11 shrink-0 rounded-full" aria-hidden="true"><use href="#lb-logo"/></svg>
+                        <div class="flex flex-col">
+                            <span class="font-display font-bold text-2xl tracking-[0.2em] text-creamNude leading-none">LA BELLE</span>
+                            <span class="text-[9px] tracking-[0.28em] uppercase text-champagneNude/75 mt-1">Nail Studio &amp; Spa</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-creamNude/65 leading-relaxed">
+                        Avant-garde editorial nail artistry, 10-Free &amp; HEMA-free non-toxic care, and custom stone pedicure rituals in the heart of the Conejo Valley.
+                    </p>
+                    <div class="pt-2 flex items-center gap-4">
+                        <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-medium tracking-wider text-champagneNude hover:text-crimson transition-colors">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                            </svg>
+                            @wearelabelle
+                        </a>
+                        <a href="mailto:hello@labellenailstudio.com" aria-label="Email La Belle" class="text-champagneNude hover:text-crimson transition-colors"><svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg></a>
+                        <a href="tel:+18053729916" aria-label="Call La Belle" class="text-champagneNude hover:text-crimson transition-colors"><svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg></a>
+                    </div>
+                </div>
+
+                <!-- Location Col -->
+                <div>
+                    <h4 class="text-[11px] font-semibold uppercase tracking-widestPlus text-champagneNude mb-4">Atelier Location</h4>
+                    <address class="not-italic text-xs text-creamNude/75 space-y-2 leading-relaxed">
+                        <p class="font-medium text-white">La Belle Nail Studio &amp; Spa</p>
+                        <p>1863 E Thousand Oaks Blvd</p>
+                        <p>Thousand Oaks, CA 91362</p>
+                        <p class="pt-2"><a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="text-champagneNude hover:text-crimson underline underline-offset-4 transition-colors">Get Directions</a></p>
+                        <p><a href="tel:+18053729916" class="hover:text-crimson transition-colors">(805) 372-9916</a></p>
+                        <p><a href="mailto:hello@labellenailstudio.com" class="hover:text-crimson transition-colors">hello@labellenailstudio.com</a></p>
+                    </address>
+                </div>
+
+                <!-- Hours Col -->
+                <div>
+                    <h4 class="text-[11px] font-semibold uppercase tracking-widestPlus text-champagneNude mb-4">Studio Hours</h4>
+                    <ul class="text-xs text-creamNude/75 space-y-2">
+                        <li class="flex justify-between gap-4"><span>Monday - Saturday</span> <span class="text-white">10:00 AM - 7:00 PM</span></li>
+                        <li class="flex justify-between gap-4"><span>Sunday</span> <span class="text-white">10:00 AM - 5:00 PM</span></li>
+                    </ul>
+                </div>
+
+                <!-- Quick Links Col -->
+                <div>
+                    <h4 class="text-[11px] font-semibold uppercase tracking-widestPlus text-champagneNude mb-4">Navigation</h4>
+                    <ul class="text-xs text-creamNude/75 space-y-2.5">
+                        <li><a href="#philosophy" class="hover:text-crimson transition-colors">10-Free &amp; HEMA-Free Standard</a></li>
+                        <li><a href="#services" class="hover:text-crimson transition-colors">Signature Service Menu</a></li>
+                        <li><a href="#lookbook" class="hover:text-crimson transition-colors">Editorial Lookbook</a></li>
+                        <li><a href="https://labellenailstudio.com/gift/" class="hover:text-crimson transition-colors">Gift Cards</a></li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Copyright -->
+            <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-creamNude/45 gap-4">
+                <p>© 2026 La Belle Nail Studio &amp; Spa. All Rights Reserved.</p>
+                <p>Thousand Oaks, California • <a href="https://labellenailstudio.com/privacy/" class="underline underline-offset-4 hover:text-creamNude transition-colors">Privacy Policy</a></p>
+            </div>
+        </div>
     </footer>
 
-  </main>
-
-  <!-- Booking modal: opens /book in an isolated iframe overlay (single-page feel) -->
-  <div id="bookModal" class="bookmodal" aria-hidden="true">
-    <div class="bookmodal-backdrop" data-close></div>
-    <div class="bookmodal-panel" role="dialog" aria-modal="true" aria-label="Book an appointment">
-      <iframe id="bookFrame" class="bookmodal-frame" title="Book an appointment" src="about:blank" loading="lazy"></iframe>
+    <!-- INTERACTIVE APPOINTMENT BOOKING MODAL (Styled in Warm Cream-Nude & Obsidian) -->
+    <div id="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-obsidian/75 backdrop-blur-sm">
+        <div class="bg-creamNude border border-travertine rounded-t-3xl sm:rounded-3xl w-full max-w-2xl h-[94dvh] sm:h-[min(820px,92dvh)] overflow-hidden shadow-2xl flex flex-col">
+            <div class="bg-obsidian text-creamNude px-6 sm:px-8 py-5 flex items-center justify-between shrink-0">
+                <div>
+                    <span class="text-[10px] uppercase tracking-widestPlus text-champagneNude font-semibold block">La Belle Nail Studio</span>
+                    <h3 id="booking-title" class="font-display font-bold text-2xl text-white mt-0.5">Book an Appointment</h3>
+                </div>
+                <button id="booking-close" onclick="closeBookingModal()" aria-label="Close booking" class="w-10 h-10 rounded-full bg-white/10 hover:bg-crimson text-white flex items-center justify-center transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <!-- The live booking flow (/book/) runs here -->
+            <iframe id="booking-frame" title="Book an appointment" class="flex-1 min-h-0 w-full border-0 bg-creamNude"></iframe>
+        </div>
     </div>
-  </div>
 
-  <script>
-  (function () {
-    var modal = document.getElementById('bookModal');
-    var frame = document.getElementById('bookFrame');
-    var open = false;
+    <!-- Interactive Script for Service Menu Filtering, Mobile Menu, & Booking Modal -->
+    <script>
+        // Service menu. Keep ids, prices and times in sync with the booking system (/admin).
+        const BOOK_URL = 'https://labellenailstudio.com/book/';
+        const servicesData = {
+            manicures: [
+                { id: "structured-gel", title: "Structured Gel / Hard Gel Manicure", price: "from $90", duration: "1 hr 45 min", description: "Short & medium length" },
+                { id: "rubber-base", title: "Rubber Base Gel Polish Manicure", price: "$75", duration: "1 hr 30 min", description: "Long-lasting, chip-resistant shine" },
+                { id: "russian", title: "Russian / E-file Manicure", price: "$60", duration: "1 hr 15 min", description: "Precision cuticle work, clean finish" },
+                { id: "classic-mani", title: "Classic Manicure", price: "$35", duration: "45 min", description: "Shape, cuticle care, polish" }
+            ],
+            pedicures: [
+                { id: "soft-gel-pedi", title: "Soft Gel Pedicure", price: "$65", duration: "1 hr", description: "Gel polish, extended massage" },
+                { id: "luxury-pedi", title: "Luxury Spa Pedicure", price: "$70", duration: "1 hr 15 min", description: "Exfoliation, callus care, massage" },
+                { id: "classic-pedi", title: "Classic Pedicure", price: "$45", duration: "1 hr", description: "Soak, shape, polish" }
+            ],
+            art: [
+                { id: "french", title: "French", price: "$20", duration: "15 min", description: "Classic or modern tips" },
+                { id: "custom-art", title: "Custom Nail Art", price: "from $5", duration: "15 min+", description: "Per nail, varies by design" },
+                { id: "gel-removal", title: "Gel Removal & Repair", price: "$20", duration: "30 min", description: "Safe soak-off and nail repair" }
+            ]
+        };
 
-    function bookHrefToEmbed(href) {
-      var a = document.createElement('a'); a.href = href;         // resolve
-      var svc = (a.search.match(/[?&]service=([^&]+)/) || [])[1];
-      return '/book/?embed=1' + (svc ? '&service=' + svc : '');
-    }
-    var scrollY = 0;
-    function lockBody() {  // real scroll-lock that works on iOS Safari
-      scrollY = window.scrollY || window.pageYOffset || 0;
-      var b = document.body;
-      b.style.position = 'fixed'; b.style.top = (-scrollY) + 'px';
-      b.style.left = '0'; b.style.right = '0'; b.style.width = '100%';
-    }
-    function unlockBody() {
-      var b = document.body;
-      b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.style.width = '';
-      window.scrollTo(0, scrollY);
-    }
-    function openModal(href, push) {
-      frame.src = bookHrefToEmbed(href);
-      lockBody();
-      modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false');
-      open = true;
-      if (push) history.pushState({ lbModal: 1 }, '', href);
-    }
-    function closeModal(fromPop) {
-      if (!open) return;
-      modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
-      open = false;
-      unlockBody();
-      setTimeout(function () { if (!open) frame.src = 'about:blank'; }, 260);
-      // Keep the URL in sync: user-initiated close pops the pushed /book state.
-      if (!fromPop && history.state && history.state.lbModal) history.back();
-    }
+        // Render Service Menu Items with Warm Beige & Champagne Styling
+        function switchServiceTab(category) {
+            // Update active tab styling
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-obsidian');
+                btn.classList.add('text-obsidian/60');
+            });
+            const activeBtn = document.getElementById(`tab-${category}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'text-obsidian');
+                activeBtn.classList.remove('text-obsidian/60');
+            }
 
-    // Intercept any link that points at /book/ -> open the modal instead of navigating.
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a');
-      if (!a) return;
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (a.target && a.target !== '' && a.target !== '_self') return;
-      if (a.pathname !== '/book/' || a.host !== location.host) return;
-      e.preventDefault();
-      openModal(a.getAttribute('href') || '/book/', !open);  // push only when first opening
-    });
+            // Populate grid
+            const grid = document.getElementById('service-menu-grid');
+            const items = servicesData[category] || [];
 
-    // Close: backdrop / X and Escape hide immediately (and sync history);
-    // browser Back closes via popstate.
-    modal.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) closeModal(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) closeModal(false); });
-    window.addEventListener('popstate', function () { closeModal(true); });
-    // The "Home" link inside the /book iframe asks us to close.
-    window.addEventListener('message', function (e) {
-      if (e.origin === location.origin && e.data === 'lb-close') closeModal(false);
-    });
-  })();
+            grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6' + (items.length === 3 ? ' lg:grid-cols-3' : '');
+            grid.innerHTML = items.map(item => `
+                <div class="bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-md group">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-2">
+                            <h3 class="font-display font-bold text-lg sm:text-xl text-obsidian group-hover:text-crimson transition-colors">${item.title}</h3>
+                            <span class="font-display font-bold text-xl sm:text-2xl text-obsidian whitespace-nowrap">${item.price}</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-obsidian/75 leading-relaxed mb-5">${item.description}</p>
+                    </div>
+                    <div class="pt-4 border-t border-travertine/50 flex items-center justify-between">
+                        <span class="text-[11px] uppercase tracking-widest text-obsidian/65">${item.duration}</span>
+                        <a href="${BOOK_URL}?service=${item.id}" aria-label="Book ${item.title}" class="text-xs font-semibold uppercase tracking-widest text-obsidian group-hover:text-crimson flex items-center gap-1.5 transition-colors">
+                            <span>Book</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
 
-  (function () {
-    var bar = document.getElementById('topbar');
-    var target = document.querySelector('.avatar');
-    var target = document.querySelector('.avatar');
-    if (!bar || !target) return;
-    function set(on) { bar.classList.toggle('show', on); bar.setAttribute('aria-hidden', on ? 'false' : 'true'); }
-    if ('IntersectionObserver' in window) {
-      // Show the compact bar once the big logo has scrolled up off the top.
-      new IntersectionObserver(function (e) { set(!e[0].isIntersecting); },
-        { threshold: 0, rootMargin: '-20px 0px 0px 0px' }).observe(target);
-    } else {
-      var onScroll = function () { set((window.scrollY || window.pageYOffset || 0) > 220); };
-      window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-    }
-  })();
-  </script>
+        // Mobile Navigation Drawer Toggle
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Booking modal: any link to /book/ opens the live booking flow in place.
+        // Without JavaScript, or with a modified click, the link opens the page normally.
+        const bookingModal = document.getElementById('booking-modal');
+        let bookingOpen = false, bookingOpener = null, lockedScrollY = 0;
+
+        function openBookingModal(href) {
+            const url = new URL(href);
+            url.searchParams.set('embed', '1');
+            if (bookingOpen) return;
+            // Use a fresh iframe each time: re-pointing an existing one adds history entries and breaks Back.
+            const oldFrame = document.getElementById('booking-frame');
+            const frame = oldFrame.cloneNode();
+            frame.src = url.href;
+            oldFrame.replaceWith(frame);
+            // Push before pinning the body, so the saved scroll position is the real one.
+            history.pushState({ lbModal: 1 }, '');
+            bookingOpen = true;
+            bookingOpener = document.activeElement;
+            lockedScrollY = window.scrollY;
+            // Pinning the body (rather than overflow: hidden) also stops background scroll on iOS.
+            Object.assign(document.body.style, { position: 'fixed', top: `-${lockedScrollY}px`, left: '0', right: '0' });
+            bookingModal.classList.replace('hidden', 'flex');
+            document.getElementById('booking-close').focus();
+        }
+
+        function closeBookingModal(fromHistory = false) {
+            if (!bookingOpen) return;
+            bookingOpen = false;
+            bookingModal.classList.replace('flex', 'hidden');
+            const frame = document.getElementById('booking-frame');
+            const blank = frame.cloneNode();
+            blank.removeAttribute('src');
+            frame.replaceWith(blank);
+            Object.assign(document.body.style, { position: '', top: '', left: '', right: '' });
+            window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+            if (bookingOpener) bookingOpener.focus({ preventScroll: true });
+            if (!fromHistory && history.state && history.state.lbModal) history.back();
+        }
+
+        document.addEventListener('click', e => {
+            const link = e.target.closest('a[href]');
+            if (!link || !link.href.startsWith(BOOK_URL)) return;
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            document.getElementById('mobile-menu').classList.add('hidden');
+            openBookingModal(link.href);
+        });
+        bookingModal.addEventListener('click', e => { if (e.target === bookingModal) closeBookingModal(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBookingModal(); });
+        window.addEventListener('popstate', () => closeBookingModal(true));
+        // The embedded booking page posts "lb-close" when its Home link is used.
+        window.addEventListener('message', e => {
+            if (e.origin === new URL(BOOK_URL).origin && e.data === 'lb-close') closeBookingModal();
+        });
+
+        // Highlight today in the opening hours (studio time)
+        const studioDay = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })).getDay();
+        const todayRow = document.querySelector(`#hours-list [data-day="${studioDay}"]`);
+        if (todayRow) todayRow.classList.add('font-semibold', 'text-crimson');
+
+        // Initialize default service tab on load
+        window.addEventListener('DOMContentLoaded', () => {
+            switchServiceTab('manicures');
+        });
+    </script>
 </body>
 </html>
