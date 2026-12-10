@@ -31,10 +31,9 @@
                         champagneNude: '#DFD3C3',
                         travertine: '#CBBBA8',
                         taupe: '#8C7B6B',
-                        crimson: '#C8102E',
-                        crimsonDark: '#9E0B22',
-                        royal: '#6E1A1E',      // buttons
-                        royalDark: '#4E1114'
+                        royal: '#6E1A1E',      // brand accent: buttons, labels, icons, link hover
+                        royalDark: '#4E1114',
+                        rosewood: '#DBA39B'    // the same accent on dark backgrounds
                     },
                     fontFamily: {
                         display: ['"Playfair Display"', 'Georgia', 'serif'],
@@ -85,6 +84,19 @@
             animation: editorialFloat 7s ease-in-out infinite;
         }
 
+        /* Keyboard focus ring in the brand accent */
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid #6E1A1E;
+            outline-offset: 3px;
+        }
+        footer a:focus-visible {
+            outline-color: #DBA39B;
+        }
+        footer .travertine-surface a:focus-visible {
+            outline-color: #6E1A1E;
+        }
+
         /* Subtle Custom Scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
@@ -96,7 +108,7 @@
             background: #8C7B6B;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #C8102E;
+            background: #6E1A1E;
         }
 
         /* Editorial Image Zoom Hover */
@@ -120,7 +132,7 @@
             left: 0;
             width: 0%;
             height: 2px;
-            background-color: #C8102E;
+            background-color: #6E1A1E;
             transition: width 0.3s ease;
         }
         .tab-btn.active::after {
@@ -142,7 +154,7 @@
         }
     </style>
 </head>
-<body class="antialiased selection:bg-crimson selection:text-white">
+<body class="antialiased selection:bg-royal selection:text-white">
 
     <!-- La Belle monogram (same artwork as /images/logo.svg), reused in the header and footer -->
     <svg width="0" height="0" class="absolute" aria-hidden="true"><symbol id="lb-logo" viewBox="0 0 320 320"><circle cx="160" cy="160" r="160" fill="#eecfb2"/><g transform="translate(100.21,77.50) scale(0.9270)"><g transform="translate(0.000000,178.000000) scale(0.100000,-0.100000)"
@@ -174,7 +186,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             
             <!-- Bespoke La Belle Logo in Warm Champagne Nude, Gold-Taupe & Obsidian -->
             <a href="#" class="flex items-center gap-3.5 group focus:outline-none">
-                <svg class="w-11 h-11 shrink-0 rounded-full border border-travertine shadow-sm group-hover:border-crimson transition-colors duration-300" aria-hidden="true"><use href="#lb-logo"/></svg>
+                <svg class="w-11 h-11 shrink-0 rounded-full border border-travertine shadow-sm group-hover:border-royal transition-colors duration-300" aria-hidden="true"><use href="#lb-logo"/></svg>
                 <div class="flex flex-col">
                     <div class="flex items-center gap-1.5">
                         <span class="font-display font-bold text-2xl tracking-[0.2em] text-obsidian leading-none">LA BELLE</span>
@@ -185,17 +197,17 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
             <!-- Desktop Navigation -->
             <nav class="hidden md:flex items-center gap-9 text-xs font-medium uppercase tracking-widest text-obsidian/85">
-                <a href="#philosophy" class="hover:text-crimson transition-colors">Atelier &amp; Craft</a>
-                <a href="#services" class="hover:text-crimson transition-colors">Service Menu</a>
-                <a href="#lookbook" class="hover:text-crimson transition-colors">Lookbook</a>
-                <a href="https://labellenailstudio.com/gift/" class="hidden lg:inline hover:text-crimson transition-colors">Gift Cards</a>
-                <a href="#visit" class="hover:text-crimson transition-colors">Visit</a>
+                <a href="#philosophy" class="hover:text-royal transition-colors">Atelier &amp; Craft</a>
+                <a href="#services" class="hover:text-royal transition-colors">Service Menu</a>
+                <a href="#lookbook" class="hover:text-royal transition-colors">Lookbook</a>
+                <a href="https://labellenailstudio.com/gift/" class="hidden lg:inline hover:text-royal transition-colors">Gift Cards</a>
+                <a href="#visit" class="hover:text-royal transition-colors">Visit</a>
             </nav>
 
             <!-- Action Controls -->
             <div class="flex items-center gap-3 sm:gap-5">
-                <a href="tel:+18053729916" class="hidden xl:flex items-center gap-2 text-xs font-medium tracking-wider text-obsidian/85 hover:text-crimson transition-colors">
-                    <svg class="w-3.5 h-3.5 text-crimson" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="tel:+18053729916" class="hidden xl:flex items-center gap-2 text-xs font-medium tracking-wider text-obsidian/85 hover:text-royal transition-colors">
+                    <svg class="w-3.5 h-3.5 text-royal" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                     </svg>
                     (805) 372-9916
@@ -216,11 +228,11 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
         <!-- Mobile Dropdown Drawer -->
         <div id="mobile-menu" class="hidden md:hidden bg-creamNude border-b border-travertine/60 px-6 py-6 space-y-4">
-            <a href="#philosophy" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Atelier &amp; Interior Craft</a>
-            <a href="#services" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Curated Service Menu</a>
-            <a href="#lookbook" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Editorial Lookbook</a>
-            <a href="https://labellenailstudio.com/gift/" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Gift Cards</a>
-            <a href="#visit" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-crimson py-2">Location &amp; Hours</a>
+            <a href="#philosophy" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-royal py-2">Atelier &amp; Interior Craft</a>
+            <a href="#services" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-royal py-2">Curated Service Menu</a>
+            <a href="#lookbook" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-royal py-2">Editorial Lookbook</a>
+            <a href="https://labellenailstudio.com/gift/" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-royal py-2">Gift Cards</a>
+            <a href="#visit" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-royal py-2">Location &amp; Hours</a>
             <div class="pt-2 border-t border-travertine/50">
                 <a href="https://labellenailstudio.com/book/" class="block text-center w-full bg-royal text-white text-xs font-semibold uppercase tracking-widest py-3.5 rounded-full">
                     Book Your Experience
@@ -249,8 +261,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     <!-- Avant-Garde Floating Editorial Caption Card in Warm Nude-Alabaster -->
                     <div class="hidden sm:block absolute bottom-5 left-5 sm:bottom-8 sm:left-8 bg-alabaster/95 backdrop-blur-md border border-travertine p-4 sm:p-5 rounded-2xl max-w-[265px] shadow-xl">
                         <div class="flex items-center gap-2 mb-1.5">
-                            <span class="w-2 h-2 rounded-full bg-crimson animate-pulse"></span>
-                            <span class="text-[10px] font-semibold uppercase tracking-widest text-crimson">Festive Edition</span>
+                            <span class="w-2 h-2 rounded-full bg-royal animate-pulse"></span>
+                            <span class="text-[10px] font-semibold uppercase tracking-widest text-royal">Festive Edition</span>
                         </div>
                         <p id="hero-look" class="font-editorial italic text-lg leading-snug text-obsidian">Emerald &amp; Gold</p>
                         <p class="text-[11px] text-obsidian/70 mt-1">
@@ -288,15 +300,15 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                 <!-- RIGHT COLUMN: Bold High-Contrast Editorial Serif & Warm Beige Negative Space -->
                 <div class="lg:col-span-6 px-6 sm:px-12 lg:px-16 py-14 lg:py-10 flex flex-col justify-center relative z-10">
                     <div class="inline-flex items-center gap-3 mb-6">
-                        <span class="h-[1px] w-10 bg-crimson"></span>
-                        <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson">
+                        <span class="h-[1px] w-10 bg-royal"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-royal">
                             Premium Nail Care &amp; Artistry
                         </span>
                     </div>
 
                     <h1 class="font-display font-bold text-4xl sm:text-6xl xl:text-[64px] text-obsidian leading-[1.06] tracking-tight mb-6">
                         Your Nails Say <br/>
-                        <span class="italic font-medium text-crimson">Everything</span> <br/>
+                        <span class="italic font-medium text-royal">Everything</span> <br/>
                         About You.
                     </h1>
 
@@ -306,13 +318,13 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
                     <!-- Google rating & address -->
                     <div class="flex flex-col items-start gap-3 mb-9">
-                        <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" title="See our reviews on Google" class="inline-flex items-center gap-2 bg-alabaster/80 border border-travertine hover:border-crimson rounded-full px-4 py-2 text-xs text-obsidian transition-colors">
-                            <span class="text-crimson tracking-wider" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                        <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" title="See our reviews on Google" class="inline-flex items-center gap-2 bg-alabaster/80 border border-travertine hover:border-royal rounded-full px-4 py-2 text-xs text-obsidian transition-colors">
+                            <span class="text-royal tracking-wider" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
                             <strong class="font-semibold">5.0</strong>
                             <span class="text-obsidian/65">(1 review on Google)</span>
                         </a>
-                        <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs text-obsidian/75 hover:text-crimson transition-colors">
-                            <svg class="w-4 h-4 shrink-0 text-crimson" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs text-obsidian/75 hover:text-royal transition-colors">
+                            <svg class="w-4 h-4 shrink-0 text-royal" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
                             1863 E Thousand Oaks Blvd, Thousand Oaks, CA 91362
                         </a>
                     </div>
@@ -338,7 +350,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                             <span class="text-[10px] uppercase tracking-wider text-obsidian/65 mt-1 block">HEMA &amp; Toxin Free</span>
                         </div>
                         <div>
-                            <span class="block font-display font-bold text-2xl sm:text-3xl text-crimson">0% MMA</span>
+                            <span class="block font-display font-bold text-2xl sm:text-3xl text-royal">0% MMA</span>
                             <span class="text-[10px] uppercase tracking-wider text-obsidian/65 mt-1 block">Pure Nail Integrity</span>
                         </div>
                         <div>
@@ -356,25 +368,25 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
     <div class="bg-obsidian text-creamNude py-3.5 overflow-hidden border-b border-obsidian">
         <div class="animate-marquee flex items-center gap-10 text-[11px] font-medium uppercase tracking-widestPlus">
             <span>Bespoke Avant-Garde Nail Artistry</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>Japanese Soft Gel &amp; Sculpted Builder</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>Carved Natural Travertine Stone Pedicure Bowls</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>Strictly 10-Free, HEMA-Free &amp; MMA-Free</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>East Thousand Oaks Blvd</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>Bespoke Avant-Garde Nail Artistry</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>Japanese Soft Gel &amp; Sculpted Builder</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>Carved Natural Travertine Stone Pedicure Bowls</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>Strictly 10-Free, HEMA-Free &amp; MMA-Free</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
             <span>East Thousand Oaks Blvd</span>
-            <span class="text-crimson">✦</span>
+            <span class="text-rosewood">✦</span>
         </div>
     </div>
 
@@ -384,7 +396,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             
             <!-- Left Editorial Copy & Warm Beige Pillar Cards -->
             <div class="lg:col-span-6 space-y-6">
-                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block">
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-royal block">
                     01 / The La Belle Sanctuary
                 </span>
                 
@@ -409,7 +421,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     </div>
 
                     <div class="bg-warmBeige/75 border border-travertine/70 p-5 rounded-2xl">
-                        <div class="w-8 h-8 rounded-full bg-crimson text-white flex items-center justify-center font-editorial italic text-lg mb-3">II</div>
+                        <div class="w-8 h-8 rounded-full bg-royal text-white flex items-center justify-center font-editorial italic text-lg mb-3">II</div>
                         <h3 class="font-display font-bold text-base text-obsidian mb-1">Carved Stone Bowls</h3>
                         <p class="text-xs text-obsidian/75 leading-relaxed">Pipeless, hygienic natural stone pedicure basins paired with organic botanical soaks.</p>
                     </div>
@@ -466,7 +478,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             
             <!-- Section Header -->
             <div class="text-center max-w-2xl mx-auto mb-14">
-                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-3">
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-royal block mb-3">
                     02 / Curated Menu
                 </span>
                 <h2 class="font-display font-bold text-3xl sm:text-5xl text-obsidian mb-4">
@@ -510,7 +522,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
     <section id="lookbook" class="py-20 sm:py-28 px-4 sm:px-8 max-w-7xl mx-auto">
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
             <div>
-                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-3">
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-royal block mb-3">
                     03 / Visual Archive
                 </span>
                 <h2 class="font-display font-bold text-3xl sm:text-5xl text-obsidian">
@@ -519,7 +531,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             </div>
             <div class="flex items-center gap-4">
                 <p class="text-xs sm:text-sm text-obsidian/75 max-w-xs">
-                    Signature creations from our Thousand Oaks studio. Follow <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="font-semibold text-obsidian hover:text-crimson underline">@wearelabelle</a> for daily editorial drops.
+                    Signature creations from our Thousand Oaks studio. Follow <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="font-semibold text-obsidian hover:text-royal underline">@wearelabelle</a> for daily editorial drops.
                 </p>
             </div>
         </div>
@@ -536,10 +548,10 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     class="w-full h-full object-cover opacity-90"
                 />
                 <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/20 to-transparent p-6 sm:p-8 flex flex-col justify-end">
-                    <span class="text-[10px] uppercase tracking-widestPlus text-crimson font-semibold bg-creamNude px-3 py-1 rounded-full w-fit mb-3">Crimson Couture</span>
+                    <span class="text-[10px] uppercase tracking-widestPlus text-royal font-semibold bg-creamNude px-3 py-1 rounded-full w-fit mb-3">Crimson Couture</span>
                     <h3 class="font-display font-bold text-2xl text-white">La Belle Rouge Gloss</h3>
                     <p class="text-xs text-creamNude/80 mt-1 mb-4">Sculpted almond silhouette in high-pigment 10-Free crimson lacquer.</p>
-                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-crimson transition-colors flex items-center gap-2 w-fit cursor-pointer">
+                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-rosewood transition-colors flex items-center gap-2 w-fit cursor-pointer">
                         Book This Look <span>→</span>
                     </a>
                 </div>
@@ -588,7 +600,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     <span class="text-[10px] uppercase tracking-widest text-champagneNude mb-1">Chrome Sculpture</span>
                     <h3 class="font-display font-bold text-xl text-white">Travertine Pearl Glaze</h3>
                     <p class="text-xs text-creamNude/80 mt-1 mb-3">3D sculpted builder gel with champagne mirror chrome.</p>
-                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-crimson transition-colors flex items-center gap-2 w-fit cursor-pointer">
+                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-rosewood transition-colors flex items-center gap-2 w-fit cursor-pointer">
                         Book This Look <span>→</span>
                     </a>
                 </div>
@@ -601,7 +613,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
     <section id="visit" class="py-20 sm:py-28 travertine-surface border-t border-travertine/60">
         <div class="max-w-7xl mx-auto px-4 sm:px-8">
             <div class="mb-14">
-                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-3">04 / Visit &amp; Gift</span>
+                <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-royal block mb-3">04 / Visit &amp; Gift</span>
                 <h2 class="font-display font-bold text-3xl sm:text-5xl text-obsidian">Plan Your Visit</h2>
             </div>
 
@@ -635,37 +647,37 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
                 <!-- Studio links -->
                 <div class="md:col-span-2 lg:col-span-1 flex flex-col gap-4">
-                <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
-                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-royal/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-royal flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
                     <span class="flex-1 min-w-0">
-                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Get Directions</span>
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-royal transition-colors">Get Directions</span>
                         <span class="block text-xs text-obsidian/70 mt-0.5 break-words">1863 E Thousand Oaks Blvd, Thousand Oaks, CA 91362</span>
                     </span>
-                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-royal transition-colors" aria-hidden="true">→</span>
                 </a>
-                <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
-                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></span>
+                <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-royal/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-royal flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></span>
                     <span class="flex-1 min-w-0">
-                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Follow on Instagram</span>
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-royal transition-colors">Follow on Instagram</span>
                         <span class="block text-xs text-obsidian/70 mt-0.5 break-words">@wearelabelle</span>
                     </span>
-                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-royal transition-colors" aria-hidden="true">→</span>
                 </a>
-                <a href="mailto:hello@labellenailstudio.com" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
-                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                <a href="mailto:hello@labellenailstudio.com" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-royal/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-royal flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg></span>
                     <span class="flex-1 min-w-0">
-                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Email the Studio</span>
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-royal transition-colors">Email the Studio</span>
                         <span class="block text-xs text-obsidian/70 mt-0.5 break-words">hello@labellenailstudio.com</span>
                     </span>
-                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-royal transition-colors" aria-hidden="true">→</span>
                 </a>
-                <a href="mailto:hello@labellenailstudio.com?subject=Nail%20Technician%20Application" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
-                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-crimson flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></span>
+                <a href="mailto:hello@labellenailstudio.com?subject=Nail%20Technician%20Application" class="group flex-1 flex items-center gap-4 bg-alabaster border border-travertine/80 hover:border-royal/50 rounded-2xl px-6 lg:px-5 xl:px-6 py-5 shadow-sm hover:shadow-md transition-all duration-300">
+                    <span class="w-10 h-10 rounded-full bg-warmBeige border border-travertine text-royal flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></span>
                     <span class="flex-1 min-w-0">
-                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-crimson transition-colors">Nail Technician Application</span>
+                        <span class="block font-display font-bold text-base text-obsidian group-hover:text-royal transition-colors">Nail Technician Application</span>
                         <span class="block text-xs text-obsidian/70 mt-0.5 break-words">Join the La Belle team</span>
                     </span>
-                    <span class="lg:hidden xl:inline text-taupe group-hover:text-crimson transition-colors" aria-hidden="true">→</span>
+                    <span class="lg:hidden xl:inline text-taupe group-hover:text-royal transition-colors" aria-hidden="true">→</span>
                 </a>
                 </div>
             </div>
@@ -679,7 +691,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             <!-- Top Editorial CTA Banner in Warm Beige & Travertine inside Footer -->
             <div class="travertine-surface text-obsidian rounded-3xl p-8 sm:p-14 mb-20 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 border border-travertine">
                 <div class="max-w-xl">
-                    <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-crimson block mb-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-widestPlus text-royal block mb-2">
                         Reserve Your Private Chair
                     </span>
                     <h2 class="font-display font-bold text-3xl sm:text-4xl text-obsidian leading-tight">
@@ -712,14 +724,14 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                         Avant-garde editorial nail artistry, 10-Free &amp; HEMA-free non-toxic care, and custom stone pedicure rituals in the heart of the Conejo Valley.
                     </p>
                     <div class="pt-2 flex items-center gap-4">
-                        <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-medium tracking-wider text-champagneNude hover:text-crimson transition-colors">
+                        <a href="https://www.instagram.com/wearelabelle/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-medium tracking-wider text-champagneNude hover:text-rosewood transition-colors">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
                             </svg>
                             @wearelabelle
                         </a>
-                        <a href="mailto:hello@labellenailstudio.com" aria-label="Email La Belle" class="text-champagneNude hover:text-crimson transition-colors"><svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg></a>
-                        <a href="tel:+18053729916" aria-label="Call La Belle" class="text-champagneNude hover:text-crimson transition-colors"><svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg></a>
+                        <a href="mailto:hello@labellenailstudio.com" aria-label="Email La Belle" class="text-champagneNude hover:text-rosewood transition-colors"><svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg></a>
+                        <a href="tel:+18053729916" aria-label="Call La Belle" class="text-champagneNude hover:text-rosewood transition-colors"><svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg></a>
                     </div>
                 </div>
 
@@ -730,9 +742,9 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                         <p class="font-medium text-white">La Belle Nail Studio &amp; Spa</p>
                         <p>1863 E Thousand Oaks Blvd</p>
                         <p>Thousand Oaks, CA 91362</p>
-                        <p class="pt-2"><a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="text-champagneNude hover:text-crimson underline underline-offset-4 transition-colors">Get Directions</a></p>
-                        <p><a href="tel:+18053729916" class="hover:text-crimson transition-colors">(805) 372-9916</a></p>
-                        <p><a href="mailto:hello@labellenailstudio.com" class="hover:text-crimson transition-colors">hello@labellenailstudio.com</a></p>
+                        <p class="pt-2"><a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="text-champagneNude hover:text-rosewood underline underline-offset-4 transition-colors">Get Directions</a></p>
+                        <p><a href="tel:+18053729916" class="hover:text-rosewood transition-colors">(805) 372-9916</a></p>
+                        <p><a href="mailto:hello@labellenailstudio.com" class="hover:text-rosewood transition-colors">hello@labellenailstudio.com</a></p>
                     </address>
                 </div>
 
@@ -749,10 +761,10 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                 <div>
                     <h4 class="text-[11px] font-semibold uppercase tracking-widestPlus text-champagneNude mb-4">Navigation</h4>
                     <ul class="text-xs text-creamNude/75 space-y-2.5">
-                        <li><a href="#philosophy" class="hover:text-crimson transition-colors">10-Free &amp; HEMA-Free Standard</a></li>
-                        <li><a href="#services" class="hover:text-crimson transition-colors">Signature Service Menu</a></li>
-                        <li><a href="#lookbook" class="hover:text-crimson transition-colors">Editorial Lookbook</a></li>
-                        <li><a href="https://labellenailstudio.com/gift/" class="hover:text-crimson transition-colors">Gift Cards</a></li>
+                        <li><a href="#philosophy" class="hover:text-rosewood transition-colors">10-Free &amp; HEMA-Free Standard</a></li>
+                        <li><a href="#services" class="hover:text-rosewood transition-colors">Signature Service Menu</a></li>
+                        <li><a href="#lookbook" class="hover:text-rosewood transition-colors">Editorial Lookbook</a></li>
+                        <li><a href="https://labellenailstudio.com/gift/" class="hover:text-rosewood transition-colors">Gift Cards</a></li>
                     </ul>
                 </div>
 
@@ -825,17 +837,17 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
             grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6' + (items.length === 3 ? ' lg:grid-cols-3' : '');
             grid.innerHTML = items.map(item => `
-                <div class="bg-alabaster border border-travertine/80 hover:border-crimson/50 rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-md group">
+                <div class="bg-alabaster border border-travertine/80 hover:border-royal/50 rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-md group">
                     <div>
                         <div class="flex items-start justify-between gap-4 mb-2">
-                            <h3 class="font-display font-bold text-lg sm:text-xl text-obsidian group-hover:text-crimson transition-colors">${item.title}</h3>
+                            <h3 class="font-display font-bold text-lg sm:text-xl text-obsidian group-hover:text-royal transition-colors">${item.title}</h3>
                             <span class="font-display font-bold text-xl sm:text-2xl text-obsidian whitespace-nowrap">${item.price}</span>
                         </div>
                         <p class="text-xs sm:text-sm text-obsidian/75 leading-relaxed mb-5">${item.description}</p>
                     </div>
                     <div class="pt-4 border-t border-travertine/50 flex items-center justify-between">
                         <span class="text-[11px] uppercase tracking-widest text-obsidian/65">${item.duration}</span>
-                        <a href="${BOOK_URL}?service=${item.id}" aria-label="Book ${item.title}" class="text-xs font-semibold uppercase tracking-widest text-obsidian group-hover:text-crimson flex items-center gap-1.5 transition-colors">
+                        <a href="${BOOK_URL}?service=${item.id}" aria-label="Book ${item.title}" class="text-xs font-semibold uppercase tracking-widest text-obsidian group-hover:text-royal flex items-center gap-1.5 transition-colors">
                             <span>Book</span>
                             <span aria-hidden="true">→</span>
                         </a>
@@ -908,7 +920,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
         // Highlight today in the opening hours (studio time)
         const studioDay = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })).getDay();
         const todayRow = document.querySelector(`#hours-list [data-day="${studioDay}"]`);
-        if (todayRow) todayRow.classList.add('font-semibold', 'text-crimson');
+        if (todayRow) todayRow.classList.add('font-semibold', 'text-royal');
 
         // Initialize default service tab on load
         window.addEventListener('DOMContentLoaded', () => {
