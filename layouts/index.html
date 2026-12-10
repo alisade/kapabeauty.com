@@ -235,42 +235,52 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
         </div>
 
         <div class="max-w-7xl mx-auto">
-            <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[85vh] lg:min-h-[min(85vh,64vw,800px)] items-center">
+            <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[85vh] lg:min-h-[min(85vh,60vw,750px)] items-center">
                 
                 <!-- LEFT COLUMN: Custom Surrealist Torn-Paper Beauty & Avant-Garde Stiletto Nail Art Composition -->
-                <div class="lg:col-span-6 relative aspect-[5/6] sm:aspect-auto sm:h-[640px] lg:h-[min(85vh,64vw,800px)] w-full flex items-center justify-center overflow-hidden bg-warmBeige">
+                <div class="lg:col-span-6 relative aspect-[6/7] sm:aspect-[1.18] lg:aspect-auto lg:h-[min(85vh,60vw,750px)] w-full flex items-center justify-center overflow-hidden bg-warmBeige">
                     
-                    <!-- Hero photo: three versions, the next one on each page load. Only the chosen file is downloaded.
-                         object-position keeps the face and both hands in frame. -->
-                    <img id="hero-photo" alt="Woman with deep red lips and crimson, glitter and gold-accented nails looking through torn beige paper" class="w-full h-full object-cover object-[6%_50%] select-none" fetchpriority="high">
-                    <script>
-                        (function () {
-                            var photos = ['/images/hero-1.webp', '/images/hero-2.webp', '/images/hero-3.webp'];
-                            var i;
-                            try {
-                                i = (parseInt(localStorage.getItem('lbHero'), 10) + 1 || 0) % photos.length;
-                                localStorage.setItem('lbHero', i);
-                            } catch (e) {
-                                i = Math.floor(Math.random() * photos.length); // storage blocked
-                            }
-                            document.getElementById('hero-photo').src = photos[i];
-                        })();
-                    </script>
-                    <noscript><img alt="Woman with deep red lips and crimson, glitter and gold-accented nails looking through torn beige paper" src="/images/hero-1.webp" class="absolute inset-0 w-full h-full object-cover object-[6%_50%] select-none"></noscript>
+                    <!-- Hero photo: a different look on each page load (set by the script below). Only the chosen file is downloaded. -->
+                    <img id="hero-photo" alt="" class="w-full h-full object-cover object-[7.6%_50%] select-none" fetchpriority="high">
+                    <noscript><img alt="Woman with emerald and gold nails looking through torn paper" src="/images/hero-emerald-gold.webp" class="absolute inset-0 w-full h-full object-cover object-[7.6%_50%]"></noscript>
 
                     <!-- Avant-Garde Floating Editorial Caption Card in Warm Nude-Alabaster -->
                     <div class="hidden sm:block absolute bottom-5 left-5 sm:bottom-8 sm:left-8 bg-alabaster/95 backdrop-blur-md border border-travertine p-4 sm:p-5 rounded-2xl max-w-[265px] shadow-xl">
                         <div class="flex items-center gap-2 mb-1.5">
                             <span class="w-2 h-2 rounded-full bg-crimson animate-pulse"></span>
-                            <span class="text-[10px] font-semibold uppercase tracking-widest text-crimson">Issue No. 04 • Avant-Garde</span>
+                            <span class="text-[10px] font-semibold uppercase tracking-widest text-crimson">Festive Edition</span>
                         </div>
-                        <p class="font-editorial italic text-lg leading-snug text-obsidian">
-                            "Rouge Stiletto &amp; Travertine Nude"
-                        </p>
+                        <p id="hero-look" class="font-editorial italic text-lg leading-snug text-obsidian">Emerald &amp; Gold</p>
                         <p class="text-[11px] text-obsidian/70 mt-1">
                             Hand-sculpted 10-Free soft gel &amp; editorial couture linework.
                         </p>
                     </div>
+                    <script>
+                        (function () {
+                            // [file, caption, nail description for screen readers, horizontal crop position in % that keeps all nails in frame]
+                            var looks = [
+                                ['emerald-gold', 'Emerald & Gold', 'emerald green and gold', 9],
+                                ['ruby-pearl', 'Ruby & Pearl', 'ruby red and pearl white', 6],
+                                ['plum-rose-gold', 'Plum & Rose Gold', 'plum and rose gold', 3.5],
+                                ['midnight-silver', 'Midnight & Silver', 'midnight blue and silver', 8.5],
+                                ['copper-cranberry', 'Copper & Cranberry', 'cranberry and copper', 7],
+                                ['champagne-frost', 'Champagne & Frost', 'champagne gold and white', 6],
+                                ['rouge-gold', 'Rouge & Gold Ribbon', 'deep red and gold', 4]
+                            ];
+                            // Start at a random look, then step through them in order on each load.
+                            var i = Math.floor(Math.random() * looks.length);
+                            try {
+                                var last = parseInt(localStorage.getItem('lbLook'), 10);
+                                if (last >= 0) i = (last + 1) % looks.length;
+                                localStorage.setItem('lbLook', i);
+                            } catch (e) { /* storage blocked: stay random */ }
+                            var photo = document.getElementById('hero-photo');
+                            photo.style.objectPosition = looks[i][3] + '% 50%';
+                            photo.alt = 'Woman with ' + looks[i][2] + ' nails looking through torn paper';
+                            photo.src = '/images/hero-' + looks[i][0] + '.webp';
+                            document.getElementById('hero-look').textContent = looks[i][1];
+                        })();
+                    </script>
                 </div>
 
                 <!-- RIGHT COLUMN: Bold High-Contrast Editorial Serif & Warm Beige Negative Space -->
