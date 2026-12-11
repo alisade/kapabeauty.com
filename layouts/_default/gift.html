@@ -107,7 +107,7 @@
     </div>
 
     <div class="foot">
-      <a href="/">labellenailstudio.com</a> &nbsp;&bull;&nbsp; <a href="/book/">Book an appointment</a>
+      <a href="/">labellenailstudio.com</a> &nbsp;&bull;&nbsp; {{ if $s.bookingPaused }}<a href="{{ $s.vipURL }}">Join the VIP list</a>{{ else }}<a href="/book/">Book an appointment</a>{{ end }}
     </div>
   </main>
 

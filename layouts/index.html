@@ -1,3 +1,5 @@
+{{- $paused := site.Data.studio.bookingPaused -}}
+{{- $vip := site.Data.studio.vipURL -}}
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
@@ -213,8 +215,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     (805) 372-9916
                 </a>
 
-                <a href="https://labellenailstudio.com/book/" class="text-center bg-royal hover:bg-obsidian text-white text-[11px] sm:text-xs font-semibold uppercase tracking-widest px-5 sm:px-7 py-3 rounded-full shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer">
-                    Book Now
+                <a href="{{ if $paused }}{{ $vip }}{{ else }}https://labellenailstudio.com/book/{{ end }}" class="text-center bg-royal hover:bg-obsidian text-white text-[11px] sm:text-xs font-semibold uppercase tracking-widest px-5 sm:px-7 py-3 rounded-full shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer">
+                    {{ if $paused }}Join VIP{{ else }}Book Now{{ end }}
                 </a>
 
                 <!-- Mobile Menu Toggle -->
@@ -234,8 +236,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             <a href="https://labellenailstudio.com/gift/" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-royal py-2">Gift Cards</a>
             <a href="#visit" onclick="toggleMobileMenu()" class="block text-xs font-semibold uppercase tracking-widest text-obsidian hover:text-royal py-2">Location &amp; Hours</a>
             <div class="pt-2 border-t border-travertine/50">
-                <a href="https://labellenailstudio.com/book/" class="block text-center w-full bg-royal text-white text-xs font-semibold uppercase tracking-widest py-3.5 rounded-full">
-                    Book Your Experience
+                <a href="{{ if $paused }}{{ $vip }}{{ else }}https://labellenailstudio.com/book/{{ end }}" class="block text-center w-full bg-royal text-white text-xs font-semibold uppercase tracking-widest py-3.5 rounded-full">
+                    {{ if $paused }}Join the VIP List{{ else }}Book Your Experience{{ end }}
                 </a>
             </div>
         </div>
@@ -331,8 +333,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
                     <!-- Primary Crimson & Secondary Obsidian/Beige CTAs -->
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                        <a href="https://labellenailstudio.com/book/" class="bg-royal hover:bg-royalDark text-white text-xs font-semibold uppercase tracking-widestPlus px-8 py-4 rounded-full shadow-lg shadow-royal/25 hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3 cursor-pointer">
-                            <span>Book Your Experience</span>
+                        <a href="{{ if $paused }}{{ $vip }}{{ else }}https://labellenailstudio.com/book/{{ end }}" class="bg-royal hover:bg-royalDark text-white text-xs font-semibold uppercase tracking-widestPlus px-8 py-4 rounded-full shadow-lg shadow-royal/25 hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-3 cursor-pointer">
+                            <span>{{ if $paused }}Join the VIP List{{ else }}Book Your Experience{{ end }}</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
                             </svg>
@@ -510,8 +512,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
             <!-- Full booking CTA -->
             <div class="mt-12 text-center">
-                <a href="https://labellenailstudio.com/book/" class="inline-flex items-center justify-center gap-3 bg-royal hover:bg-obsidian text-white text-xs font-semibold uppercase tracking-widestPlus px-8 py-4 rounded-full transition-colors duration-300 shadow-md">
-                    See All Services &amp; Book <span aria-hidden="true">→</span>
+                <a href="{{ if $paused }}{{ $vip }}{{ else }}https://labellenailstudio.com/book/{{ end }}" class="inline-flex items-center justify-center gap-3 bg-royal hover:bg-obsidian text-white text-xs font-semibold uppercase tracking-widestPlus px-8 py-4 rounded-full transition-colors duration-300 shadow-md">
+                    {{ if $paused }}Join the VIP List{{ else }}See All Services &amp; Book{{ end }} <span aria-hidden="true">→</span>
                 </a>
             </div>
 
@@ -551,8 +553,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     <span class="text-[10px] uppercase tracking-widestPlus text-royal font-semibold bg-creamNude px-3 py-1 rounded-full w-fit mb-3">Crimson Couture</span>
                     <h3 class="font-display font-bold text-2xl text-white">La Belle Rouge Gloss</h3>
                     <p class="text-xs text-creamNude/80 mt-1 mb-4">Sculpted almond silhouette in high-pigment 10-Free crimson lacquer.</p>
-                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-rosewood transition-colors flex items-center gap-2 w-fit cursor-pointer">
-                        Book This Look <span>→</span>
+                    <a href="{{ if $paused }}{{ $vip }}{{ else }}https://labellenailstudio.com/book/?service=custom-art{{ end }}" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-rosewood transition-colors flex items-center gap-2 w-fit cursor-pointer">
+                        {{ if $paused }}Join the VIP List{{ else }}Book This Look{{ end }} <span>→</span>
                     </a>
                 </div>
             </div>
@@ -600,8 +602,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     <span class="text-[10px] uppercase tracking-widest text-champagneNude mb-1">Chrome Sculpture</span>
                     <h3 class="font-display font-bold text-xl text-white">Travertine Pearl Glaze</h3>
                     <p class="text-xs text-creamNude/80 mt-1 mb-3">3D sculpted builder gel with champagne mirror chrome.</p>
-                    <a href="https://labellenailstudio.com/book/?service=custom-art" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-rosewood transition-colors flex items-center gap-2 w-fit cursor-pointer">
-                        Book This Look <span>→</span>
+                    <a href="{{ if $paused }}{{ $vip }}{{ else }}https://labellenailstudio.com/book/?service=custom-art{{ end }}" class="text-[11px] font-semibold uppercase tracking-widest text-white group-hover:text-rosewood transition-colors flex items-center gap-2 w-fit cursor-pointer">
+                        {{ if $paused }}Join the VIP List{{ else }}Book This Look{{ end }} <span>→</span>
                     </a>
                 </div>
             </div>
@@ -699,8 +701,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     </h2>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-                    <a href="https://labellenailstudio.com/book/" class="bg-royal hover:bg-obsidian text-white text-xs font-semibold uppercase tracking-widestPlus px-8 lg:px-6 xl:px-8 py-4 rounded-full transition-colors duration-300 cursor-pointer text-center shadow-md whitespace-nowrap">
-                        Book Appointment
+                    <a href="{{ if $paused }}{{ $vip }}{{ else }}https://labellenailstudio.com/book/{{ end }}" class="bg-royal hover:bg-obsidian text-white text-xs font-semibold uppercase tracking-widestPlus px-8 lg:px-6 xl:px-8 py-4 rounded-full transition-colors duration-300 cursor-pointer text-center shadow-md whitespace-nowrap">
+                        {{ if $paused }}Join the VIP List{{ else }}Book Appointment{{ end }}
                     </a>
                     <a href="tel:+18053729916" class="border border-obsidian/30 bg-alabaster/70 hover:border-obsidian text-obsidian text-xs font-semibold uppercase tracking-widestPlus px-8 lg:px-6 xl:px-8 py-4 rounded-full transition-colors text-center whitespace-nowrap">
                         Call (805) 372-9916
@@ -799,6 +801,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
     <script>
         // Service menu. Keep ids, prices and times in sync with the booking system (/login).
         const BOOK_URL = 'https://labellenailstudio.com/book/';
+        // Not open yet: service cards point to the VIP list instead of the booking flow.
+        const BOOKING_PAUSED = {{ $paused }}, VIP_URL = {{ $vip }};
         const servicesData = {
             manicures: [
                 { id: "structured-gel", title: "Structured Gel / Hard Gel Manicure", price: "from $90", duration: "1 hr 45 min", description: "Short & medium length" },
@@ -847,8 +851,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     </div>
                     <div class="pt-4 border-t border-travertine/50 flex items-center justify-between">
                         <span class="text-[11px] uppercase tracking-widest text-obsidian/65">${item.duration}</span>
-                        <a href="${BOOK_URL}?service=${item.id}" aria-label="Book ${item.title}" class="text-xs font-semibold uppercase tracking-widest text-obsidian group-hover:text-royal flex items-center gap-1.5 transition-colors">
-                            <span>Book</span>
+                        <a href="${BOOKING_PAUSED ? VIP_URL : `${BOOK_URL}?service=${item.id}`}" aria-label="${BOOKING_PAUSED ? 'Join the VIP list to book' : 'Book'} ${item.title}" class="text-xs font-semibold uppercase tracking-widest text-obsidian group-hover:text-royal flex items-center gap-1.5 transition-colors">
+                            <span>${BOOKING_PAUSED ? 'Join VIP' : 'Book'}</span>
                             <span aria-hidden="true">→</span>
                         </a>
                     </div>

@@ -41,6 +41,11 @@ instagram: "https://www.instagram.com/wearelabelle/"
 # The old workers.dev URL still works as a fallback.
 bookingApiURL: "https://api.labellenailstudio.com"
 bookingURL: "/book/"
+# true = not open yet: every Book button goes to the VIP list instead, and /book/
+# says booking opens soon. Set to false to open, together with BOOKING_PAUSED in
+# the booking API's wrangler.toml.
+bookingPaused: true
+vipURL: "https://wearelabelle.com/#vip"
 # Cloudflare Turnstile site key (public) for the booking form's spam check.
 bookingTurnstileSiteKey: "0x4AAAAAADzqFwONGgyuUPgT"
 

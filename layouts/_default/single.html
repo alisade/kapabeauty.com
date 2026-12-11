@@ -133,8 +133,14 @@
     <!-- not-configured fallback -->
     <div id="notReady" class="card hide">
       <div class="confirm">
+        {{ if $s.bookingPaused }}
+        <h2>Booking opens soon</h2>
+        <p>We open in January 2027. Join the VIP list to be first to book, with a complimentary glass of champagne on your first visit.</p>
+        <p style="margin-top:20px"><a class="btn" href="{{ $s.vipURL }}" target="_top" style="text-decoration:none;display:inline-flex">Join the VIP list</a></p>
+        {{ else }}
         <h2>Booking is being set up</h2>
         <p>Our online booking will be available here shortly. Please check back soon.</p>
+        {{ end }}
       </div>
     </div>
 
@@ -516,6 +522,10 @@
 
     // ---- boot ---- (load services + technicians together so the tech step is ready)
     var qp=new URLSearchParams(location.search);
+    // Not open yet: only someone returning from a payment gets past this point.
+    if({{ $s.bookingPaused }} && !qp.get("paid") && !qp.get("canceled")){
+      el("app").classList.add("hide"); el("notReady").classList.remove("hide"); return;
+    }
     Promise.all([
       fetch(API+"/api/config").then(function(r){return r.json()}),
       fetch(API+"/api/technicians").then(function(r){return r.ok?r.json():{technicians:[]}}).catch(function(){return {technicians:[]}})
