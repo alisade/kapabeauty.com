@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
   {{ with $s.bookingTurnstileSiteKey }}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>{{ end }}
+  {{ with $s.googleClientID }}<script src="https://accounts.google.com/gsi/client?hl=en" async defer onload="window.onGoogleLoad&&onGoogleLoad()"></script>{{ end }}
   <style>
     :root{
       --bg-top:#F6F1EB;--bg-bottom:#EAE0D5;--card:#FBF9F6;--ink:#141210;--muted:#75675A;
@@ -47,6 +48,9 @@
     a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     .btn{border-radius:999px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transition:background .2s,color .2s,border-color .2s}
     .btn:hover:not([disabled]){opacity:1;background:var(--ink)}
+    .gwrap{margin-bottom:4px}.gbtn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
+    .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:14px 0}
+    .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
   </style>
 </head>
 <body>
@@ -61,6 +65,11 @@
     <div class="card" id="loginCard">
       <div class="h">Sign in</div>
       <div class="sub">For studio staff and administrators.</div>
+      {{ with $s.googleClientID }}<div class="gwrap hide" id="gWrap">
+        <div class="gbtn" id="gBtn"></div>
+        <div id="gMsg" class="msg err hide" role="alert"></div>
+        <div class="or">or use your password</div>
+      </div>{{ end }}
       <form id="loginForm" novalidate>
         <label for="login">Email</label>
         <input type="email" id="login" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -157,6 +166,29 @@
     function show(card){ CARDS.forEach(function(c){ el(c).classList.toggle("hide", c!==card); }); }
 
     function routeAfterAuth(role){ location.href = (role==="admin") ? "/admin/" : "/staff/"; }
+
+    // ---- Google sign-in (accounts an admin has already added) ----
+    var GOOGLE_ID="{{ $s.googleClientID }}", gBusy=false;
+    function googleSignIn(resp){
+      if(gBusy) return;
+      gBusy=true; el("gMsg").textContent="Signing in..."; el("gMsg").className="msg";
+      fetch(API+"/api/auth/google",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:resp.credential})})
+        .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
+        .then(function(res){
+          gBusy=false;
+          if(!res.ok){ err(el("gMsg"), res.d.error||"Google sign-in failed."); return; }
+          routeAfterAuth(res.d.role);
+        })
+        .catch(function(){ gBusy=false; err(el("gMsg"),"Network error. Please try again."); });
+    }
+    // The button stays hidden if Google's script is blocked; the password form still works.
+    window.onGoogleLoad=function(){
+      if(!GOOGLE_ID||!el("gWrap")||el("gBtn").firstChild||!window.google||!google.accounts) return;
+      el("gWrap").classList.remove("hide");
+      google.accounts.id.initialize({client_id:GOOGLE_ID,callback:googleSignIn,auto_select:false});
+      google.accounts.id.renderButton(el("gBtn"),{theme:"outline",size:"large",shape:"pill",text:"signin_with",logo_alignment:"center",width:Math.min(360,el("gBtn").clientWidth||300)});
+    };
+    if(window.google) onGoogleLoad();
 
     // If arrived via an emailed reset link, show that flow first.
     if(resetLinkToken){ show("resetLinkCard"); }

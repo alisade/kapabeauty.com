@@ -44,6 +44,10 @@ bookingURL: "/book/"
 # Cloudflare Turnstile site key (public) for the booking form's spam check.
 bookingTurnstileSiteKey: "0x4AAAAAADzqFwONGgyuUPgT"
 
+# Google sign-in for the team login page. Public client ID, not a secret;
+# must match GOOGLE_CLIENT_ID in the booking API. Leave blank to hide the button.
+googleClientID: "454840978793-a8i9n6u258o97fplnpgjcih2bp24sqob.apps.googleusercontent.com"
+
 # -----------------------------------------------------------------------------
 # Link-in-bio buttons (Linktree style). Order top to bottom.
 # Set primary: true on the one that should stand out (filled accent color).
