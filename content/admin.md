@@ -7,6 +7,5 @@ sitemap:
   disable: true
 ---
 
-<!-- Rendered by layouts/_default/admin.html. Client-only dashboard that calls
-     the booking Worker API with your ADMIN_TOKEN to view and cancel bookings.
-     The page is public but shows nothing without the token (noindex). -->
+<!-- Rendered by layouts/_default/admin.html. Client-only dashboard for the booking
+     API. The page itself is public but empty until an admin signs in at /login. -->
