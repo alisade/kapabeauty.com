@@ -175,10 +175,10 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
     <!-- Top Micro-Announcement Bar -->
     <div class="bg-obsidian text-creamNude text-[10px] sm:text-xs tracking-widestPlus uppercase py-2.5 px-4 border-b border-travertine/20">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 text-center">
-            <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="text-champagneNude hover:text-white transition-colors">1863 E Thousand Oaks Blvd, Thousand Oaks</a>
-            <span class="hidden md:inline text-travertine/50">|</span>
+            <a href="https://www.google.com/maps?cid=2343347802262225634" target="_blank" rel="noopener noreferrer" class="{{ if $paused }}hidden xl:inline {{ end }}text-champagneNude hover:text-white transition-colors">1863 E Thousand Oaks Blvd, Thousand Oaks</a>
+            <span class="hidden {{ if $paused }}xl:inline{{ else }}md:inline{{ end }} text-travertine/50">|</span>
             <span class="font-medium text-alabaster">10-Free, HEMA-Free &amp; Strictly MMA-Free Luxury Nail Artistry</span>
-            <span class="hidden lg:inline whitespace-nowrap text-champagneNude">Open 7 Days a Week</span>
+            {{ if $paused }}<span class="order-first sm:order-none whitespace-nowrap font-medium text-rosewood">Opening January 2027</span>{{ else }}<span class="hidden lg:inline whitespace-nowrap text-champagneNude">Open 7 Days a Week</span>{{ end }}
         </div>
     </div>
 
