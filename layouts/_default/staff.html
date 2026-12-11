@@ -6,81 +6,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My schedule - {{ $s.name }}</title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="icon" href="/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+{{ partial "team-head.html" . }}
   <style>
-    :root{
-      --bg:#f3ede4;--card:#fffdfb;--ink:#2e2823;--muted:#8a7f72;--line:#e7dccd;
-      --accent:#8a6f57;--accent-ink:#fffaf3;--err:#a5463c;--ok:#3f7d5b;--radius:14px;
-      --serif:"Cormorant Garamond",Georgia,serif;--sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
-    .wrap{max-width:620px;margin:0 auto;padding:22px 16px 60px}
-    header.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
-    .title{font-family:var(--serif);font-size:25px;font-weight:600}
-    .title small{display:block;font-family:var(--sans);font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--accent);font-weight:600}
-    .out{color:var(--muted);font-size:13px;text-decoration:none;cursor:pointer}.out:hover{color:var(--ink)}
-    .picker{margin:12px 0}
-    .picker select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
-    .controls{display:flex;align-items:center;gap:8px;margin:14px 0 10px}
-    .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-    .seg button{border:0;background:#fff;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer}
-    .seg button.on{background:var(--accent);color:var(--accent-ink)}
-    .nav{display:flex;align-items:center;gap:6px;margin-left:auto}
-    .nav button{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;color:var(--ink);font-size:16px;display:flex;align-items:center;justify-content:center}
-    .nav button:hover{border-color:var(--accent)}
-    .rangelbl{font-weight:600;font-size:14px;min-width:150px;text-align:center}
-    .today{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
-    .glance{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;display:flex;gap:18px;flex-wrap:wrap}
-    .glance .g{}.glance .gv{font-family:var(--serif);font-size:22px;font-weight:600}.glance .gl{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);font-weight:600}
-    .daygroup{margin-bottom:16px}
-    .dayhead{font-family:var(--serif);font-size:18px;font-weight:600;margin:6px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
-    .dayhead .c{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:600}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 3px 14px rgba(70,55,40,.05);overflow:hidden}
-    .appt{display:flex;gap:14px;padding:14px 16px;border-top:1px solid var(--line)}
-    .appt:first-child{border-top:0}
-    .appt .t{flex:0 0 96px;font-weight:600;font-size:14px}
-    .appt .t .dur{display:block;color:var(--muted);font-size:12px;font-weight:500}
-    .appt .i{flex:1;min-width:0}
-    .appt .svc{font-weight:600;font-size:14.5px}
-    .appt .who{color:var(--muted);font-size:13px;margin-top:2px}.appt .who a{color:var(--accent);text-decoration:none}
-    .appt .notes{color:var(--muted);font-size:12.5px;margin-top:4px;font-style:italic}
-    .off{padding:11px 16px;border-top:1px solid var(--line);color:var(--err);font-size:13px;font-weight:500;background:#fbf4f2}
-    .off:first-child{border-top:0}
-    .empty{padding:34px 16px;text-align:center;color:var(--muted)}
-    .msg{padding:10px 0;font-size:14px}.msg.err{color:var(--err)}
-    .spin{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
-    @keyframes sp{to{transform:rotate(360deg)}}.center{text-align:center;padding:30px}
-    .hide{display:none}
+    .wrap{max-width:760px}
+    .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;min-height:44px}
+    h1 small{display:block;font-family:var(--sans);font-size:14px;font-weight:500;color:var(--muted)}h1 small:empty{display:none}
+    .picker select{min-width:210px}
+    .controls{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;margin:18px 0}
+    .seg{display:flex;gap:3px;padding:3px;border:1px solid var(--edge);border-radius:999px}
+    .seg button{min-height:36px;padding:0 18px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:color .15s,background .15s}
+    .seg button:hover{color:var(--accent)} .seg button.on{background:var(--accent);color:#fff}
+    .step{display:flex;align-items:center;gap:4px;margin-left:auto}
+    .step button{width:42px;height:42px;border:1px solid var(--edge);border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+    .step button:hover{border-color:var(--accent);color:var(--accent);background:var(--tint)}
+    .rangelbl{font-weight:600;font-size:15px;min-width:168px;text-align:center}
+    .glance{font-size:15px;color:var(--muted);margin-bottom:12px}.glance b{color:var(--ink);font-weight:600}
+    .daygroup:first-child{margin-top:0}
+    @media (max-width:640px){.picker,.picker select{width:100%}.step{width:100%;margin:0;justify-content:space-between}.controls{justify-content:space-between}.seg button{min-height:40px}.step button{width:44px;height:44px}}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="top">
-      <div class="title" id="title">My schedule <small id="whoami"></small></div>
-      <a class="out" id="signout">Sign out</a>
-    </header>
-
-    <!-- admin-only technician picker -->
-    <div class="picker hide" id="picker"><select id="techSel"></select></div>
+  <header class="bar"><div class="bar-in">
+    <a class="brand" href="/" title="Go to the website">{{ if $s.avatar }}<img src="{{ $s.avatar }}" alt="">{{ end }}<b>La Belle</b></a>
+    <nav aria-label="Account">
+      <a href="/admin/" class="hide" id="toAdmin">Admin</a>
+      <a href="/">Website</a>
+      <button type="button" id="signout">Sign out</button>
+    </nav>
+  </div></header>
+  <main class="wrap">
+    <div class="headrow">
+      <h1 id="title">My schedule <small id="whoami"></small></h1>
+      <!-- admin-only technician picker -->
+      <div class="picker hide" id="picker"><select id="techSel" aria-label="Technician"></select></div>
+    </div>
 
     <div class="controls hide" id="controls">
-      <div class="seg"><button id="segDay" class="on">Day</button><button id="segWeek">Week</button></div>
-      <div class="nav">
-        <button id="prev" aria-label="Previous">&lsaquo;</button>
-        <span class="rangelbl" id="rangeLbl"></span>
-        <button id="next" aria-label="Next">&rsaquo;</button>
+      <div class="seg" role="group" aria-label="View"><button id="segDay" class="on" aria-pressed="true">Day</button><button id="segWeek" aria-pressed="false">Week</button></div>
+      <button class="btn ghost sm" id="todayBtn">Today</button>
+      <div class="step">
+        <button id="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <span class="rangelbl" id="rangeLbl" aria-live="polite"></span>
+        <button id="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
       </div>
     </div>
-    <div class="controls hide" id="todayRow" style="margin-top:0"><button class="today" id="todayBtn">Today</button></div>
 
     <div id="glance"></div>
     <div id="msg" class="msg"></div>
-    <div id="list"><div class="center"><span class="spin"></span></div></div>
-  </div>
+    <div id="list"><div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+  </main>
 
   <script>
   (function(){
@@ -107,7 +81,7 @@
     function load(){
       var r=range();
       el("rangeLbl").textContent=rangeLabel();
-      el("list").innerHTML='<div class="center"><span class="spin"></span></div>'; el("glance").innerHTML=""; msg("");
+      el("list").innerHTML='<div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; el("glance").innerHTML=""; msg("");
       var q="from="+r.from+"&to="+r.to+(adminTech?("&technician="+encodeURIComponent(adminTech)):"");
       fetch(API+"/api/schedule?"+q,{credentials:"include"})
         .then(function(res){ if(res.status===401){ location.href="/login/"; throw 0; } if(!res.ok) throw new Error("Could not load your schedule."); return res.json(); })
@@ -125,13 +99,9 @@
       // glance (day view only)
       if(view==="day"){
         var appts=(byDay[cursor]||[]).slice().sort(function(a,b){return a.start_min-b.start_min;});
-        var g="";
-        if(appts.length){
-          g='<div class="g"><div class="gv">'+appts.length+'</div><div class="gl">appointment'+(appts.length>1?"s":"")+'</div></div>'+
-            '<div class="g"><div class="gv">'+minLabel(appts[0].start_min)+'</div><div class="gl">first</div></div>'+
-            '<div class="g"><div class="gv">'+minLabel(appts[appts.length-1].end_min)+'</div><div class="gl">last ends</div></div>';
-        } else { g='<div class="g"><div class="gv">0</div><div class="gl">appointments '+(offByDay[cursor]?"(time off)":"today")+'</div></div>'; }
-        el("glance").innerHTML='<div class="glance">'+g+'</div>';
+        el("glance").innerHTML=appts.length
+          ? '<p class="glance"><b>'+appts.length+' appointment'+(appts.length>1?"s":"")+'</b>, from '+minLabel(appts[0].start_min)+' to '+minLabel(Math.max.apply(null,appts.map(function(b){return b.end_min;})))+'</p>'
+          : "";
       }
       var list=el("list"); list.innerHTML="";
       var any=false;
@@ -141,25 +111,26 @@
         if(view==="week" && !appts.length && !offs.length) return; // skip empty days in week view
         any=true;
         var group=document.createElement("div"); group.className="daygroup";
-        if(view==="week"){ group.innerHTML='<div class="dayhead">'+fmtDay(ds)+'<span class="c">'+appts.length+' appt'+(appts.length===1?"":"s")+'</span></div>'; }
+        if(view==="week"){ group.innerHTML='<div class="dayhead">'+fmtDay(ds)+'<span class="cnt">'+appts.length+' appointment'+(appts.length===1?"":"s")+'</span></div>'; }
         var card=document.createElement("div"); card.className="card";
         offs.forEach(function(o){
           var when=(o.start_min!=null&&o.end_min!=null)?(minLabel(o.start_min)+" - "+minLabel(o.end_min)):"All day";
-          var div=document.createElement("div"); div.className="off"; div.textContent="Time off - "+when+(o.reason?(" ("+o.reason+")"):"");
+          var div=document.createElement("div"); div.className="bk timeoff";
+          div.innerHTML='<div class="time">'+when+'</div><div class="info"><div class="svc"><span>Time off</span></div>'+(o.reason?('<div class="who">'+esc(o.reason)+'</div>'):'')+'</div>';
           card.appendChild(div);
         });
         appts.forEach(function(b){
           var phone=(b.phone||"").replace(/[^0-9+]/g,"");
-          var row=document.createElement("div"); row.className="appt";
-          row.innerHTML='<div class="t">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
-            '<div class="i"><div class="svc">'+esc(b.service_label)+'</div>'+
+          var row=document.createElement("div"); row.className="bk";
+          row.innerHTML='<div class="time">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
+            '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+((me&&me.role==="admin"&&!adminTech&&b.technician_name)?('<span class="with">with '+esc(b.technician_name)+'</span>'):'')+'</div>'+
             '<div class="who">'+esc(b.name)+(b.phone?(' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'):'')+'</div>'+
             (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div>';
           card.appendChild(row);
         });
         if(card.children.length){ group.appendChild(card); list.appendChild(group); }
       });
-      if(!any){ list.innerHTML='<div class="card"><div class="empty">No appointments '+(view==="day"?"on this day.":"this week.")+'</div></div>'; }
+      if(!any){ list.innerHTML='<div class="card empty"><b>No appointments</b>'+(view==="day"?"Nothing is booked for this day.":"Nothing is booked this week.")+'</div>'; }
     }
 
     // ---- boot: verify session ----
@@ -167,9 +138,9 @@
       .then(function(res){ if(!res.ok) throw 0; return res.json(); })
       .then(function(m){
         me=m; cursor=todayStr();
-        el("controls").classList.remove("hide"); el("todayRow").classList.remove("hide");
+        el("controls").classList.remove("hide");
         if(m.role==="admin"){
-          el("title").firstChild.textContent="Schedule ";
+          el("title").firstChild.textContent="Schedule "; el("toAdmin").classList.remove("hide");
           // admin: load technician list to pick from
           fetch(API+"/api/admin/technicians",{credentials:"include"}).then(function(r){return r.ok?r.json():{technicians:[]}}).then(function(d){
             var techs=(d.technicians||[]).filter(function(t){return t.active;});
@@ -184,12 +155,18 @@
       })
       .catch(function(){ location.href="/login/"; });
 
-    el("segDay").onclick=function(){ view="day"; el("segDay").classList.add("on"); el("segWeek").classList.remove("on"); el("glance").innerHTML=""; load(); };
-    el("segWeek").onclick=function(){ view="week"; el("segWeek").classList.add("on"); el("segDay").classList.remove("on"); el("glance").innerHTML=""; load(); };
+    function setView(v){
+      view=v;
+      [["segDay","day"],["segWeek","week"]].forEach(function(x){ el(x[0]).classList.toggle("on", x[1]===v); el(x[0]).setAttribute("aria-pressed", String(x[1]===v)); });
+      load();
+    }
+    el("segDay").onclick=function(){ setView("day"); };
+    el("segWeek").onclick=function(){ setView("week"); };
     el("prev").onclick=function(){ cursor=addDays(cursor, view==="day"?-1:-7); load(); };
     el("next").onclick=function(){ cursor=addDays(cursor, view==="day"?1:7); load(); };
     el("todayBtn").onclick=function(){ cursor=todayStr(); load(); };
-    el("signout").onclick=function(){ fetch(API+"/api/auth/logout",{method:"POST",credentials:"include"}).catch(function(){}); location.href="/login/"; };
+    // Wait for the reply before leaving, so the session is really ended.
+    el("signout").onclick=function(){ var go=function(){ location.href="/login/"; }; fetch(API+"/api/auth/logout",{method:"POST",credentials:"include"}).then(go,go); };
   })();
   </script>
 </body>

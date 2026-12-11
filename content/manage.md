@@ -3,6 +3,8 @@ title: "Manage your appointment"
 url: "/manage/"
 layout: "manage"
 draft: false
+sitemap:
+  disable: true
 ---
 
 <!-- Rendered by layouts/_default/manage.html. Customers reach this from the

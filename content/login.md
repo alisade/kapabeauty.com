@@ -3,6 +3,8 @@ title: "Sign in"
 url: "/login/"
 layout: "login"
 draft: false
+sitemap:
+  disable: true
 ---
 
 <!-- Rendered by layouts/_default/login.html. Staff/admin sign-in for the booking
