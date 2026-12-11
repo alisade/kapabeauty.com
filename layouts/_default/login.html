@@ -4,57 +4,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in - {{ $s.name }}</title>
+  <title>Team sign in - {{ $s.name }}</title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="icon" href="/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
   {{ with $s.bookingTurnstileSiteKey }}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>{{ end }}
   {{ with $s.googleClientID }}<script src="https://accounts.google.com/gsi/client?hl=en" async defer onload="window.onGoogleLoad&&onGoogleLoad()"></script>{{ end }}
+{{ partial "team-head.html" . }}
   <style>
-    :root{
-      --bg-top:#F6F1EB;--bg-bottom:#EAE0D5;--card:#FBF9F6;--ink:#141210;--muted:#6B5E52;
-      --line:#DFD3C3;--accent:#6E1A1E;--accent-ink:#fff;--ok:#3f7d5b;--err:#a5463c;--radius:16px;
-      --serif:"Playfair Display",Georgia,serif;--sans:"Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    /* tabs: same underline as the home page service menu */
+    .tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:1px solid var(--edge);overflow-x:auto;scrollbar-width:none}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{flex:0 0 auto;min-height:46px;padding:0 14px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:inset 0 0 0 var(--accent);transition:color .15s,box-shadow .15s}
+    .tab:hover{color:var(--ink)}
+    .tab:focus-visible{outline-offset:-3px;border-radius:8px}
+    .tab.tab-on{color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+    .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;min-height:42px}
+    .toolbar label{font-weight:500}
+
+    /* sign in */
+    #signin{max-width:400px;margin:0 auto;padding:56px 18px 64px}
+    #signin .hero{text-align:center;margin-bottom:20px}
+    #signin .avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 12px;object-fit:cover;border:3px solid #fff;box-shadow:0 8px 24px rgba(20,18,16,.16);background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:26px;color:var(--accent-ink)}
+    #signin .name{font-family:var(--serif);font-size:23px;font-weight:700;line-height:1.15}
+    #signin .tagline{color:var(--accent);font-weight:600;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;margin-top:5px}
+    #signin .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 4px 20px rgba(20,18,16,.06);padding:22px 20px}
+    #signin .h{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:4px}
+    #signin .lede{color:var(--muted);font-size:13.5px;margin-bottom:16px}
+    #signin label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 5px}
+    #signin input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:16px;background:#fff;color:var(--ink);margin-bottom:13px}
+    #signin input:focus{outline:none;border-color:var(--accent)}
+    #signin .cf{margin:2px 0 13px}
+    #signin .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+    #signin .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 20px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:11px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+    #signin .btn:hover{opacity:.93}#signin .btn[disabled]{opacity:.55;cursor:not-allowed}
+    #signin .msg{font-size:14px;text-align:center;padding:8px 0 0}#signin .msg.err{color:var(--err)}#signin .msg.ok{color:var(--ok)}
+    #signin .linkrow{text-align:center;margin-top:14px}
+    #signin .linkrow a{color:var(--muted);font-size:13px;text-decoration:none;cursor:pointer}#signin .linkrow a:hover{color:var(--accent)}
+    #signin .foot{text-align:center;margin-top:18px}#signin .foot a{color:var(--muted);font-size:13px;text-decoration:none}#signin .foot a:hover{color:var(--accent)}
+    #signin .tick{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;margin:2px auto 14px}
+    #signin .center{text-align:center}
+    #signin .btn{border-radius:999px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transition:background .2s,color .2s,border-color .2s}
+    #signin .btn:hover:not([disabled]){opacity:1;background:var(--ink)}
+    #signin .gwrap{margin-bottom:4px}#signin .gbtn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
+    #signin .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:14px 0}
+    #signin .or::before,#signin .or::after{content:"";flex:1;height:1px;background:var(--line)}
+
+    /* sections + forms */
+    .setup-sec{margin-top:18px;padding:22px 24px}
+    .setup-sec.flush{padding:0;overflow:hidden}
+    .sec-head{padding:22px 24px 12px}
+    .setup-sec h3{font-family:var(--serif);font-size:19px;font-weight:700;line-height:1.3;margin-bottom:14px}
+    .sec-head h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+    .sec-head h3 .muted{font-family:var(--sans);font-weight:500}
+    .setup-sec h3.next{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+    .setup-sec h3+.hint{margin:-10px 0 14px}
+    .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 16px}
+    .fgrid .wide{grid-column:1 / -1}
+    .fgrid.duo{grid-template-columns:1fr 1fr}.person .fgrid{grid-template-columns:3fr 1fr}
+    .fld label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:0 0 5px}
+    .fld input,.fld select{width:100%}
+    .check{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+    .rowbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+    .savedok{color:var(--ok);font-size:13px;font-weight:600}
+    .upper{text-transform:uppercase}.upper::placeholder{text-transform:none}
+    .temp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding:14px 18px;border:1px solid var(--ok-line);border-radius:var(--r-in);background:#F1F6F2}
+    .temp code{font-size:15px;font-weight:600;user-select:all}.temp .btn{margin-left:auto}
+
+    /* service rows open to edit */
+    .svcrow{border-top:1px solid var(--line)}
+    .svcrow summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto 18px;gap:16px;align-items:center;padding:14px 24px;cursor:pointer;list-style:none;transition:background .15s}
+    .svcrow summary::-webkit-details-marker{display:none}
+    .svcrow summary:hover{background:var(--well)}
+    .svcrow summary:focus-visible{outline-offset:-3px}
+    .svcrow .sn{font-weight:600}.svcrow .sn small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+    .svcrow .sp{font-weight:600;min-width:74px;text-align:right}
+    .svcrow svg{transition:transform .2s;color:var(--muted)}.svcrow[open] svg{transform:rotate(180deg)}
+    .svcrow[open]{background:var(--well)}
+    .svcrow .edit{padding:6px 24px 24px}
+    .svcrow.off .sn,.svcrow.off .sp{color:var(--muted)}
+    .addrow{padding:16px 24px 20px;border-top:1px solid var(--line)}
+
+    /* weekly hours */
+    .hrow{display:grid;grid-template-columns:48px 128px auto 128px 92px auto minmax(0,1fr);gap:12px;align-items:center;padding:9px 24px;border-top:1px solid var(--line)}
+    .hrow.tech{grid-template-columns:48px 92px 128px auto 128px 66px auto minmax(0,1fr);padding:9px 0}
+    .t-hours .hrow:first-child{border-top:0}
+    .hrow .dow{font-weight:600}
+    .hrow input[type=time]{width:100%}
+    .cl{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+
+    /* people + signups */
+    .peoplenav{display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line)}
+    .pchip{min-height:38px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:color .15s,background .15s,border-color .15s}
+    .pchip:hover{border-color:var(--accent);color:var(--accent)}
+    .pchip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .sub{display:flex;gap:8px 16px;align-items:center;padding:14px 24px;border-top:1px solid var(--line)}
+    .sub:first-child{border-top:0}
+    .sub .em{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.sub .em a{text-decoration:none}.sub .em a:hover{text-decoration:underline}
+    .sub .nm{color:var(--muted);font-size:13px;font-weight:400}
+    .sub .jn{flex:0 0 auto;color:var(--muted);font-size:13px;text-align:right}
+    .sub.unsub .em,.sub.unsub .em a{color:var(--muted);font-weight:500}
+    .sub .rowbtns{margin:0}
+    .count{padding:14px 24px 4px}
+    .person{padding:22px 24px 24px}
+    .person .ptitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .person .block{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+    .person h4{font-size:14px;font-weight:600}.person h4+p{margin-bottom:12px}
+    .login{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.login .id{font-weight:500;overflow-wrap:anywhere}
+    .t-svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 18px}
+    .t-svcs .cl{color:var(--ink);font-size:14px}
+    .t-off .sub{padding:10px 0}
+    .offadd{display:grid;grid-template-columns:160px 128px 128px minmax(120px,1fr) auto;gap:12px;align-items:end;margin-top:10px}
+
+    .tbl{width:100%;border-collapse:collapse}
+    .tbl th{text-align:left;font-size:13px;font-weight:500;color:var(--muted);padding:0 12px 10px 0}
+    .tbl td{padding:12px 12px 12px 0;border-top:1px solid var(--line)}
+    .tbl td:first-child{font-weight:600}.tbl td:last-child,.tbl th:last-child{text-align:right;padding-right:0}
+
+    @media (max-width:820px){
+      .hrow,.hrow.tech{grid-template-columns:48px auto 1fr auto;gap:10px 12px;padding:14px 24px}
+      .hrow.tech{padding:14px 0}
+      .hrow .dow{grid-area:1/1}.hrow .cl{grid-row:1}.hrow .h-save{grid-area:1/4;justify-self:end}
+      .hrow .times{grid-area:2/1/3/5}
+      .hrow .h-msg:empty{display:none}.hrow .h-msg{grid-column:1 / -1}
+      .offadd{grid-template-columns:1fr 1fr}.offadd .wide{grid-column:1 / -1}
     }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:var(--sans);color:var(--ink);background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom));background-attachment:fixed;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
-    .wrap{max-width:400px;margin:0 auto;padding:56px 18px 64px}
-    .hero{text-align:center;margin-bottom:20px}
-    .avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 12px;object-fit:cover;border:3px solid #fff;box-shadow:0 8px 24px rgba(20,18,16,.16);background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:26px;color:var(--accent-ink)}
-    .name{font-family:var(--serif);font-size:23px;font-weight:700;line-height:1.15}
-    .tagline{color:var(--accent);font-weight:600;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;margin-top:5px}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 4px 20px rgba(20,18,16,.06);padding:22px 20px}
-    .h{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:4px}
-    .sub{color:var(--muted);font-size:13.5px;margin-bottom:16px}
-    label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 5px}
-    input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:16px;background:#fff;color:var(--ink);margin-bottom:13px}
-    input:focus{outline:none;border-color:var(--accent)}
-    .cf{margin:2px 0 13px}
-    .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-    .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 20px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:11px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
-    .btn:hover{opacity:.93}.btn[disabled]{opacity:.55;cursor:not-allowed}
-    .msg{font-size:14px;text-align:center;padding:8px 0 0}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
-    .linkrow{text-align:center;margin-top:14px}
-    .linkrow a{color:var(--muted);font-size:13px;text-decoration:none;cursor:pointer}.linkrow a:hover{color:var(--accent)}
-    .foot{text-align:center;margin-top:18px}.foot a{color:var(--muted);font-size:13px;text-decoration:none}.foot a:hover{color:var(--accent)}
-    .tick{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;margin:2px auto 14px}
-    .center{text-align:center}
-    .spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
-    @keyframes sp{to{transform:rotate(360deg)}}.hide{display:none}
-    /* Same look as the home page (layouts/index.html): pill buttons, oxblood accent. */
-    a{transition:color .15s}
-    a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-    .btn{border-radius:999px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transition:background .2s,color .2s,border-color .2s}
-    .btn:hover:not([disabled]){opacity:1;background:var(--ink)}
-    .gwrap{margin-bottom:4px}.gbtn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
-    .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:14px 0}
-    .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+    .hrow .times{display:contents}
+    @media (max-width:820px){.hrow .times{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}.hrow input[type=time]{min-width:0;padding:8px 10px}}
+    @media (max-width:640px){
+      .tabs{margin:0 -14px 18px;padding:0 6px}
+      .setup-sec:not(.flush){padding:18px 16px}.sec-head{padding:18px 16px 10px}
+      .peoplenav,.sub,.count,.addrow,.person,.hrow:not(.tech){padding-left:16px;padding-right:16px}
+      .svcrow summary{grid-template-columns:minmax(0,1fr) auto 18px;padding:14px 16px;gap:12px}.svcrow .sd{display:none}.svcrow .edit{padding:4px 16px 20px}
+      .fgrid{grid-template-columns:1fr 1fr}.fgrid .fld{align-self:end}
+      .sub.admin{flex-wrap:wrap}.sub.admin .em{flex:1 0 100%}
+      /* tables become stacked rows */
+      .tbl thead{display:none}.tbl tr{display:block;padding:14px 0;border-top:1px solid var(--line)}.tbl tbody tr:first-child{border-top:0;padding-top:0}
+      .tbl td{display:flex;justify-content:space-between;gap:16px;border:0;padding:3px 0;overflow-wrap:anywhere}
+      .tbl td[data-l]::before{content:attr(data-l);color:var(--muted)}
+      .tbl td:first-child{font-size:15px}.tbl td:last-child{justify-content:flex-start;padding-top:10px}.tbl td:empty{display:none}
+    }
   </style>
 </head>
 <body>
-  <main class="wrap">
+  <!-- sign in: shown only when there is no session -->
+  <main id="signin" class="hide">
     <header class="hero">
       {{ if $s.avatar }}<img class="avatar" src="{{ $s.avatar }}" alt="{{ $s.name }}">{{ else }}<div class="avatar">{{ $s.initials }}</div>{{ end }}
       <div class="name">{{ $s.name }}</div>
@@ -64,7 +157,7 @@
     <!-- login -->
     <div class="card" id="loginCard">
       <div class="h">Sign in</div>
-      <div class="sub">For studio staff and administrators.</div>
+      <div class="lede">For studio staff and administrators.</div>
       {{ with $s.googleClientID }}<div class="gwrap hide" id="gWrap">
         <div class="gbtn" id="gBtn"></div>
         <div id="gMsg" class="msg err hide" role="alert"></div>
@@ -85,7 +178,7 @@
     <!-- forgot password -->
     <div class="card hide" id="forgotCard">
       <div class="h">Reset your password</div>
-      <div class="sub">Enter your login and we'll email you a reset link.</div>
+      <div class="lede">Enter your login and we'll email you a reset link.</div>
       <form id="forgotForm" novalidate>
         <label for="fLogin">Email</label>
         <input type="email" id="fLogin" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -101,14 +194,14 @@
     <div class="card center hide" id="forgotSent">
       <div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
       <div class="h">Check your email</div>
-      <p class="sub" style="margin-top:6px">If an account matches that login, we've sent a password-reset link. It expires shortly, so use it soon.</p>
+      <p class="lede" style="margin-top:6px">If an account matches that login, we've sent a password-reset link. It expires shortly, so use it soon.</p>
       <div class="linkrow"><a id="toLogin2">&larr; Back to sign in</a></div>
     </div>
 
     <!-- reset via emailed link (?reset=token) -->
     <div class="card hide" id="resetLinkCard">
       <div class="h">Set a new password</div>
-      <div class="sub">Choose a new password for your account.</div>
+      <div class="lede">Choose a new password for your account.</div>
       <form id="resetLinkForm" novalidate>
         <label for="rlp">New password</label>
         <input type="password" id="rlp" autocomplete="new-password" required>
@@ -122,7 +215,7 @@
     <!-- forced password reset (after first login) -->
     <div class="card hide" id="resetCard">
       <div class="h">Set a new password</div>
-      <div class="sub">Choose a new password to finish signing in.</div>
+      <div class="lede">Choose a new password to finish signing in.</div>
       <form id="resetForm" novalidate>
         <label for="np">New password</label>
         <input type="password" id="np" autocomplete="new-password" required>
@@ -133,16 +226,69 @@
       </form>
     </div>
 
-    <!-- staff signed-in (until T01 staff portal exists) -->
-    <div class="card center hide" id="staffCard">
-      <div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
-      <div class="h">You're signed in</div>
-      <p class="sub" style="margin-top:6px">Your personal schedule view is coming soon. For now, ask an administrator for today's appointments.</p>
-      <button class="btn" id="staffOut" style="margin-top:6px">Sign out</button>
-    </div>
-
     <div class="foot"><a href="/">&larr; Back to site</a></div>
   </main>
+
+  <!-- dashboard: filled in only after an admin signs in -->
+  <div id="dash" class="hide">
+  <header class="bar"><div class="bar-in">
+    <a class="brand" href="/" title="Go to the website">{{ if $s.avatar }}<img src="{{ $s.avatar }}" alt="">{{ end }}<b>La Belle</b></a>
+    <nav aria-label="Account">
+      <a href="/staff/" id="toStaff">Schedule</a>
+      <a href="/">Website</a>
+      <button type="button" id="signout">Sign out</button>
+    </nav>
+  </div></header>
+  <main class="wrap">
+    <div class="headrow">
+      <h1 id="pageTitle">Bookings</h1>
+      <button class="btn ghost sm" id="refreshBtn" title="Reload this tab's data from the server">Refresh</button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Admin sections">
+      <button class="tab tab-on" id="tabBookings" aria-current="page">Bookings</button>
+      <button class="tab" id="tabSetup">Services &amp; hours</button>
+      <button class="tab" id="tabAccounts">Team</button>
+      <button class="tab" id="tabPromos">Promo codes</button>
+      <button class="tab" id="tabGifts">Gift cards</button>
+      <button class="tab" id="tabSignups">Signups</button>
+    </nav>
+
+    <!-- bookings toolbar -->
+    <div class="toolbar hide" id="toolbar">
+      <label class="muted" for="dateFilter">Show day</label>
+      <input id="dateFilter" type="date">
+      <button class="btn ghost" id="upcoming">All upcoming</button>
+    </div>
+
+    <!-- signups toolbar -->
+    <div class="toolbar hide" id="subToolbar">
+      <button class="btn ghost" id="subCsv">Download CSV</button>
+    </div>
+
+    <!-- setup toolbar -->
+    <div class="toolbar hide" id="setupToolbar">
+      <span class="muted">Changes show in online booking within about a minute.</span>
+    </div>
+
+    <!-- accounts toolbar -->
+    <div class="toolbar hide" id="acctToolbar">
+      <span class="muted">Technicians customers can book, and who can sign in.</span>
+    </div>
+
+    <!-- promos toolbar -->
+    <div class="toolbar hide" id="promoToolbar">
+      <span class="muted">Discount codes customers enter at checkout.</span>
+    </div>
+
+    <!-- gift cards toolbar -->
+    <div class="toolbar hide" id="giftToolbar">
+      <span class="muted">Sold on the gift card page and redeemed at checkout.</span>
+    </div>
+
+    <div id="msg" class="msg"></div>
+    <div id="list"></div>
+  </main>
+  </div>
 
   <script>
   (function(){
@@ -154,7 +300,7 @@
     var tsLogin=null, tsForgot=null;
 
     window.onTurnstileLoad=function(){
-      if(!SITEKEY||!window.turnstile) return;
+      if(!SITEKEY||!window.turnstile||el("signin").classList.contains("hide")) return;
       if(el("ts-login")&&tsLogin==null) tsLogin=turnstile.render("#ts-login",{sitekey:SITEKEY});
     };
     function tsToken(id){ return (SITEKEY&&window.turnstile&&id!=null)?turnstile.getResponse(id):""; }
@@ -162,10 +308,11 @@
 
     function err(box,t){ box.textContent=t; box.className="msg err"; }
     function clr(box){ box.className="msg err hide"; }
-    var CARDS=["loginCard","forgotCard","forgotSent","resetLinkCard","resetCard","staffCard"];
+    var CARDS=["loginCard","forgotCard","forgotSent","resetLinkCard","resetCard"];
     function show(card){ CARDS.forEach(function(c){ el(c).classList.toggle("hide", c!==card); }); }
 
-    function routeAfterAuth(role){ location.href = (role==="admin") ? "/admin/" : "/staff/"; }
+    // Admins get the dashboard on this same page; technicians go to their schedule.
+    function routeAfterAuth(role){ el("password").value=""; pendingPassword=""; if(role==="admin") window.openDashboard(); else location.href="/staff/"; }
 
     // ---- Google sign-in (accounts an admin has already added) ----
     var GOOGLE_ID="{{ $s.googleClientID }}", gBusy=false;
@@ -183,12 +330,19 @@
     }
     // The button stays hidden if Google's script is blocked; the password form still works.
     window.onGoogleLoad=function(){
-      if(!GOOGLE_ID||!el("gWrap")||el("gBtn").firstChild||!window.google||!google.accounts) return;
+      if(!GOOGLE_ID||!el("gWrap")||el("signin").classList.contains("hide")||el("gBtn").firstChild||!window.google||!google.accounts) return;
       el("gWrap").classList.remove("hide");
       google.accounts.id.initialize({client_id:GOOGLE_ID,callback:googleSignIn,auto_select:false});
       google.accounts.id.renderButton(el("gBtn"),{theme:"outline",size:"large",shape:"pill",text:"signin_with",logo_alignment:"center",width:Math.min(360,el("gBtn").clientWidth||300)});
     };
-    if(window.google) onGoogleLoad();
+    // Called when there is no session. The widgets need a visible container, so they render here.
+    window.showSignin=function(note){
+      el("signin").classList.remove("hide");
+      if(!resetLinkToken) show("loginCard");
+      if(el("gMsg")) clr(el("gMsg"));
+      clr(el("loginMsg")); if(note) err(el("loginMsg"),note);
+      onTurnstileLoad(); onGoogleLoad();
+    };
 
     // If arrived via an emailed reset link, show that flow first.
     if(resetLinkToken){ show("resetLinkCard"); }
@@ -268,11 +422,673 @@
         })
         .catch(function(){ btn.disabled=false; btn.innerHTML=o; err(el("resetMsg"),"Network error. Please try again."); });
     });
+  })();
+  </script>
 
-    el("staffOut").onclick=function(){
-      fetch(API+"/api/auth/logout",{method:"POST",credentials:"include"}).catch(function(){});
-      show("loginCard"); el("password").value="";
+  <script>
+  (function(){
+    var DEFAULT_API = "{{ $s.bookingApiURL }}".replace(/\/+$/,"");
+    var el=function(id){return document.getElementById(id)};
+    var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+    var cookieAuth = false; // true once an admin session cookie is confirmed
+    // Clear the retired admin token from browsers that saved it.
+    try{ localStorage.removeItem("lb_token"); localStorage.removeItem("lb_api"); }catch(e){}
+
+    function api(){ return DEFAULT_API; }
+    function authFetch(url, opts){ opts=opts||{}; opts.credentials="include";
+      return fetch(url, opts).then(function(r){ if(r.status===401 && cookieAuth) signedOut("Your sign-in has expired. Please sign in again."); return r; }); }
+    function authed(){ return cookieAuth; }
+
+    function minLabel(m){ var h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12; return h12+":"+String(mm).padStart(2,"0")+" "+ap; }
+    function durLabel(m){ var h=Math.floor(m/60),mm=m%60; return (h?h+"h ":"")+(mm?mm+"m":"").trim()||m+"m"; }
+    function fmtDay(ds){ var p=ds.split("-").map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2])); return DOW[d.getUTCDay()]+", "+MON[d.getUTCMonth()]+" "+d.getUTCDate()+", "+p[0]; }
+
+    function setMsg(t,err){ var m=el("msg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
+
+    function signedOut(note){
+      cookieAuth=false; el("dash").classList.add("hide"); el("list").innerHTML=""; setMsg("");
+      document.title="Team sign in - {{ $s.name }}"; window.showSignin(note);
+    }
+    window.openDashboard=function(){
+      cookieAuth=true; el("signin").classList.add("hide"); el("dash").classList.remove("hide");
+      document.title="Admin - {{ $s.name }}"; el("dateFilter").value=""; showTab("bookings"); window.scrollTo(0,0);
     };
+    function skeleton(){ el("list").innerHTML='<div class="card" style="margin-top:18px;overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; }
+
+    function load(date){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      var url=api()+"/api/bookings"+(date?("?date="+encodeURIComponent(date)):"");
+      authFetch(url).then(function(r){
+        if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
+        if(!r.ok){ throw new Error("Request failed ("+r.status+")."); }
+        return r.json();
+      }).then(function(d){
+        el("toolbar").classList.remove("hide");
+        render(d.bookings||[], date);
+      }).catch(function(e){
+        el("list").innerHTML="";
+        setMsg(e.message||"Could not load bookings.", true);
+      });
+    }
+
+    function render(bookings, date){
+      var list=el("list");
+      if(!bookings.length){ setMsg(""); list.innerHTML='<div class="card empty" style="margin-top:14px"><b>'+(date?"Nothing booked":"No upcoming bookings")+'</b>'+(date?("No bookings for "+fmtDay(date)+"."):"New online bookings will show up here.")+'</div>'; return; }
+      setMsg(bookings.length+" booking"+(bookings.length>1?"s":"")+(date?"":" upcoming"));
+      // group by date
+      var groups={}, order=[];
+      bookings.forEach(function(b){ if(!groups[b.date]){groups[b.date]=[];order.push(b.date);} groups[b.date].push(b); });
+      order.sort();
+      list.innerHTML="";
+      order.forEach(function(ds){
+        var g=groups[ds].slice().sort(function(a,b){return a.start_min-b.start_min;});
+        var wrap=document.createElement("div"); wrap.className="daygroup";
+        var active=g.filter(function(b){return b.status==="confirmed";}).length;
+        wrap.innerHTML='<div class="dayhead">'+fmtDay(ds)+'<span class="cnt">'+active+' appointment'+(active===1?"":"s")+'</span></div>';
+        var card=document.createElement("div"); card.className="card";
+        g.forEach(function(b){
+          var row=document.createElement("div"); row.className="bk"+(b.status!=="confirmed"?" cancelled":"");
+          var phone=(b.phone||"").replace(/[^0-9+]/g,"");
+          row.innerHTML=
+            '<div class="time">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
+            '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+(b.technician_name?' <span class="with">with '+esc(b.technician_name)+'</span>':'')+
+              (b.paid?(' <span class="badge ok">paid '+money(b.amount_cents)+'</span>'):'')+
+              (b.refunded?' <span class="badge">refunded</span>':'')+
+              (b.status!=="confirmed"?'<span class="badge off">cancelled</span>':'')+'</div>'+
+            '<div class="who">'+esc(b.name)+' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'+(b.email?(' &middot; <a href="mailto:'+esc(b.email)+'">'+esc(b.email)+'</a>'):'')+'</div>'+
+            (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div>'+
+            '<div class="actions"></div>';
+          if(b.status==="confirmed"){
+            var cx=document.createElement("button"); cx.className="btn danger"; cx.textContent="Cancel";
+            cx.onclick=function(){ cancel(b, cx); };
+            row.querySelector(".actions").appendChild(cx);
+          }
+          card.appendChild(row);
+        });
+        wrap.appendChild(card); list.appendChild(wrap);
+      });
+    }
+
+    function money(c){ c=c||0; return "$"+(c%100===0?(c/100):(c/100).toFixed(2)); }
+    function cancel(b, btn){
+      var willRefund = b.paid && !b.refunded;
+      if(!confirm("Cancel "+b.service_label+" for "+b.name+" on "+fmtDay(b.date)+" at "+minLabel(b.start_min)+"?"+(willRefund?(" This will refund "+money(b.amount_cents)+" to their card."):""))) return;
+      btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      authFetch(api()+"/api/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.id})})
+        .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
+        .then(function(res){ if(!res.ok){ btn.disabled=false; btn.textContent="Cancel"; setMsg((res.d&&res.d.error)||"Could not cancel. Try again.", true); return; } load(el("dateFilter").value||undefined); })
+        .catch(function(){ btn.disabled=false; btn.textContent="Cancel"; setMsg("Could not cancel. Try again.", true); });
+    }
+
+    function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+    // ---- signups (VIP / marketing list) ----
+    function fmtWhen(iso){ if(!iso) return ""; var d=new Date(iso); return MON[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear(); }
+    function loadSubs(){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      authFetch(api()+"/api/subscribers").then(function(r){
+        if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
+        if(!r.ok){ throw new Error("Request failed ("+r.status+")."); }
+        return r.json();
+      }).then(function(d){ renderSubs(d); })
+        .catch(function(e){ setMsg(e.message||"Could not load signups.", true); el("list").innerHTML=""; });
+    }
+    var subSel="__all";
+    function renderSubs(d){
+      var subs=(d&&d.subscribers)||[], list=el("list"); list.innerHTML=""; setMsg("");
+      // Pills: All + each defined campaign (union with any campaign present in the data).
+      var defined=(d&&d.campaigns)||[], titleById={}; defined.forEach(function(c){ titleById[c.id]=c.title; });
+      var ids=defined.map(function(c){ return c.id; });
+      subs.forEach(function(s){ if(ids.indexOf(s.campaign)<0) ids.push(s.campaign); });
+      var pills=[{key:"__all",label:"All"}].concat(ids.map(function(id){ return {key:id,label:titleById[id]||id}; }));
+      if(!pills.some(function(p){ return p.key===subSel; })) subSel="__all";
+      var sec=document.createElement("div"); sec.className="card setup-sec flush";
+      var nav=document.createElement("div"); nav.className="peoplenav";
+      var head=document.createElement("div"); head.className="count";
+      var detail=document.createElement("div");
+      function renderList(key){
+        subSel=key;
+        nav.querySelectorAll(".pchip").forEach(function(x){ x.classList.toggle("on", x.dataset.key===key); });
+        var rows=(key==="__all")?subs:subs.filter(function(s){ return s.campaign===key; });
+        var active=rows.filter(function(s){ return !s.unsub_at; }).length;
+        head.innerHTML='<span class="muted">'+active+' active'+(rows.length>active?(' / '+rows.length+' total'):'')+' signup'+(rows.length===1?'':'s')+'</span>';
+        detail.innerHTML="";
+        if(!rows.length){ detail.innerHTML='<div class="empty">No signups'+(key==="__all"?'':' for this campaign')+' yet.</div>'; return; }
+        rows.forEach(function(s){
+          var row=document.createElement("div"); row.className="sub"+(s.unsub_at?" unsub":"");
+          row.innerHTML='<div class="em"><a href="mailto:'+esc(s.email)+'">'+esc(s.email)+'</a>'+(s.unsub_at?' <span class="badge off">unsubscribed</span>':'')+
+            (s.name?('<div class="nm">'+esc(s.name)+'</div>'):'')+(key==="__all"?('<div class="nm">'+esc(titleById[s.campaign]||s.campaign)+'</div>'):'')+'</div>'+
+            '<div class="jn">'+fmtWhen(s.created_at)+'</div>';
+          detail.appendChild(row);
+        });
+      }
+      pills.forEach(function(p){
+        var btn=document.createElement("button"); btn.className="pchip"; btn.type="button"; btn.dataset.key=p.key; btn.textContent=p.label;
+        btn.onclick=function(){ renderList(p.key); };
+        nav.appendChild(btn);
+      });
+      sec.appendChild(nav); sec.appendChild(head); sec.appendChild(detail); list.appendChild(sec);
+      renderList(subSel);
+    }
+    function downloadCsv(){
+      if(!authed()) return;
+      var btn=el("subCsv"), orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      var q=(subSel&&subSel!=="__all")?("&campaign="+encodeURIComponent(subSel)):"";
+      var fname="labelle-signups"+(subSel&&subSel!=="__all"?("-"+subSel):"")+".csv";
+      authFetch(api()+"/api/subscribers?format=csv"+q).then(function(r){ if(!r.ok) throw new Error("failed"); return r.blob(); })
+        .then(function(b){ btn.disabled=false; btn.innerHTML=orig; var u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u); })
+        .catch(function(){ btn.disabled=false; btn.innerHTML=orig; setMsg("Could not download CSV.", true); });
+    }
+    var curTab="bookings";
+    function showTab(which){
+      curTab=which;
+      var T={bookings:"tabBookings",signups:"tabSignups",setup:"tabSetup",accounts:"tabAccounts",promos:"tabPromos",gifts:"tabGifts"};
+      Object.keys(T).forEach(function(k){ var t=el(T[k]), on=k===which; t.classList.toggle("tab-on", on); if(on){ t.setAttribute("aria-current","page"); t.scrollIntoView({block:"nearest",inline:"center"}); } else t.removeAttribute("aria-current"); });
+      el("pageTitle").textContent=el(T[which]).textContent;
+      el("toolbar").classList.toggle("hide", which!=="bookings");
+      el("subToolbar").classList.toggle("hide", which!=="signups");
+      el("setupToolbar").classList.toggle("hide", which!=="setup");
+      el("acctToolbar").classList.toggle("hide", which!=="accounts");
+      el("promoToolbar").classList.toggle("hide", which!=="promos");
+      el("giftToolbar").classList.toggle("hide", which!=="gifts");
+      el("list").innerHTML=""; setMsg("");
+      if(which==="bookings") load(el("dateFilter").value||undefined);
+      else if(which==="signups") loadSubs();
+      else if(which==="setup") loadSetup();
+      else if(which==="promos") loadPromos();
+      else if(which==="gifts") loadGiftcards();
+      else loadAccounts();
+    }
+
+    // ---- setup: services / hours / settings (T00) ----
+    var DOWSHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    function minToTime(m){ if(m==null||m==="") return ""; var h=Math.floor(m/60),mm=m%60; return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0"); }
+    function timeToMin(t){ if(!t) return null; var p=t.split(":"); return (+p[0])*60+(+p[1]); }
+    function centsToStr(c){ return (c==null||c==="")?"":(c/100).toFixed(2); }
+    function setRowMsg(elm,txt,err){ if(!elm)return; elm.textContent=txt; elm.className=err?"":"savedok"; elm.style.color=err?"var(--err)":""; }
+    function postAdmin(p,payload,btn,msgEl,done){
+      var orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      authFetch(api()+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+        .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
+        .then(function(res){ btn.disabled=false; btn.innerHTML=orig;
+          if(!res.ok){ setRowMsg(msgEl,(res.d&&res.d.error)||"Save failed",true); return; }
+          setRowMsg(msgEl,"Saved",false); if(done) done(res.d);
+        }).catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(msgEl,"Network error",true); });
+    }
+    function loadSetup(){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      authFetch(api()+"/api/admin/config").then(function(r){
+        if(r.status===401) throw new Error("Your sign-in has expired. Please sign in again.");
+        if(!r.ok) throw new Error("Request failed ("+r.status+").");
+        return r.json();
+      }).then(function(d){ setMsg(""); renderSetup(d); })
+        .catch(function(e){ setMsg(e.message||"Could not load setup.", true); el("list").innerHTML=""; });
+    }
+    function renderSetup(d){
+      var list=el("list"); list.innerHTML="";
+      // services
+      var svcSec=document.createElement("div"); svcSec.className="card setup-sec flush";
+      svcSec.innerHTML='<div class="sec-head"><h3>Services <span class="muted">'+((d.services||[]).filter(function(s){return s.active}).length)+' active</span></h3></div>';
+      var svcWrap=document.createElement("div");
+      (d.services||[]).forEach(function(s){ svcWrap.appendChild(serviceRow(s,false)); });
+      svcSec.appendChild(svcWrap);
+      var addWrap=document.createElement("div"); addWrap.className="addrow";
+      var addBtn=document.createElement("button"); addBtn.className="btn ghost"; addBtn.textContent="Add a service";
+      addBtn.onclick=function(){ addBtn.disabled=true; svcWrap.appendChild(serviceRow({id:"",name:"",category:"",duration_min:30,price_cents:0,deposit_cents:"",price_display:"",sort:((d.services||[]).length+1)*10,active:1},true)); };
+      addWrap.appendChild(addBtn); svcSec.appendChild(addWrap);
+      list.appendChild(svcSec);
+      // hours
+      var hSec=document.createElement("div"); hSec.className="card setup-sec flush";
+      hSec.innerHTML='<div class="sec-head"><h3>Opening hours</h3></div>';
+      var byWd={}; (d.hours||[]).forEach(function(h){ byWd[h.weekday]=h; });
+      var hWrap=document.createElement("div");
+      for(var wd=0; wd<=6; wd++) hWrap.appendChild(hoursRow(wd, byWd[wd]||{weekday:wd,open_min:null,close_min:null}));
+      hSec.appendChild(hWrap); list.appendChild(hSec);
+      // settings
+      var sSec=document.createElement("div"); sSec.className="card setup-sec";
+      sSec.appendChild(settingsForm(d.settings||{})); list.appendChild(sSec);
+    }
+    function serviceRow(s,isNew){
+      var row=document.createElement("details"); row.open=!!isNew; row.className="svcrow"+(s.active?"":" off");
+      row.innerHTML=
+        '<summary><span class="sn">'+esc(s.name||"New service")+(s.active?'':' <span class="badge off">inactive</span>')+'<small>'+esc(s.category||"")+'</small></span>'+
+          '<span class="muted sd">'+durLabel(s.duration_min||0)+'</span><span class="sp">'+esc(s.price_display||money(s.price_cents))+'</span>'+
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>'+
+        '<div class="edit"><div class="fgrid">'+
+          '<div class="fld wide"><label>Name</label><input class="f-name" value="'+esc(s.name)+'"></div>'+
+          '<div class="fld"><label>Category</label><input class="f-cat" value="'+esc(s.category||"")+'"></div>'+
+          '<div class="fld"><label>Duration (min)</label><input class="f-dur" type="number" min="1" value="'+(s.duration_min||0)+'"></div>'+
+          '<div class="fld"><label>Price shown to customers</label><input class="f-disp" value="'+esc(s.price_display||"")+'"></div>'+
+          '<div class="fld"><label>Price ($)</label><input class="f-price" type="number" step="0.01" min="0" value="'+centsToStr(s.price_cents)+'"></div>'+
+          '<div class="fld"><label>Deposit ($)</label><input class="f-dep" type="number" step="0.01" min="0" value="'+centsToStr(s.deposit_cents)+'"></div>'+
+          '<div class="fld"><label>List order</label><input class="f-sort" type="number" value="'+(s.sort||0)+'"></div>'+
+        '</div>'+
+        '<div class="rowbtns"><button class="btn f-save">Save</button>'+
+          (isNew?'':'<button class="btn '+(s.active?"danger":"ghost sm")+' f-del">'+(s.active?'Deactivate':'Reactivate')+'</button>')+
+          '<span class="f-msg"></span></div></div>';
+      var q=function(c){return row.querySelector(c)};
+      q(".f-save").onclick=function(){
+        var dur=parseInt(q(".f-dur").value,10);
+        if(!q(".f-name").value.trim()||!(dur>0)){ setRowMsg(q(".f-msg"),"Name + duration required",true); return; }
+        var payload={ id:s.id||undefined, name:q(".f-name").value.trim(), category:q(".f-cat").value.trim(),
+          duration_min:dur, price_cents:Math.round(parseFloat(q(".f-price").value||"0")*100),
+          deposit_cents:q(".f-dep").value===""?"":Math.round(parseFloat(q(".f-dep").value)*100),
+          price_display:q(".f-disp").value.trim(), sort:parseInt(q(".f-sort").value,10)||0, active:!!s.active };
+        postAdmin("/api/admin/service",payload,q(".f-save"),q(".f-msg"),function(){ loadSetup(); });
+      };
+      if(!isNew) q(".f-del").onclick=function(){
+        if(s.active) postAdmin("/api/admin/service/delete",{id:s.id},q(".f-del"),q(".f-msg"),function(){ loadSetup(); });
+        else postAdmin("/api/admin/service",{id:s.id,name:s.name,category:s.category,duration_min:s.duration_min,price_cents:s.price_cents,deposit_cents:s.deposit_cents==null?"":s.deposit_cents,price_display:s.price_display,sort:s.sort,active:true},q(".f-del"),q(".f-msg"),function(){ loadSetup(); });
+      };
+      return row;
+    }
+    function hoursRow(wd,h){
+      var row=document.createElement("div"); row.className="hrow";
+      var closed=(h.open_min==null||h.close_min==null);
+      row.innerHTML=
+        '<span class="dow">'+DOWSHORT[wd]+'</span>'+
+        '<span class="times"><input type="time" class="h-open" aria-label="'+DOWSHORT[wd]+' opens" value="'+minToTime(h.open_min)+'"'+(closed?' disabled':'')+'>'+
+        '<span class="muted">to</span>'+
+        '<input type="time" class="h-close" aria-label="'+DOWSHORT[wd]+' closes" value="'+minToTime(h.close_min)+'"'+(closed?' disabled':'')+'></span>'+
+        '<label class="cl"><input type="checkbox" class="h-closed"'+(closed?' checked':'')+'> Closed</label>'+
+        '<button class="btn ghost sm h-save">Save</button><span class="h-msg"></span>';
+      var q=function(c){return row.querySelector(c)};
+      q(".h-closed").onchange=function(){ var c=q(".h-closed").checked; q(".h-open").disabled=c; q(".h-close").disabled=c; };
+      q(".h-save").onclick=function(){
+        var c=q(".h-closed").checked;
+        if(!c && (!q(".h-open").value||!q(".h-close").value)){ setRowMsg(q(".h-msg"),"Set both times",true); return; }
+        var payload=c?{weekday:wd,closed:true}:{weekday:wd,open_min:timeToMin(q(".h-open").value),close_min:timeToMin(q(".h-close").value)};
+        postAdmin("/api/admin/hours",payload,q(".h-save"),q(".h-msg"),null);
+      };
+      return row;
+    }
+    function settingsForm(set){
+      var wrap=document.createElement("div");
+      var fields=[["slot_interval_min","Slot interval (min)"],["min_lead_minutes","Min lead time (min)"],["max_advance_days","Max advance (days)"],["cancel_lead_minutes","Self-cancel cutoff (min)"],["reminder_lead_hours","Reminder lead (hours)"],["deposit_default_cents","Default deposit (cents)"],["timezone","Timezone"]];
+      var h='<h3>Booking settings</h3><div class="fgrid">';
+      fields.forEach(function(f){ h+='<div class="fld"><label>'+f[1]+'</label><input class="st-'+f[0]+'" value="'+esc(set[f[0]]!=null?set[f[0]]:"")+'"></div>'; });
+      h+='</div>';
+      // Reviews (T10a): post-visit Google review requests.
+      h+='<h3 class="next">Review requests</h3>';
+      h+='<label class="check"><input type="checkbox" class="st-review_request_enabled"'+(String(set.review_request_enabled)==="1"?" checked":"")+'> Email clients a Google review request after their visit</label>';
+      h+='<div class="fld" style="margin-bottom:14px"><label>Google review link</label><input class="st-google_review_url" placeholder="https://g.page/r/.../review" value="'+esc(set.google_review_url!=null?set.google_review_url:"")+'"></div>';
+      h+='<div class="fgrid"><div class="fld"><label>Ask this many hours after the visit</label><input class="st-review_lead_hours" value="'+esc(set.review_lead_hours!=null?set.review_lead_hours:"")+'"></div></div>';
+      // Loyalty (T10b): auto-issue a reward code every N completed visits.
+      h+='<h3 class="next">Loyalty</h3>';
+      h+='<label class="check"><input type="checkbox" class="st-loyalty_enabled"'+(String(set.loyalty_enabled)==="1"?" checked":"")+'> Reward returning clients automatically (emails a code)</label>';
+      h+='<div class="fgrid">'+
+         '<div class="fld"><label>Reward every N visits</label><input class="st-loyalty_every_n" value="'+esc(set.loyalty_every_n!=null?set.loyalty_every_n:"")+'"></div>'+
+         '<div class="fld"><label>Percent off (100 = free)</label><input class="st-loyalty_reward_pct" value="'+esc(set.loyalty_reward_pct!=null?set.loyalty_reward_pct:"")+'"></div>'+
+         '<div class="fld"><label>Reward expires after (days, 0 = never)</label><input class="st-loyalty_reward_expiry_days" value="'+esc(set.loyalty_reward_expiry_days!=null?set.loyalty_reward_expiry_days:"")+'"></div>'+
+         '</div>';
+      h+='<div class="rowbtns"><button class="btn st-save">Save settings</button><span class="st-msg"></span></div>';
+      wrap.innerHTML=h;
+      wrap.querySelector(".st-save").onclick=function(){
+        var payload={settings:{}};
+        fields.forEach(function(f){ payload.settings[f[0]]=wrap.querySelector(".st-"+f[0]).value.trim(); });
+        payload.settings.google_review_url=wrap.querySelector(".st-google_review_url").value.trim();
+        payload.settings.review_lead_hours=wrap.querySelector(".st-review_lead_hours").value.trim();
+        payload.settings.review_request_enabled=wrap.querySelector(".st-review_request_enabled").checked?"1":"0";
+        payload.settings.loyalty_enabled=wrap.querySelector(".st-loyalty_enabled").checked?"1":"0";
+        payload.settings.loyalty_every_n=wrap.querySelector(".st-loyalty_every_n").value.trim();
+        payload.settings.loyalty_reward_pct=wrap.querySelector(".st-loyalty_reward_pct").value.trim();
+        payload.settings.loyalty_reward_expiry_days=wrap.querySelector(".st-loyalty_reward_expiry_days").value.trim();
+        postAdmin("/api/admin/settings",payload,wrap.querySelector(".st-save"),wrap.querySelector(".st-msg"),null);
+      };
+      return wrap;
+    }
+
+    // ---- promo codes (T10b) ----
+    function loadPromos(){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      authFetch(api()+"/api/admin/promos").then(function(r){
+        if(r.status===401) throw new Error("Your sign-in has expired. Please sign in again.");
+        if(!r.ok) throw new Error("Request failed ("+r.status+").");
+        return r.json();
+      }).then(function(d){ setMsg(""); renderPromos(d.promos||[]); })
+        .catch(function(e){ setMsg(e.message||"Could not load promos.", true); el("list").innerHTML=""; });
+    }
+    function promoValLabel(p){ return p.type==="pct" ? (p.value+"% off") : (money(p.value)+" off"); }
+    function renderPromos(promos){
+      var list=el("list"); list.innerHTML="";
+      var form=document.createElement("div"); form.className="card setup-sec";
+      form.innerHTML='<h3>New promo code</h3>'+
+        '<div class="fgrid">'+
+        '<div class="fld"><label>Code</label><input class="p-code upper" placeholder="WELCOME10" autocapitalize="characters"></div>'+
+        '<div class="fld"><label>Type</label><select class="p-type"><option value="pct">% off</option><option value="amount">$ off</option></select></div>'+
+        '<div class="fld"><label>Value (% or dollars)</label><input class="p-value" inputmode="decimal" placeholder="10"></div>'+
+        '<div class="fld"><label>Min service price ($, optional)</label><input class="p-min" inputmode="decimal" placeholder="0"></div>'+
+        '<div class="fld"><label>Max uses (optional)</label><input class="p-max" inputmode="numeric" placeholder="unlimited"></div>'+
+        '<div class="fld"><label>Expires (optional)</label><input class="p-exp" type="date"></div>'+
+        '</div><div class="rowbtns"><button class="btn p-save">Create code</button><span class="p-msg"></span></div>';
+      list.appendChild(form);
+      form.querySelector(".p-save").onclick=function(){
+        var type=form.querySelector(".p-type").value;
+        var valNum=parseFloat(form.querySelector(".p-value").value);
+        var payload={
+          code: form.querySelector(".p-code").value.trim(),
+          type: type,
+          value: type==="amount" ? Math.round((valNum||0)*100) : Math.round(valNum||0),
+          min_amount_cents: Math.round((parseFloat(form.querySelector(".p-min").value)||0)*100),
+          max_uses: form.querySelector(".p-max").value.trim(),
+          expires_at: form.querySelector(".p-exp").value.trim(),
+          active: true
+        };
+        postAdmin("/api/admin/promo", payload, form.querySelector(".p-save"), form.querySelector(".p-msg"), function(){ loadPromos(); });
+      };
+      var sec=document.createElement("div"); sec.className="card setup-sec";
+      if(!promos.length){ sec.innerHTML='<div class="empty"><b>No promo codes yet</b>Create one above and share it with customers.</div>'; list.appendChild(sec); return; }
+      var h='<h3>Codes</h3>';
+      h+='<table class="tbl"><thead><tr>'+
+         '<th>Code</th><th>Discount</th><th>Min</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody>';
+      promos.forEach(function(p){
+        h+='<tr>'+
+           '<td>'+esc(p.code)+'</td>'+
+           '<td data-l="Discount">'+esc(promoValLabel(p))+'</td>'+
+           '<td data-l="Minimum">'+(p.min_amount_cents?money(p.min_amount_cents):"-")+'</td>'+
+           '<td data-l="Used">'+(p.used_count||0)+(p.max_uses!=null?(" / "+p.max_uses):"")+'</td>'+
+           '<td data-l="Expires">'+(p.expires_at?esc(p.expires_at.slice(0,10)):"-")+'</td>'+
+           '<td data-l="Status">'+(p.active?'<span class="badge ok">active</span>':'<span class="badge">inactive</span>')+'</td>'+
+           '<td>'+(p.active?'<button class="btn danger p-del" data-code="'+esc(p.code)+'">Deactivate</button>':'')+'</td>'+
+           '</tr>';
+      });
+      h+='</tbody></table>';
+      sec.innerHTML=h; list.appendChild(sec);
+      Array.prototype.forEach.call(sec.querySelectorAll(".p-del"), function(btn){
+        btn.onclick=function(){ if(!confirm("Deactivate "+btn.getAttribute("data-code")+"? Customers can no longer use it."))return; postAdmin("/api/admin/promo/delete",{code:btn.getAttribute("data-code")},btn,btn,function(){ loadPromos(); }); };
+      });
+    }
+
+    // ---- gift cards (T10c) ----
+    function loadGiftcards(){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      authFetch(api()+"/api/admin/giftcards").then(function(r){
+        if(r.status===401) throw new Error("Your sign-in has expired. Please sign in again.");
+        if(!r.ok) throw new Error("Request failed ("+r.status+").");
+        return r.json();
+      }).then(function(d){ setMsg(""); renderGiftcards(d.giftcards||[]); })
+        .catch(function(e){ setMsg(e.message||"Could not load gift cards.", true); el("list").innerHTML=""; });
+    }
+    function renderGiftcards(cards){
+      var list=el("list"); list.innerHTML="";
+      var form=document.createElement("div"); form.className="card setup-sec";
+      form.innerHTML='<h3>Issue a gift card</h3>'+
+        '<p class="muted hint">For cards sold in person. Creates an active card and emails the recipient.</p>'+
+        '<div class="fgrid">'+
+        '<div class="fld"><label>Amount ($)</label><input class="g-amt" inputmode="decimal" placeholder="50"></div>'+
+        '<div class="fld"><label>Recipient name</label><input class="g-rname"></div>'+
+        '<div class="fld"><label>Recipient email</label><input class="g-remail" placeholder="them@email.com"></div>'+
+        '<div class="fld"><label>From (name)</label><input class="g-sname"></div>'+
+        '<div class="fld wide"><label>Message (optional)</label><input class="g-msg"></div>'+
+        '</div><div class="rowbtns"><button class="btn g-save">Issue card</button><span class="g-msg2"></span></div>';
+      list.appendChild(form);
+      form.querySelector(".g-save").onclick=function(){
+        var payload={
+          amount_cents: Math.round((parseFloat(form.querySelector(".g-amt").value)||0)*100),
+          recipient_name: form.querySelector(".g-rname").value.trim(),
+          recipient_email: form.querySelector(".g-remail").value.trim(),
+          purchaser_name: form.querySelector(".g-sname").value.trim(),
+          message: form.querySelector(".g-msg").value.trim()
+        };
+        postAdmin("/api/admin/giftcard", payload, form.querySelector(".g-save"), form.querySelector(".g-msg2"), function(){ loadGiftcards(); });
+      };
+      var sec=document.createElement("div"); sec.className="card setup-sec";
+      if(!cards.length){ sec.innerHTML='<div class="empty"><b>No gift cards yet</b>Cards sold online or issued here will be listed with their balance.</div>'; list.appendChild(sec); return; }
+      var h='<h3>Cards</h3>';
+      h+='<table class="tbl"><thead><tr>'+
+         '<th>Code</th><th>Value</th><th>Balance</th><th>Recipient</th><th>Status</th><th></th></tr></thead><tbody>';
+      cards.forEach(function(g){
+        var st=g.status!=="active"?g.status:(g.active?"active":"inactive");
+        h+='<tr>'+
+           '<td>'+esc(g.code)+'</td>'+
+           '<td data-l="Value">'+money(g.initial_cents)+'</td>'+
+           '<td data-l="Balance">'+money(g.balance_cents)+'</td>'+
+           '<td data-l="Recipient">'+esc(g.recipient_email||g.recipient_name||"-")+'</td>'+
+           '<td data-l="Status">'+(st==="active"?'<span class="badge ok">active</span>':'<span class="badge">'+esc(st)+'</span>')+'</td>'+
+           '<td>'+((g.status==="active"&&g.active)?'<button class="btn danger g-del" data-code="'+esc(g.code)+'">Deactivate</button>':'')+'</td>'+
+           '</tr>';
+      });
+      h+='</tbody></table>';
+      sec.innerHTML=h; list.appendChild(sec);
+      Array.prototype.forEach.call(sec.querySelectorAll(".g-del"), function(btn){
+        btn.onclick=function(){ if(!confirm("Deactivate "+btn.getAttribute("data-code")+"? The remaining balance can no longer be spent."))return; postAdmin("/api/admin/giftcard/deactivate",{code:btn.getAttribute("data-code")},btn,btn,function(){ loadGiftcards(); }); };
+      });
+    }
+
+    // ---- accounts + technicians (unified) ----
+    var ALLSERVICES=[], STUDIOHOURS={}, acctSel=null, newLogin=null;
+    function loadAccounts(){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      Promise.all([
+        authFetch(api()+"/api/admin/accounts").then(function(r){ if(r.status===401) throw new Error("Your sign-in has expired. Please sign in again."); if(!r.ok) throw new Error("Request failed ("+r.status+")."); return r.json(); }),
+        authFetch(api()+"/api/admin/technicians").then(function(r){ return r.ok?r.json():{technicians:[]}; }),
+        authFetch(api()+"/api/config").then(function(r){ return r.ok?r.json():{services:[]}; })
+      ]).then(function(res){ setMsg(""); ALLSERVICES=res[2].services||[]; STUDIOHOURS=res[2].hours||{}; renderAccounts(res[0].accounts||[], res[1].technicians||[]); })
+        .catch(function(e){ setMsg(e.message||"Could not load.", true); el("list").innerHTML=""; });
+    }
+    function renderAccounts(accts, techs){
+      var list=el("list"); list.innerHTML="";
+      var techById={}; techs.forEach(function(t){ techById[t.id]=t; });
+      // ----- add form -----
+      var c=document.createElement("div"); c.className="card setup-sec";
+      c.innerHTML='<h3>Add a person</h3>'+
+        '<div class="fgrid duo">'+
+          '<div class="fld"><label>Role</label><select class="a-role"><option value="technician">Technician</option><option value="admin">Admin</option></select></div>'+
+          '<div class="fld a-namewrap"><label>Name</label><input class="a-name" placeholder="Name customers see"></div>'+
+          '<div class="fld wide"><label>Email (their login)</label><input class="a-login" type="email" autocapitalize="none" placeholder="name@email.com"></div>'+
+          '<div class="fld wide"><label>Temporary password (optional)</label><input class="a-pass" placeholder="Leave blank to create one"></div>'+
+        '</div>'+
+        '<div class="rowbtns"><button class="btn a-create">Add person</button><span class="a-msg"></span></div>'+
+        '<div class="a-temp"></div>';
+      var q=function(sel){return c.querySelector(sel)};
+      if(newLogin){
+        q(".a-temp").innerHTML='<div class="temp" role="status"><div><b>'+esc(newLogin.login)+' was added.</b><br>They can sign in with Google, or with this temporary password: <code>'+esc(newLogin.pass)+'</code></div><button type="button" class="btn ghost sm">Done</button></div>';
+        q(".a-temp .btn").onclick=function(){ newLogin=null; q(".a-temp").innerHTML=""; };
+      }
+      function syncRole(){ q(".a-namewrap").style.visibility = q(".a-role").value==="technician" ? "" : "hidden"; }
+      q(".a-role").onchange=syncRole; syncRole();
+      function afterCreate(res){
+        q(".a-login").value=""; q(".a-name").value=""; q(".a-pass").value="";
+        newLogin=(res&&res.tempPassword)?{login:res.login,pass:res.tempPassword}:null; // shown by renderAccounts after the reload
+        loadAccounts();
+      }
+      q(".a-create").onclick=function(){
+        var role=q(".a-role").value, login=q(".a-login").value.trim(), name=q(".a-name").value.trim(), pass=q(".a-pass").value||undefined;
+        if(!login){ setRowMsg(q(".a-msg"),"Email required",true); return; }
+        if(role==="technician" && !name){ setRowMsg(q(".a-msg"),"Name required",true); return; }
+        var btn=q(".a-create");
+        if(role==="admin"){ postAdmin("/api/admin/accounts",{login:login,role:"admin",password:pass},btn,q(".a-msg"),afterCreate); return; }
+        // technician: create the technician record, then their login -- one flow
+        var orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+        authFetch(api()+"/api/admin/technician",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name,sort:techs.length+1})})
+          .then(function(r){ return r.json(); })
+          .then(function(td){
+            if(!td||!td.id) throw new Error("Could not create technician");
+            return authFetch(api()+"/api/admin/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:login,role:"technician",technician_id:td.id,password:pass})}).then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d:d}; }); });
+          })
+          .then(function(res){
+            btn.disabled=false; btn.innerHTML=orig;
+            if(!res.ok){ setRowMsg(q(".a-msg"),(res.d&&res.d.error)||"Technician created, but the login was not.",true); loadAccounts(); return; }
+            afterCreate(res.d);
+          })
+          .catch(function(e){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(q(".a-msg"),e.message||"Error",true); });
+      };
+      list.appendChild(c);
+      // ----- list -----
+      var linked={}; accts.forEach(function(a){ if(a.technician_id) linked[a.technician_id]=true; });
+      var orphanTechs=techs.filter(function(t){ return !linked[t.id]; });
+      // One sub-tab per technician, plus a single "Admins" tab -- so you view one at a time.
+      var admins=accts.filter(function(a){ return !a.technician_id; });
+      var techEntries=[];
+      accts.forEach(function(a){ if(a.technician_id && techById[a.technician_id]) techEntries.push({tech:techById[a.technician_id], account:a}); });
+      orphanTechs.forEach(function(t){ techEntries.push({tech:t, account:null}); });
+      techEntries.sort(function(x,y){ return (x.tech.sort-y.tech.sort) || x.tech.name.localeCompare(y.tech.name); });
+      var chips=techEntries.map(function(e){ return {key:e.tech.id, label:e.tech.name, render:function(){ return techPersonCard(e.account, e.tech); }}; });
+      if(admins.length) chips.push({key:"__admins", label:"Admins", render:function(){ var box=document.createElement("div"); admins.forEach(function(a){ box.appendChild(adminRow(a)); }); return box; }});
+      var sec=document.createElement("div"); sec.className="card setup-sec flush";
+      if(!chips.length){ sec.innerHTML='<div class="empty">No one yet. Add a technician or admin above.</div>'; list.appendChild(sec); return; }
+      if(!chips.some(function(ch){ return ch.key===acctSel; })) acctSel=chips[0].key;
+      var nav=document.createElement("div"); nav.className="peoplenav";
+      var detail=document.createElement("div");
+      function selectChip(key){
+        acctSel=key;
+        nav.querySelectorAll(".pchip").forEach(function(x){ x.classList.toggle("on", x.dataset.key===key); });
+        var ch=chips.filter(function(c){ return c.key===key; })[0]||chips[0];
+        detail.innerHTML=""; detail.appendChild(ch.render());
+      }
+      chips.forEach(function(ch){
+        var btn=document.createElement("button"); btn.className="pchip"; btn.type="button"; btn.dataset.key=ch.key; btn.textContent=ch.label;
+        btn.onclick=function(){ selectChip(ch.key); };
+        nav.appendChild(btn);
+      });
+      sec.appendChild(nav); sec.appendChild(detail); list.appendChild(sec);
+      selectChip(acctSel);
+    }
+    function acctBadges(a){
+      if(!a) return '';
+      var locked=a.locked_until && (new Date(a.locked_until).getTime()>Date.now());
+      return (a.must_reset?'<span class="badge warn">temporary password</span>':'')+
+        (locked?'<span class="badge off">locked</span>':'')+
+        (a.active?'':'<span class="badge off">inactive login</span>');
+    }
+    // Admin -> compact row. Technician -> full card (details + services/hours/time-off + login controls).
+    function personRow(a, t){ return t ? techPersonCard(a, t) : adminRow(a); }
+    function adminRow(a){
+      var row=document.createElement("div"); row.className="sub admin"+(a.active?"":" unsub");
+      row.innerHTML='<div class="em">'+esc(a.login)+' '+acctBadges(a)+'</div>'+
+        '<div class="rowbtns"><button class="btn ghost sm a-reset">Reset password</button>'+(a.active?'<button class="btn danger a-deact">Deactivate</button>':'')+'<span class="a-rmsg"></span></div>';
+      var q=function(s){return row.querySelector(s)};
+      q(".a-reset").onclick=function(){ if(!confirm("Reset password for "+a.login+"?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".a-reset"),q(".a-rmsg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
+      if(a.active) q(".a-deact").onclick=function(){ if(!confirm("Deactivate "+a.login+"?"))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".a-deact"),q(".a-rmsg"),function(){ loadAccounts(); }); };
+      return row;
+    }
+    function techPersonCard(a, t){
+      var card=document.createElement("div"); card.className="person";
+      card.innerHTML=
+        '<h3 class="ptitle">'+esc(t.name)+(t.active?'':' <span class="badge off">inactive</span>')+'</h3>'+
+        '<div class="fgrid">'+
+          '<div class="fld"><label>Name</label><input class="t-name" value="'+esc(t.name)+'"></div>'+
+          '<div class="fld"><label>List order</label><input class="t-sort" type="number" value="'+(t.sort||0)+'"></div>'+
+          '<div class="fld wide"><label>Short bio</label><input class="t-bio" value="'+esc(t.bio||"")+'"></div>'+
+          '<div class="fld wide"><label>Photo URL (optional)</label><input class="t-photo" value="'+esc(t.photo_url||"")+'"></div>'+
+        '</div>'+
+        '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn danger t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<span class="t-msg" role="status"></span></div>'+
+        '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule.</p><div class="login">'+(a
+          ? '<span class="id">'+esc(a.login)+'</span>'+acctBadges(a)+'<button class="btn ghost sm p-reset">Reset password</button><button class="btn danger p-rmlogin">Remove login</button>'
+          : '<span class="muted">No login yet.</span><button class="btn ghost sm p-addlogin">Add login</button>')+'</div></div>'+
+        '<div class="block"><h4>Services</h4><p class="muted">Leave all unchecked if they do every service. Changes save right away.</p><div class="t-svcs"></div></div>'+
+        '<div class="block"><h4>Working hours</h4><p class="muted">Each day follows the studio hours unless you check Custom.</p><div class="t-hours"></div></div>'+
+        '<div class="block"><h4>Time off</h4><p class="muted">Block a specific day they are out. Leave the times empty for the whole day.</p><div class="t-off"></div>'+
+          '<div class="offadd"><div class="fld wide"><label>Date</label><input type="date" class="to-date"></div><div class="fld"><label>From</label><input type="time" class="to-start"></div><div class="fld"><label>Until</label><input type="time" class="to-end"></div><div class="fld wide"><label>Reason</label><input class="to-reason" placeholder="Vacation"></div><button class="btn ghost to-add">Add</button></div>'+
+        '</div>';
+      var q=function(s){return card.querySelector(s)};
+      q(".t-save").onclick=function(){ if(!q(".t-name").value.trim()){ setRowMsg(q(".t-msg"),"Name required",true); return; } postAdmin("/api/admin/technician",{id:t.id,name:q(".t-name").value.trim(),bio:q(".t-bio").value.trim()||undefined,photo_url:q(".t-photo").value.trim()||undefined,sort:parseInt(q(".t-sort").value,10)||0,active:!!t.active},q(".t-save"),q(".t-msg"),null); };
+      if(q(".t-del")) q(".t-del").onclick=function(){ if(!confirm("Deactivate "+t.name+"? Existing bookings keep their history."))return; postAdmin("/api/admin/technician/delete",{id:t.id},q(".t-del"),q(".t-msg"),function(){ loadAccounts(); }); };
+      if(q(".t-react")) q(".t-react").onclick=function(){ postAdmin("/api/admin/technician",{id:t.id,name:t.name,bio:t.bio,photo_url:t.photo_url,sort:t.sort,active:true},q(".t-react"),q(".t-msg"),function(){ loadAccounts(); }); };
+      if(q(".p-reset")) q(".p-reset").onclick=function(){ if(!confirm("Reset "+a.login+"'s password?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".p-reset"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
+      if(q(".p-rmlogin")) q(".p-rmlogin").onclick=function(){ if(!confirm("Remove "+a.login+"'s login? The technician stays; they just can't sign in."))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".p-rmlogin"),q(".t-msg"),function(){ loadAccounts(); }); };
+      if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login:"); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Login created for "+t.name+"\n\nEmail: "+res.login+"\nTemp password: "+res.tempPassword+"\n\nThey set their own on first sign-in."); loadAccounts(); }); };
+      var svcWrap=q(".t-svcs");
+      ALLSERVICES.forEach(function(s){ var checked=(t.service_ids||[]).indexOf(s.id)>=0; var lbl=document.createElement("label"); lbl.className="cl"; lbl.innerHTML='<input type="checkbox" value="'+esc(s.id)+'"'+(checked?' checked':'')+'> '+esc(s.label); svcWrap.appendChild(lbl); });
+      svcWrap.addEventListener("change",function(){ var ids=[]; svcWrap.querySelectorAll("input:checked").forEach(function(x){ ids.push(x.value); }); postAdmin("/api/admin/technician/services",{id:t.id,service_ids:ids},q(".t-save"),q(".t-msg"),null); });
+      var hoursWrap=q(".t-hours"); for(var wd=0; wd<=6; wd++) hoursWrap.appendChild(techHoursRow(t, wd));
+      var offWrap=q(".t-off"); (t.timeoff||[]).forEach(function(o){ offWrap.appendChild(techOffRow(t,o)); });
+      q(".to-add").onclick=function(){ var d=q(".to-date").value; if(!d){ setRowMsg(q(".t-msg"),"Pick a date for time off",true); return; } var payload={id:t.id,date:d,reason:q(".to-reason").value.trim()||undefined}; if(q(".to-start").value) payload.start_min=timeToMin(q(".to-start").value); if(q(".to-end").value) payload.end_min=timeToMin(q(".to-end").value); postAdmin("/api/admin/technician/timeoff",payload,q(".to-add"),q(".t-msg"),function(){ loadAccounts(); }); };
+      return card;
+    }
+    function techHoursRow(t, wd){
+      var custom=t.hours&&t.hours[wd]; var open=custom?t.hours[wd][0]:null, close=custom?t.hours[wd][1]:null;
+      var customClosed=custom&&(open==null||close==null);
+      var sh=STUDIOHOURS[wd];
+      var shOpen=(sh&&sh[0]!=null)?minToTime(sh[0]):"", shClose=(sh&&sh[1]!=null)?minToTime(sh[1]):"", studioClosed=!(sh&&sh[0]!=null&&sh[1]!=null);
+      // Not custom -> show the STUDIO hours, greyed out. Custom -> the tech's own values, editable.
+      var vOpen=custom?(customClosed?"":minToTime(open)):shOpen, vClose=custom?(customClosed?"":minToTime(close)):shClose, vClosed=custom?customClosed:studioClosed;
+      var timeDis=(!custom||vClosed)?' disabled':'';
+      var row=document.createElement("div"); row.className="hrow tech";
+      row.innerHTML='<span class="dow">'+DOWSHORT[wd]+'</span>'+
+        '<label class="cl"><input type="checkbox" class="h-custom"'+(custom?' checked':'')+'> Custom</label>'+
+        '<span class="times"><input type="time" class="h-open" aria-label="'+DOWSHORT[wd]+' starts" value="'+vOpen+'"'+timeDis+'><span class="muted">to</span>'+
+        '<input type="time" class="h-close" aria-label="'+DOWSHORT[wd]+' ends" value="'+vClose+'"'+timeDis+'></span>'+
+        '<label class="cl"><input type="checkbox" class="h-closed"'+(vClosed?' checked':'')+(custom?'':' disabled')+'> Off</label>'+
+        '<button class="btn ghost sm h-save">Save</button><span class="h-msg"></span>';
+      var q=function(s){return row.querySelector(s)};
+      q(".h-custom").onchange=function(){
+        if(q(".h-custom").checked){
+          q(".h-closed").disabled=false; var cl=q(".h-closed").checked;
+          q(".h-open").disabled=cl; q(".h-close").disabled=cl;
+        } else { // revert to studio hours, greyed out
+          q(".h-open").value=shOpen; q(".h-close").value=shClose; q(".h-closed").checked=studioClosed;
+          q(".h-open").disabled=true; q(".h-close").disabled=true; q(".h-closed").disabled=true;
+        }
+      };
+      q(".h-closed").onchange=function(){ if(q(".h-custom").checked){ var cl=q(".h-closed").checked; q(".h-open").disabled=cl; q(".h-close").disabled=cl; } };
+      q(".h-save").onclick=function(){
+        if(!q(".h-custom").checked){ postAdmin("/api/admin/technician/hours",{id:t.id,weekday:wd,inherit:true},q(".h-save"),q(".h-msg"),null); return; }
+        if(q(".h-closed").checked){ postAdmin("/api/admin/technician/hours",{id:t.id,weekday:wd,closed:true},q(".h-save"),q(".h-msg"),null); return; }
+        if(!q(".h-open").value||!q(".h-close").value){ setRowMsg(q(".h-msg"),"Set times",true); return; }
+        postAdmin("/api/admin/technician/hours",{id:t.id,weekday:wd,open_min:timeToMin(q(".h-open").value),close_min:timeToMin(q(".h-close").value)},q(".h-save"),q(".h-msg"),null);
+      };
+      return row;
+    }
+    function techOffRow(t,o){
+      var row=document.createElement("div"); row.className="sub";
+      var when=fmtDay(o.date)+((o.start_min!=null&&o.end_min!=null)?(" "+minLabel(o.start_min)+"-"+minLabel(o.end_min)):" (all day)");
+      row.innerHTML='<div class="em">'+esc(when)+(o.reason?(' <span class="muted">- '+esc(o.reason)+'</span>'):'')+'</div><button class="btn ghost sm o-del">Remove</button>';
+      row.querySelector(".o-del").onclick=function(){ postAdmin("/api/admin/technician/timeoff/delete",{timeoff_id:o.id},row.querySelector(".o-del"),null,function(){ loadAccounts(); }); };
+      return row;
+    }
+    el("tabBookings").onclick=function(){ showTab("bookings"); };
+    el("tabSignups").onclick=function(){ showTab("signups"); };
+    el("tabSetup").onclick=function(){ showTab("setup"); };
+    el("tabAccounts").onclick=function(){ showTab("accounts"); };
+    el("tabPromos").onclick=function(){ showTab("promos"); };
+    el("tabGifts").onclick=function(){ showTab("gifts"); };
+    el("subCsv").onclick=function(){ downloadCsv(); };
+    el("refreshBtn").onclick=function(){
+      if(curTab==="bookings") load(el("dateFilter").value||undefined);
+      else if(curTab==="signups") loadSubs();
+      else if(curTab==="setup") loadSetup();
+      else if(curTab==="promos") loadPromos();
+      else if(curTab==="gifts") loadGiftcards();
+      else loadAccounts();
+    };
+
+    el("dateFilter").onchange=function(){ load(el("dateFilter").value||undefined); };
+    el("upcoming").onclick=function(){ el("dateFilter").value=""; load(); };
+    el("signout").onclick=function(){
+      // Wait for the reply, so the session is really ended before showing the sign-in form.
+      var go=function(){ signedOut(); };
+      fetch(api()+"/api/auth/logout",{method:"POST",credentials:"include"}).then(go,go);
+    };
+
+    // Field labels are written next to their inputs; tie them together for screen readers and taps.
+    var labelSeq=0;
+    function tieLabels(){
+      document.querySelectorAll(".fld > label:not([for])").forEach(function(l){
+        var f=l.parentNode.querySelector("input,select"); if(!f) return;
+        if(!f.id) f.id="fld"+(++labelSeq);
+        l.htmlFor=f.id;
+      });
+    }
+    tieLabels();
+    new MutationObserver(tieLabels).observe(el("list"),{childList:true,subtree:true});
+
+    // On load: continue an existing session, otherwise show the sign-in form.
+    // A password-reset link always gets the form.
+    if(new URLSearchParams(location.search).get("reset")) signedOut();
+    else fetch(api()+"/api/auth/me",{credentials:"include"}).then(function(r){ return r.ok?r.json():null; }).then(function(me){
+      if(me && me.role==="admin") window.openDashboard();
+      else if(me && me.role==="technician") location.href="/staff/";
+      else signedOut();
+    }).catch(function(){ signedOut(); });
   })();
   </script>
 </body>

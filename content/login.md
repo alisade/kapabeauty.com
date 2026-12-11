@@ -7,5 +7,5 @@ sitemap:
   disable: true
 ---
 
-<!-- Rendered by layouts/_default/login.html. Staff/admin sign-in for the booking
-     system (T16 auth). Admins land on /admin; staff land on /staff (T01). -->
+<!-- Rendered by layouts/_default/login.html. Team sign-in (Google or password).
+     Admins get the booking dashboard on this same page; technicians go to /staff. -->
