@@ -58,6 +58,7 @@
     .sec-head h3 .muted{font-family:var(--sans);font-weight:500}
     .setup-sec h3.next{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
     .setup-sec h3+.hint{margin:-10px 0 14px}
+    .sec-head h3+.hint{margin:6px 0 0}
     .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 16px}
     .fgrid .wide{grid-column:1 / -1}
     .fgrid.duo{grid-template-columns:1fr 1fr}.person .fgrid{grid-template-columns:3fr 1fr}
@@ -534,8 +535,36 @@
         if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
         if(!r.ok){ throw new Error("Request failed ("+r.status+")."); }
         return r.json();
-      }).then(function(d){ renderSubs(d); })
-        .catch(function(e){ setMsg(e.message||"Could not load signups.", true); el("list").innerHTML=""; });
+      }).then(function(d){
+        renderSubs(d);
+        // T18: addresses opted out of marketing (any email's unsubscribe link). Loaded after, so a failure here
+        // never hides the signups.
+        return authFetch(api()+"/api/admin/suppressions").then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+          .then(function(x){ if(curTab==="signups") renderOptOuts((x&&x.suppressions)||[]); })
+          .catch(function(){ setMsg("Signups loaded, but the opted-out list could not load.", true); });
+      }).catch(function(e){ setMsg(e.message||"Could not load signups.", true); el("list").innerHTML=""; });
+    }
+    function renderOptOuts(rows){
+      var sec=document.createElement("div"); sec.className="card setup-sec flush";
+      sec.innerHTML='<div class="sec-head"><h3>Opted out of marketing <span class="muted">'+rows.length+'</span></h3>'+
+        '<p class="muted hint">These addresses get no VIP, review-request or loyalty emails. Booking and gift-card emails still go out.</p></div>';
+      if(!rows.length){ var e=document.createElement("div"); e.className="empty"; e.textContent="Nobody has opted out."; sec.appendChild(e); }
+      rows.forEach(function(s){
+        var row=document.createElement("div"); row.className="sub";
+        row.innerHTML='<div class="em">'+esc(s.email)+'<div class="nm">'+esc(s.source||"")+'</div></div>'+
+          '<div class="jn">'+fmtWhen(s.created_at)+'</div><div class="rowbtns"></div>';
+        var b=document.createElement("button"); b.className="btn ghost sm"; b.type="button"; b.textContent="Opt back in";
+        b.onclick=function(){
+          if(!confirm("Only do this if "+s.email+" asked to receive marketing emails again. Opt them back in?")) return;
+          b.disabled=true; b.innerHTML='<span class="spin"></span>';
+          authFetch(api()+"/api/admin/suppressions/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:s.email})})
+            .then(function(r){ if(!r.ok) throw new Error(); loadSubs(); })
+            .catch(function(){ b.disabled=false; b.textContent="Opt back in"; setMsg("Could not opt them back in. Try again.", true); });
+        };
+        row.querySelector(".rowbtns").appendChild(b);
+        sec.appendChild(row);
+      });
+      el("list").appendChild(sec);
     }
     var subSel="__all";
     function renderSubs(d){
