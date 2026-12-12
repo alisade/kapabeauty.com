@@ -44,6 +44,7 @@
     <div class="controls hide" id="controls">
       <div class="seg" role="group" aria-label="View"><button id="segDay" class="on" aria-pressed="true">Day</button><button id="segWeek" aria-pressed="false">Week</button></div>
       <button class="btn ghost sm" id="todayBtn">Today</button>
+      <button class="btn sm" id="newBkBtn" type="button">New booking</button>
       <div class="step">
         <button id="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
         <span class="rangelbl" id="rangeLbl" aria-live="polite"></span>
@@ -51,11 +52,14 @@
       </div>
     </div>
 
+    <!-- T27: New booking form (pay in studio, own calendar) -->
+    <div id="sbPanel" class="hide"></div>
     <div id="glance"></div>
     <div id="msg" class="msg"></div>
     <div id="list"><div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
   </main>
 
+{{ partial "staff-booking.html" . }}
   <script>
   (function(){
     var API="{{ $s.bookingApiURL }}".replace(/\/+$/,"");
@@ -75,6 +79,11 @@
     function durLabel(m){var h=Math.floor(m/60),mm=m%60;return (h?h+"h ":"")+(mm?mm+"m":"").trim()||m+"m"}
     function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];})}
 
+    // T27: staff bookings + moves (shared form in partials/staff-booking.html).
+    var SB=null;
+    function isUpcoming(b){ var d=new Date(), t=todayStr(); return b.date>t||(b.date===t&&b.start_min>d.getHours()*60+d.getMinutes()); }
+    function sbDone(text,kind){ if(kind==="move") msgAfter=text; load(); } // a new booking shows its own note in the panel
+    var msgAfter="";
     function range(){ return view==="day" ? {from:cursor,to:cursor} : {from:weekStart(cursor),to:addDays(weekStart(cursor),6)}; }
     function rangeLabel(){ if(view==="day") return fmtDay(cursor); var ws=weekStart(cursor); return fmtShort(ws)+" - "+fmtShort(addDays(ws,6)); }
 
@@ -123,14 +132,22 @@
           var phone=(b.phone||"").replace(/[^0-9+]/g,"");
           var row=document.createElement("div"); row.className="bk";
           row.innerHTML='<div class="time">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
-            '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+((me&&me.role==="admin"&&!adminTech&&b.technician_name)?('<span class="with">with '+esc(b.technician_name)+'</span>'):'')+'</div>'+
+            '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+((me&&me.role==="admin"&&!adminTech&&b.technician_name)?('<span class="with">with '+esc(b.technician_name)+'</span>'):'')+
+              (b.pay_in_studio?' <span class="badge warn">pay in studio</span>':'')+'</div>'+
             '<div class="who">'+esc(b.name)+(b.phone?(' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'):'')+'</div>'+
-            (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div>';
+            (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div><div class="actions"></div>';
+          if(SB&&isUpcoming(b)){ // T27: technicians move their own bookings, within their own calendar
+            var mv=document.createElement("button"); mv.className="btn ghost sm"; mv.type="button"; mv.textContent="Move";
+            mv.onclick=function(){ var open=row.nextElementSibling; if(open&&open.classList.contains("sb-move")){ open.remove(); return; }
+              var panel=document.createElement("div"); row.insertAdjacentElement("afterend",panel); SB.moveForm(b,panel); };
+            row.querySelector(".actions").appendChild(mv);
+          }
           card.appendChild(row);
         });
         if(card.children.length){ group.appendChild(card); list.appendChild(group); }
       });
       if(!any){ list.innerHTML='<div class="card empty"><b>No appointments</b>'+(view==="day"?"Nothing is booked for this day.":"Nothing is booked this week.")+'</div>'; }
+      if(msgAfter){ msg(msgAfter); msgAfter=""; }
     }
 
     // ---- boot: verify session ----
@@ -139,6 +156,8 @@
       .then(function(m){
         me=m; cursor=todayStr();
         el("controls").classList.remove("hide");
+        SB=window.LBStaffBooking({api:API, fetch:function(u,o){ return fetch(u,o).then(function(r){ if(r.status===401) location.href="/login/"; return r; }); },
+          esc:esc, role:m.role, techId:m.technician_id, onDone:sbDone});
         if(m.role==="admin"){
           el("title").firstChild.textContent="Schedule "; el("toAdmin").classList.remove("hide");
           // admin: load technician list to pick from
@@ -165,6 +184,7 @@
     el("prev").onclick=function(){ cursor=addDays(cursor, view==="day"?-1:-7); load(); };
     el("next").onclick=function(){ cursor=addDays(cursor, view==="day"?1:7); load(); };
     el("todayBtn").onclick=function(){ cursor=todayStr(); load(); };
+    el("newBkBtn").onclick=function(){ if(SB) SB.newForm(el("sbPanel"), adminTech); };
     // Wait for the reply before leaving, so the session is really ended.
     el("signout").onclick=function(){ var go=function(){ location.href="/login/"; }; fetch(API+"/api/auth/logout",{method:"POST",credentials:"include"}).then(go,go); };
   })();

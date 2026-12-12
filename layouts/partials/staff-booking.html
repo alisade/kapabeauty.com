@@ -1,0 +1,200 @@
+{{- /* T27: staff "New booking" and "Move" forms, shared by the admin page (/login) and the
+       technician schedule (/staff). Pay in studio only. The server enforces who may do what;
+       this file only builds the forms. Every value put into HTML goes through the page's esc(). */ -}}
+<style>
+  .sb-card{padding:20px 22px;margin:0 0 18px}
+  .sb-card h3{font-family:var(--serif);font-size:19px;font-weight:700;margin:0 0 14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .sb-card h3 .muted{font-family:var(--sans);font-weight:500}
+  .sb-move{grid-column:1 / -1;margin:0;padding:16px 20px 18px;border-top:1px dashed var(--line);background:var(--well)}
+  .sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 14px}
+  .sb-grid .wide{grid-column:1 / -1}
+  .sb-f label,.sb-lbl{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:0 0 5px}
+  .sb-f input,.sb-f select,.sb-f textarea{width:100%}
+  .sb-f textarea{min-height:64px;border:1px solid var(--edge);border-radius:var(--r-in);padding:8px 12px;font:inherit;font-size:14px;background:#fff;color:var(--ink);resize:vertical}
+  .sb-f .fixed{min-height:42px;display:flex;align-items:center;font-weight:600}
+  .sb-times{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;align-items:center}
+  .sb-slot{min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .sb-slot:hover{border-color:var(--accent);color:var(--accent)}
+  .sb-slot[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .sb-times.off .sb-slot{opacity:.45}
+  .sb-sec{margin-top:14px}
+  .sb-check{display:flex;align-items:center;gap:9px;font-weight:500;cursor:pointer}
+  .sb-other-box{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}
+  .sb-other-box input{width:9em}
+  .sb-warn{color:var(--warn);background:#FBF5E6;border:1px solid var(--warn-line);border-radius:8px;padding:7px 11px;font-size:13px;font-weight:500}
+  .sb-pay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:14px}
+  .sb-btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .sb-msg{font-size:13.5px;font-weight:500}.sb-msg.err{color:var(--err)}.sb-msg.ok{color:var(--ok)}
+  .sb-done{padding:12px 16px;margin:0 0 18px;border:1px solid var(--ok-line);border-radius:var(--r-in);background:#F1F6F2;color:var(--ok);font-weight:500}
+</style>
+<script>
+(function(){
+  // o: {api, fetch(url,opts), esc, role:"admin"|"technician", techId, onDone(text, "new"|"move")}
+  window.LBStaffBooking=function(o){
+    var esc=o.esc, cache=null, seq=0;
+    var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    function pad(n){ return String(n).padStart(2,"0"); }
+    function today(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+    function minLabel(m){ var h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12; return h12+":"+pad(mm)+" "+ap; }
+    function dayLabel(ds){ var p=ds.split("-").map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2])); return DOW[d.getUTCDay()]+", "+MON[d.getUTCMonth()]+" "+d.getUTCDate(); }
+    function timeToMin(t){ if(!/^\d{2}:\d{2}$/.test(t||"")) return null; var p=t.split(":"); return (+p[0])*60+(+p[1]); }
+    function call(path, opts){ opts=opts||{}; opts.credentials="include";
+      return o.fetch(o.api+path, opts).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); }); }
+    function post(path, body){ return call(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); }
+    // Services + bookable technicians (active, not offboarded), loaded once.
+    function data(){
+      if(cache) return Promise.resolve(cache);
+      return Promise.all([call("/api/config"), call("/api/technicians")]).then(function(x){
+        if(!x[0].ok||!x[1].ok) throw new Error("Could not load services and technicians.");
+        cache={services:x[0].d.services||[], techs:x[1].d.technicians||[]}; return cache;
+      });
+    }
+    function doesService(t,sid){ return !t.service_ids||!t.service_ids.length||t.service_ids.indexOf(sid)>=0; }
+    function techName(id){ var t=(cache&&cache.techs||[]).filter(function(x){ return x.id===id; })[0]; return t?t.name:""; }
+
+    // The date + times + "Other time" part, shared by both forms.
+    var OTHER_WARN="Outside working hours, studio hours or time off. Only use this when you mean to: it still cannot overlap another booking.";
+    function timesBlock(){
+      return '<div class="sb-sec"><span class="sb-lbl">Available times</span><div class="sb-times" role="group" aria-label="Available times"></div></div>'+
+        '<div class="sb-sec"><label class="sb-check"><input type="checkbox" class="sb-other"> Other time</label>'+
+        '<div class="sb-other-box hide"><input type="time" class="sb-otime" step="300" aria-label="Other time">'+
+        '<span class="sb-warn">'+esc(OTHER_WARN)+'</span></div></div>';
+    }
+    function wireTimes(box, query){
+      var st={start:null,seq:0}, times=box.querySelector(".sb-times"), other=box.querySelector(".sb-other"), obox=box.querySelector(".sb-other-box");
+      function refresh(){
+        var q=query(); st.start=null;
+        if(!q){ times.innerHTML='<span class="muted">Choose the service and date first.</span>'; return; }
+        var my=++st.seq; times.innerHTML='<span class="spin"></span>';
+        call("/api/admin/availability?"+q).then(function(res){
+          if(my!==st.seq) return;
+          if(!res.ok){ times.innerHTML='<span class="sb-msg err">'+esc((res.d&&res.d.error)||"Could not load times.")+'</span>'; return; }
+          var slots=res.d.slots||[];
+          if(!slots.length){ times.innerHTML='<span class="muted">No open times on this day. Use "Other time" to book outside working hours.</span>'; return; }
+          times.innerHTML=slots.map(function(s){ return '<button type="button" class="sb-slot" aria-pressed="false" data-min="'+esc(s.min)+'">'+esc(s.label)+'</button>'; }).join("");
+        }).catch(function(){ if(my===st.seq) times.innerHTML='<span class="sb-msg err">Could not load times.</span>'; });
+      }
+      times.addEventListener("click",function(e){
+        var b=e.target.closest(".sb-slot"); if(!b||other.checked) return;
+        times.querySelectorAll(".sb-slot").forEach(function(x){ x.setAttribute("aria-pressed", String(x===b)); });
+        st.start=Number(b.getAttribute("data-min"));
+      });
+      other.onchange=function(){ obox.classList.toggle("hide",!other.checked); times.classList.toggle("off",other.checked); if(other.checked) box.querySelector(".sb-otime").focus(); };
+      // {start, outside_hours} or an error string
+      st.pick=function(){
+        if(other.checked){ var m=timeToMin(box.querySelector(".sb-otime").value); return m==null?"Enter the other time.":{start:m,outside_hours:true}; }
+        return st.start==null?"Choose a time.":{start:st.start,outside_hours:false};
+      };
+      st.refresh=refresh;
+      return st;
+    }
+    function busy(btn,on,label){ btn.disabled=on; btn.innerHTML=on?'<span class="spin"></span>':esc(label); }
+    function say(elm,t,err){ elm.textContent=t||""; elm.className="sb-msg"+(t?(err?" err":" ok"):""); }
+
+    // ---- New booking ----
+    function newForm(host, defTech){
+      host.innerHTML='<div class="card sb-card"><span class="spin"></span></div>'; host.classList.remove("hide");
+      data().then(function(c){
+        var isTech=o.role==="technician";
+        var me=isTech?c.techs.filter(function(t){ return t.id===o.techId; })[0]:null;
+        if(isTech&&!me){ host.innerHTML='<div class="card sb-card"><p class="sb-msg err">Your technician profile is not active, so you cannot book right now.</p></div>'; return; }
+        var svcs=c.services.filter(function(s){ return !me||doesService(me,s.id); });
+        host.innerHTML='<form class="card sb-card" novalidate><h3>New booking <span class="muted">Pay in studio</span></h3>'+
+          '<div class="sb-grid">'+
+            '<div class="sb-f"><label for="sbName">Client name</label><input id="sbName" maxlength="120" autocomplete="off" required></div>'+
+            '<div class="sb-f"><label for="sbPhone">Phone</label><input id="sbPhone" type="tel" maxlength="40" autocomplete="off" required></div>'+
+            '<div class="sb-f"><label for="sbEmail">Email (optional)</label><input id="sbEmail" type="email" maxlength="160" autocomplete="off" placeholder="No email = no emails"></div>'+
+            '<div class="sb-f"><label for="sbSvc">Service</label><select id="sbSvc"><option value="">Choose a service</option>'+
+              svcs.map(function(s){ return '<option value="'+esc(s.id)+'">'+esc(s.label)+' ('+esc(s.minutes)+' min'+(s.price?', '+esc(s.price):'')+')</option>'; }).join("")+'</select></div>'+
+            '<div class="sb-f"><label for="sbTech">Technician</label>'+(isTech?('<div class="fixed" id="sbTech">'+esc(me.name)+'</div>'):'<select id="sbTech"></select>')+'</div>'+
+            '<div class="sb-f"><label for="sbDate">Date</label><input id="sbDate" type="date" min="'+today()+'" value="'+today()+'"></div>'+
+          '</div>'+timesBlock()+
+          '<div class="sb-grid sb-sec"><div class="sb-f wide"><label for="sbNotes">Notes</label><textarea id="sbNotes" maxlength="500"></textarea></div></div>'+
+          '<div class="sb-pay"><label class="sb-check"><input type="checkbox" checked disabled> Pay in studio</label><span class="muted">No card online: the client pays at the studio.</span></div>'+
+          '<div class="sb-btns"><button class="btn sb-save" type="submit">Book</button><button class="btn ghost sb-close" type="button">Close</button><span class="sb-msg" role="status"></span></div></form>';
+        var f=host.querySelector("form"), q=function(id){ return f.querySelector("#"+id); };
+        function fillTechs(){
+          if(isTech) return;
+          var sid=q("sbSvc").value, cur=q("sbTech").value||defTech||"any";
+          var ok=c.techs.filter(function(t){ return !sid||doesService(t,sid); });
+          q("sbTech").innerHTML='<option value="any">Any technician</option>'+ok.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("");
+          q("sbTech").value=ok.some(function(t){ return t.id===cur; })?cur:"any";
+        }
+        fillTechs();
+        var times=wireTimes(f,function(){
+          var sid=q("sbSvc").value, d=q("sbDate").value; if(!sid||!d) return "";
+          return "date="+encodeURIComponent(d)+"&service="+encodeURIComponent(sid)+(isTech?"":"&technician="+encodeURIComponent(q("sbTech").value||"any"));
+        });
+        q("sbSvc").onchange=function(){ fillTechs(); times.refresh(); };
+        if(!isTech) q("sbTech").onchange=times.refresh;
+        q("sbDate").onchange=times.refresh;
+        times.refresh();
+        f.querySelector(".sb-close").onclick=function(){ host.innerHTML=""; host.classList.add("hide"); };
+        f.onsubmit=function(e){
+          e.preventDefault();
+          var msg=f.querySelector(".sb-msg"), btn=f.querySelector(".sb-save");
+          var name=q("sbName").value.trim(), phone=q("sbPhone").value.trim(), email=q("sbEmail").value.trim();
+          if(!name||!phone){ say(msg,"Client name and phone are required.",true); return; }
+          if(!q("sbSvc").value){ say(msg,"Choose a service.",true); return; }
+          var t=times.pick(); if(typeof t==="string"){ say(msg,t,true); return; }
+          if(t.outside_hours&&!confirm("Book at "+minLabel(t.start)+"? This can be outside working hours, studio hours or time off.")) return;
+          var body={name:name,phone:phone,email:email,notes:q("sbNotes").value.trim(),service:q("sbSvc").value,date:q("sbDate").value,start:t.start,outside_hours:t.outside_hours};
+          if(!isTech) body.technician_id=q("sbTech").value||"any";
+          say(msg,""); busy(btn,true,"Book");
+          post("/api/admin/bookings",body).then(function(res){
+            busy(btn,false,"Book");
+            if(!res.ok){ say(msg,(res.d&&res.d.error)||"Could not book. Try again.",true); if(res.status===409&&!t.outside_hours) times.refresh(); return; }
+            var d=res.d, text="Booked "+d.reference+": "+d.name+", "+dayLabel(d.date)+" at "+d.startLabel+(d.technician?" with "+d.technician.name:"")+". Pay in studio."+(d.emailed?" Confirmation emailed.":" No email sent.");
+            host.innerHTML='<div class="sb-done" role="status">'+esc(text)+'</div>';
+            if(o.onDone) o.onDone(text,"new");
+          }).catch(function(){ busy(btn,false,"Book"); say(msg,"Network error. Try again.",true); });
+        };
+        q("sbName").focus();
+      }).catch(function(e){ host.innerHTML='<div class="card sb-card"><p class="sb-msg err">'+esc(e.message||"Could not load.")+'</p></div>'; });
+    }
+
+    // ---- Move ---- (b: a booking row from /api/bookings or /api/schedule; host: element after the row)
+    function moveForm(b, host){
+      host.className="sb-move"; host.innerHTML='<span class="spin"></span>';
+      var uid="sbm"+(++seq);
+      data().then(function(c){
+        var isTech=o.role==="technician";
+        var techs=c.techs.filter(function(t){ return t.id===b.technician_id||doesService(t,b.service_id); });
+        var curOk=techs.some(function(t){ return t.id===b.technician_id; });
+        host.innerHTML='<form novalidate><div class="sb-grid">'+
+          '<div class="sb-f"><label for="'+uid+'d">New date</label><input id="'+uid+'d" class="sb-mdate" type="date" min="'+today()+'" value="'+esc(b.date)+'"></div>'+
+          '<div class="sb-f"><label for="'+uid+'t">Technician</label>'+(isTech?('<div class="fixed" id="'+uid+'t">'+esc(techName(b.technician_id)||b.technician_name||"")+'</div>')
+            :('<select id="'+uid+'t" class="sb-mtech">'+(curOk?'':'<option value="">Choose a technician</option>')+techs.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("")+'</select>'))+'</div>'+
+          '</div>'+timesBlock()+
+          '<div class="sb-btns"><button class="btn sm sb-save" type="submit">Move</button><button class="btn ghost sm sb-close" type="button">Close</button><span class="sb-msg" role="status"></span></div></form>';
+        var f=host.querySelector("form"), sel=f.querySelector(".sb-mtech");
+        if(sel&&curOk) sel.value=b.technician_id;
+        var times=wireTimes(f,function(){
+          var d=f.querySelector(".sb-mdate").value, t=sel?sel.value:""; if(!d||(sel&&!t)) return "";
+          return "date="+encodeURIComponent(d)+"&exclude="+encodeURIComponent(b.id)+(t?"&technician="+encodeURIComponent(t):"");
+        });
+        f.querySelector(".sb-mdate").onchange=times.refresh; if(sel) sel.onchange=times.refresh;
+        times.refresh();
+        f.querySelector(".sb-close").onclick=function(){ host.remove(); };
+        f.onsubmit=function(e){
+          e.preventDefault();
+          var msg=f.querySelector(".sb-msg"), btn=f.querySelector(".sb-save");
+          if(sel&&!sel.value){ say(msg,"Choose a technician.",true); return; }
+          var t=times.pick(); if(typeof t==="string"){ say(msg,t,true); return; }
+          if(t.outside_hours&&!confirm("Move to "+minLabel(t.start)+"? This can be outside working hours, studio hours or time off.")) return;
+          var body={id:b.id,date:f.querySelector(".sb-mdate").value,start:t.start,outside_hours:t.outside_hours};
+          if(sel) body.technician_id=sel.value;
+          say(msg,""); busy(btn,true,"Move");
+          post("/api/admin/bookings/move",body).then(function(res){
+            busy(btn,false,"Move");
+            if(!res.ok){ say(msg,(res.d&&res.d.error)||"Could not move. Try again.",true); if(res.status===409&&!t.outside_hours) times.refresh(); return; }
+            var d=res.d, text="Moved "+(d.reference||"the booking")+" to "+dayLabel(d.date)+" at "+d.startLabel+(d.technician?" with "+d.technician.name:"")+"."+(d.emailed?" The client was emailed.":" No email on file.");
+            if(o.onDone) o.onDone(text,"move");
+          }).catch(function(){ busy(btn,false,"Move"); say(msg,"Network error. Try again.",true); });
+        };
+      }).catch(function(e){ host.innerHTML='<p class="sb-msg err">'+esc(e.message||"Could not load.")+'</p>'; });
+    }
+    return {newForm:newForm, moveForm:moveForm};
+  };
+})();
+</script>

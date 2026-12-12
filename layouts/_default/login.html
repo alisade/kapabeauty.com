@@ -267,6 +267,7 @@
       <label class="muted" for="dateFilter">Show day</label>
       <input id="dateFilter" type="date">
       <button class="btn ghost" id="upcoming">All upcoming</button>
+      <button class="btn" id="newBkBtn" type="button">New booking</button>
       <form id="refForm" role="search">
         <label class="muted" for="refFilter">Find reference</label>
         <input id="refFilter" placeholder="LB-7F3A2C" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
@@ -298,6 +299,9 @@
     <div class="toolbar hide" id="giftToolbar">
       <span class="muted">Sold on the gift card page and redeemed at checkout.</span>
     </div>
+
+    <!-- T27: New booking form (pay in studio) -->
+    <div id="sbPanel" class="hide"></div>
 
     <div id="msg" class="msg"></div>
     <div id="list"></div>
@@ -439,6 +443,7 @@
   })();
   </script>
 
+{{ partial "staff-booking.html" . }}
   <script>
   (function(){
     var DEFAULT_API = "{{ $s.bookingApiURL }}".replace(/\/+$/,"");
@@ -475,7 +480,7 @@
       if(!authed()) return;
       setMsg(""); skeleton();
       var url=api()+"/api/bookings"+(date?("?date="+encodeURIComponent(date)):"");
-      authFetch(url).then(function(r){
+      return authFetch(url).then(function(r){
         if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
         if(!r.ok){ throw new Error("Request failed ("+r.status+")."); }
         return r.json();
@@ -493,7 +498,7 @@
     function findRef(q){
       if(!authed()) return;
       curRef=q; setMsg(""); skeleton();
-      authFetch(api()+"/api/bookings?ref="+encodeURIComponent(q)).then(function(r){
+      return authFetch(api()+"/api/bookings?ref="+encodeURIComponent(q)).then(function(r){
         if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
         if(!r.ok){ throw new Error("Request failed ("+r.status+")."); }
         return r.json();
@@ -505,7 +510,7 @@
         setMsg(e.message||"Could not find that booking.", true);
       });
     }
-    function reloadBookings(){ if(curRef) findRef(curRef); else load(el("dateFilter").value||undefined); }
+    function reloadBookings(){ return curRef ? findRef(curRef) : load(el("dateFilter").value||undefined); }
 
     function render(bookings, date, ref, badRef){
       var list=el("list");
@@ -535,10 +540,17 @@
             '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+(b.technician_name?' <span class="with">with '+esc(b.technician_name)+'</span>':'')+
               (b.paid?(' <span class="badge ok">paid '+money(b.amount_cents)+'</span>'):'')+
               (b.refunded?' <span class="badge">refunded</span>':'')+
+              (b.pay_in_studio&&!b.paid?' <span class="badge warn">pay in studio</span>':'')+
               (b.status!=="confirmed"?'<span class="badge off">cancelled</span>':'')+'</div>'+
             '<div class="who">'+(b.reference?('<span class="ref">'+esc(b.reference)+'</span> &middot; '):'')+esc(b.name)+' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'+(b.email?(' &middot; <a href="mailto:'+esc(b.email)+'">'+esc(b.email)+'</a>'):'')+'</div>'+
             (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div>'+
             '<div class="actions"></div>';
+          if(b.status==="confirmed"&&isUpcoming(b)){ // T27: move to another date, time or technician
+            var mv=document.createElement("button"); mv.className="btn ghost sm"; mv.type="button"; mv.textContent="Move";
+            mv.onclick=function(){ var open=row.nextElementSibling; if(open&&open.classList.contains("sb-move")){ open.remove(); return; }
+              var panel=document.createElement("div"); row.insertAdjacentElement("afterend",panel); SB.moveForm(b,panel); };
+            row.querySelector(".actions").appendChild(mv);
+          }
           if(b.status==="confirmed"){
             var cx=document.createElement("button"); cx.className="btn danger"; cx.textContent="Cancel";
             cx.onclick=function(){ cancel(b, cx); };
@@ -551,6 +563,11 @@
     }
 
     function money(c){ c=c||0; return "$"+(c%100===0?(c/100):(c/100).toFixed(2)); }
+    // T27: staff bookings + moves (shared form in partials/staff-booking.html).
+    function isUpcoming(b){ var d=new Date(), t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+      return b.date>t||(b.date===t&&b.start_min>d.getHours()*60+d.getMinutes()); }
+    var SB=window.LBStaffBooking({api:DEFAULT_API, fetch:authFetch, esc:esc, role:"admin",
+      onDone:function(text,kind){ var p=reloadBookings(); if(p&&kind==="move") p.then(function(){ if(!el("msg").classList.contains("err")) setMsg(text); }); }});
     function cancel(b, btn){
       var willRefund = b.paid && !b.refunded;
       if(!confirm("Cancel "+b.service_label+" for "+b.name+" on "+fmtDay(b.date)+" at "+minLabel(b.start_min)+"?"+(willRefund?(" This will refund "+money(b.amount_cents)+" to their card."):""))) return;
@@ -656,6 +673,7 @@
       Object.keys(T).forEach(function(k){ var t=el(T[k]), on=k===which; t.classList.toggle("tab-on", on); if(on){ t.setAttribute("aria-current","page"); t.scrollIntoView({block:"nearest",inline:"center"}); } else t.removeAttribute("aria-current"); });
       el("pageTitle").textContent=el(T[which]).textContent;
       el("toolbar").classList.toggle("hide", which!=="bookings");
+      if(which!=="bookings"){ el("sbPanel").innerHTML=""; el("sbPanel").classList.add("hide"); }
       el("subToolbar").classList.toggle("hide", which!=="signups");
       el("setupToolbar").classList.toggle("hide", which!=="setup");
       el("acctToolbar").classList.toggle("hide", which!=="accounts");
@@ -1224,6 +1242,7 @@
     };
 
     el("dateFilter").onchange=function(){ curRef=""; el("refFilter").value=""; load(el("dateFilter").value||undefined); };
+    el("newBkBtn").onclick=function(){ SB.newForm(el("sbPanel")); el("sbPanel").scrollIntoView({block:"nearest"}); };
     el("upcoming").onclick=function(){ curRef=""; el("refFilter").value=""; el("dateFilter").value=""; load(); };
     el("refForm").onsubmit=function(e){
       e.preventDefault();
