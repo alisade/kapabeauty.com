@@ -392,6 +392,13 @@
         el("payNote").textContent = "";
       }
     }
+    // T19: the booking reference (LB-XXXXXX) is what every email quotes; the
+    // UUID prefix is only a fallback for a Worker that predates references.
+    function refRow(d){
+      return d.reference
+        ? '<div class="row"><span class="k">Reference</span><span class="v">'+esc(d.reference)+'</span></div>'
+        : '<div class="row"><span class="k">Confirmation</span><span class="v">#'+esc((d.id||"").slice(0,8))+'</span></div>';
+    }
     function showConfirmed(d){
       el("confMsg").textContent="We've booked "+d.service+" for "+d.name+".";
       el("confSummary").innerHTML=
@@ -399,7 +406,7 @@
         (d.technician?'<div class="row"><span class="k">Technician</span><span class="v">'+esc(d.technician.name)+'</span></div>':'')+
         '<div class="row"><span class="k">Date</span><span class="v">'+fmtDateLong(d.date)+'</span></div>'+
         '<div class="row"><span class="k">Time</span><span class="v">'+d.startLabel+'</span></div>'+
-        '<div class="row"><span class="k">Confirmation</span><span class="v">#'+d.id.slice(0,8)+'</span></div>';
+        refRow(d);
       show(5);
     }
     function goDetails(){
@@ -504,7 +511,7 @@
               (d.technician?'<div class="row"><span class="k">Technician</span><span class="v">'+esc(d.technician)+'</span></div>':'')+
               '<div class="row"><span class="k">Date</span><span class="v">'+fmtDateLong(d.date)+'</span></div>'+
               '<div class="row"><span class="k">Time</span><span class="v">'+d.startLabel+'</span></div>'+
-              '<div class="row"><span class="k">Confirmation</span><span class="v">#'+(d.id||"").slice(0,8)+'</span></div>';
+              refRow(d);
             return;
           }
           if(d.status==="cancelled"){ el("confHead").textContent="Booking not completed"; el("confMsg").textContent="We're sorry -- that time was taken and your payment was refunded. Please book another time."; el("confSummary").innerHTML=""; return; }
