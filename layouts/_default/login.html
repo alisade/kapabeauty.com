@@ -10,6 +10,11 @@
   {{ with $s.googleClientID }}<script src="https://accounts.google.com/gsi/client?hl=en" async defer onload="window.onGoogleLoad&&onGoogleLoad()"></script>{{ end }}
 {{ partial "team-head.html" . }}
   <style>
+    /* T19: booking reference + personal promo codes */
+    .bk .ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:.5px}
+    .badge.accent{color:var(--accent);border-color:var(--accent)}
+    #refForm{display:flex;align-items:center;gap:8px;margin:0 0 0 auto}
+    #refFilter{width:9.5em;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
     /* tabs: same underline as the home page service menu */
     .tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:1px solid var(--edge);overflow-x:auto;scrollbar-width:none}
     .tabs::-webkit-scrollbar{display:none}
@@ -259,6 +264,11 @@
       <label class="muted" for="dateFilter">Show day</label>
       <input id="dateFilter" type="date">
       <button class="btn ghost" id="upcoming">All upcoming</button>
+      <form id="refForm" role="search">
+        <label class="muted" for="refFilter">Find reference</label>
+        <input id="refFilter" placeholder="LB-7F3A2C" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
+        <button class="btn ghost" type="submit">Find</button>
+      </form>
     </div>
 
     <!-- signups toolbar -->
@@ -454,7 +464,7 @@
     }
     window.openDashboard=function(){
       cookieAuth=true; el("signin").classList.add("hide"); el("dash").classList.remove("hide");
-      document.title="Admin - {{ $s.name }}"; el("dateFilter").value=""; showTab("bookings"); window.scrollTo(0,0);
+      document.title="Admin - {{ $s.name }}"; el("dateFilter").value=""; curRef=""; el("refFilter").value=""; showTab("bookings"); window.scrollTo(0,0);
     };
     function skeleton(){ el("list").innerHTML='<div class="card" style="margin-top:18px;overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; }
 
@@ -475,10 +485,34 @@
       });
     }
 
-    function render(bookings, date){
+    // T19: find a booking by the reference the customer quotes (LB-7F3A2C, any case, prefix optional).
+    var curRef="";
+    function findRef(q){
+      if(!authed()) return;
+      curRef=q; setMsg(""); skeleton();
+      authFetch(api()+"/api/bookings?ref="+encodeURIComponent(q)).then(function(r){
+        if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
+        if(!r.ok){ throw new Error("Request failed ("+r.status+")."); }
+        return r.json();
+      }).then(function(d){
+        el("toolbar").classList.remove("hide");
+        render(d.bookings||[], undefined, d.ref||q, !d.ref);
+      }).catch(function(e){
+        el("list").innerHTML="";
+        setMsg(e.message||"Could not find that booking.", true);
+      });
+    }
+    function reloadBookings(){ if(curRef) findRef(curRef); else load(el("dateFilter").value||undefined); }
+
+    function render(bookings, date, ref, badRef){
       var list=el("list");
+      if(ref){
+        if(!bookings.length){ setMsg(""); list.innerHTML='<div class="card empty" style="margin-top:14px"><b>No booking found</b>'+(badRef?(esc(ref)+" is not a booking reference. They look like LB-7F3A2C."):("Nothing matches "+esc(ref)+". Check the letters with the customer."))+'</div>'; return; }
+        setMsg("Booking "+ref);
+      } else {
       if(!bookings.length){ setMsg(""); list.innerHTML='<div class="card empty" style="margin-top:14px"><b>'+(date?"Nothing booked":"No upcoming bookings")+'</b>'+(date?("No bookings for "+fmtDay(date)+"."):"New online bookings will show up here.")+'</div>'; return; }
       setMsg(bookings.length+" booking"+(bookings.length>1?"s":"")+(date?"":" upcoming"));
+      }
       // group by date
       var groups={}, order=[];
       bookings.forEach(function(b){ if(!groups[b.date]){groups[b.date]=[];order.push(b.date);} groups[b.date].push(b); });
@@ -499,7 +533,7 @@
               (b.paid?(' <span class="badge ok">paid '+money(b.amount_cents)+'</span>'):'')+
               (b.refunded?' <span class="badge">refunded</span>':'')+
               (b.status!=="confirmed"?'<span class="badge off">cancelled</span>':'')+'</div>'+
-            '<div class="who">'+esc(b.name)+' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'+(b.email?(' &middot; <a href="mailto:'+esc(b.email)+'">'+esc(b.email)+'</a>'):'')+'</div>'+
+            '<div class="who">'+(b.reference?('<span class="ref">'+esc(b.reference)+'</span> &middot; '):'')+esc(b.name)+' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'+(b.email?(' &middot; <a href="mailto:'+esc(b.email)+'">'+esc(b.email)+'</a>'):'')+'</div>'+
             (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div>'+
             '<div class="actions"></div>';
           if(b.status==="confirmed"){
@@ -520,7 +554,7 @@
       btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
       authFetch(api()+"/api/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.id})})
         .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
-        .then(function(res){ if(!res.ok){ btn.disabled=false; btn.textContent="Cancel"; setMsg((res.d&&res.d.error)||"Could not cancel. Try again.", true); return; } load(el("dateFilter").value||undefined); })
+        .then(function(res){ if(!res.ok){ btn.disabled=false; btn.textContent="Cancel"; setMsg((res.d&&res.d.error)||"Could not cancel. Try again.", true); return; } reloadBookings(); })
         .catch(function(){ btn.disabled=false; btn.textContent="Cancel"; setMsg("Could not cancel. Try again.", true); });
     }
 
@@ -625,7 +659,7 @@
       el("promoToolbar").classList.toggle("hide", which!=="promos");
       el("giftToolbar").classList.toggle("hide", which!=="gifts");
       el("list").innerHTML=""; setMsg("");
-      if(which==="bookings") load(el("dateFilter").value||undefined);
+      if(which==="bookings") reloadBookings();
       else if(which==="signups") loadSubs();
       else if(which==="setup") loadSetup();
       else if(which==="promos") loadPromos();
@@ -783,6 +817,12 @@
       }).then(function(d){ setMsg(""); renderPromos(d.promos||[]); })
         .catch(function(e){ setMsg(e.message||"Could not load promos.", true); el("list").innerHTML=""; });
     }
+    // T19: per-recipient codes (loyalty rewards: client_key set, one use) vs codes meant to be shared.
+    function promoKind(p){
+      if(p.client_key) return '<span class="badge accent" title="Issued to one customer; can be used once">personal</span><small class="muted" style="display:block;overflow-wrap:anywhere">'+esc(p.client_key)+'</small>';
+      if(p.max_uses===1) return '<span class="badge accent" title="Can be used once, by anyone who has it">single-use</span>';
+      return '<span class="badge" title="Anyone with the code can use it'+(p.max_uses!=null?(", up to "+p.max_uses+" times"):"")+'">shareable</span>';
+    }
     function promoValLabel(p){ return p.type==="pct" ? (p.value+"% off") : (money(p.value)+" off"); }
     function renderPromos(promos){
       var list=el("list"); list.innerHTML="";
@@ -813,12 +853,13 @@
       };
       var sec=document.createElement("div"); sec.className="card setup-sec";
       if(!promos.length){ sec.innerHTML='<div class="empty"><b>No promo codes yet</b>Create one above and share it with customers.</div>'; list.appendChild(sec); return; }
-      var h='<h3>Codes</h3>';
+      var h='<h3>Codes</h3><p class="muted" style="margin:0 0 10px;font-size:13.5px">Codes you create here are shareable: anyone with the code can use it (up to Max uses). Personal codes are loyalty rewards issued to one customer and usable once; forwarding the email does not let anyone else reuse them.</p>';
       h+='<table class="tbl"><thead><tr>'+
-         '<th>Code</th><th>Discount</th><th>Min</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody>';
+         '<th>Code</th><th>Kind</th><th>Discount</th><th>Min</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody>';
       promos.forEach(function(p){
         h+='<tr>'+
            '<td>'+esc(p.code)+'</td>'+
+           '<td data-l="Kind">'+promoKind(p)+'</td>'+
            '<td data-l="Discount">'+esc(promoValLabel(p))+'</td>'+
            '<td data-l="Minimum">'+(p.min_amount_cents?money(p.min_amount_cents):"-")+'</td>'+
            '<td data-l="Used">'+(p.used_count||0)+(p.max_uses!=null?(" / "+p.max_uses):"")+'</td>'+
@@ -1082,7 +1123,7 @@
     el("tabGifts").onclick=function(){ showTab("gifts"); };
     el("subCsv").onclick=function(){ downloadCsv(); };
     el("refreshBtn").onclick=function(){
-      if(curTab==="bookings") load(el("dateFilter").value||undefined);
+      if(curTab==="bookings") reloadBookings();
       else if(curTab==="signups") loadSubs();
       else if(curTab==="setup") loadSetup();
       else if(curTab==="promos") loadPromos();
@@ -1090,8 +1131,14 @@
       else loadAccounts();
     };
 
-    el("dateFilter").onchange=function(){ load(el("dateFilter").value||undefined); };
-    el("upcoming").onclick=function(){ el("dateFilter").value=""; load(); };
+    el("dateFilter").onchange=function(){ curRef=""; el("refFilter").value=""; load(el("dateFilter").value||undefined); };
+    el("upcoming").onclick=function(){ curRef=""; el("refFilter").value=""; el("dateFilter").value=""; load(); };
+    el("refForm").onsubmit=function(e){
+      e.preventDefault();
+      var q=el("refFilter").value.trim();
+      if(!q){ curRef=""; load(el("dateFilter").value||undefined); return; }
+      el("dateFilter").value=""; findRef(q);
+    };
     el("signout").onclick=function(){
       // Wait for the reply, so the session is really ended before showing the sign-in form.
       var go=function(){ signedOut(); };
