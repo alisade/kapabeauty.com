@@ -1,5 +1,6 @@
 {{- $paused := site.Data.studio.bookingPaused -}}
 {{- $vip := site.Data.studio.vipURL -}}
+{{- $menu := site.Data.studio.categories -}}
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
@@ -493,21 +494,16 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             </div>
 
             <!-- Interactive Category Tabs -->
-            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-8 border-b border-travertine pb-4 mb-12" role="tablist">
-                <button onclick="switchServiceTab('manicures')" id="tab-manicures" class="tab-btn active text-xs sm:text-sm font-semibold uppercase tracking-widest text-obsidian pb-2 px-2 cursor-pointer transition-colors">
-                    Manicures
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-8 border-b border-travertine pb-4 mb-12" role="group" aria-label="Service categories">
+                {{- range $i, $c := $menu }}
+                <button type="button" onclick="switchServiceTab({{ $i }})" id="tab-{{ $i }}" aria-pressed="{{ if eq $i 0 }}true{{ else }}false{{ end }}" aria-controls="service-menu-grid" class="tab-btn{{ if eq $i 0 }} active text-obsidian{{ else }} text-obsidian/60{{ end }} hover:text-obsidian text-xs sm:text-sm font-semibold uppercase tracking-widest pb-2 px-2 cursor-pointer transition-colors">
+                    {{ $c.name }}
                 </button>
-                <button onclick="switchServiceTab('pedicures')" id="tab-pedicures" class="tab-btn text-xs sm:text-sm font-semibold uppercase tracking-widest text-obsidian/60 hover:text-obsidian pb-2 px-2 cursor-pointer transition-colors">
-                    Pedicures
-                </button>
-                <button onclick="switchServiceTab('art')" id="tab-art" class="tab-btn text-xs sm:text-sm font-semibold uppercase tracking-widest text-obsidian/60 hover:text-obsidian pb-2 px-2 cursor-pointer transition-colors">
-                    Nail Art &amp; Add-ons
-                </button>
-                
+                {{- end }}
             </div>
 
             <!-- Dynamic Service List Container -->
-            <div id="service-menu-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div id="service-menu-grid" aria-live="polite" class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <!-- Populated dynamically via JS -->
             </div>
 
@@ -800,28 +796,12 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
     <!-- Interactive Script for Service Menu Filtering, Mobile Menu, & Booking Modal -->
     <script>
-        // Service menu. Keep ids, prices and times in sync with the booking system (/login).
         const BOOK_URL = 'https://labellenailstudio.com/book/';
         // Not open yet: service cards point to the VIP list instead of the booking flow.
         const BOOKING_PAUSED = {{ $paused }}, VIP_URL = {{ $vip }};
-        const servicesData = {
-            manicures: [
-                { id: "structured-gel", title: "Structured Gel / Hard Gel Manicure", price: "from $90", duration: "1 hr 45 min", description: "Short & medium length" },
-                { id: "rubber-base", title: "Rubber Base Gel Polish Manicure", price: "$75", duration: "1 hr 30 min", description: "Long-lasting, chip-resistant shine" },
-                { id: "russian", title: "Russian / E-file Manicure", price: "$60", duration: "1 hr 15 min", description: "Precision cuticle work, clean finish" },
-                { id: "classic-mani", title: "Classic Manicure", price: "$35", duration: "45 min", description: "Shape, cuticle care, polish" }
-            ],
-            pedicures: [
-                { id: "soft-gel-pedi", title: "Soft Gel Pedicure", price: "$65", duration: "1 hr", description: "Gel polish, extended massage" },
-                { id: "luxury-pedi", title: "Luxury Spa Pedicure", price: "$70", duration: "1 hr 15 min", description: "Exfoliation, callus care, massage" },
-                { id: "classic-pedi", title: "Classic Pedicure", price: "$45", duration: "1 hr", description: "Soak, shape, polish" }
-            ],
-            art: [
-                { id: "french", title: "French", price: "$20", duration: "15 min", description: "Classic or modern tips" },
-                { id: "custom-art", title: "Custom Nail Art", price: "from $5", duration: "15 min+", description: "Per nail, varies by design" },
-                { id: "gel-removal", title: "Gel Removal & Repair", price: "$20", duration: "30 min", description: "Safe soak-off and nail repair" }
-            ]
-        };
+        // Service menu from data/studio.yaml (categories). Keep ids, prices and times
+        // in sync with the booking system (/login -> Services & Hours).
+        const serviceMenu = {{ $menu }};
 
         // Render Service Menu Items with Warm Beige & Champagne Styling
         function switchServiceTab(category) {
@@ -829,30 +809,32 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('active', 'text-obsidian');
                 btn.classList.add('text-obsidian/60');
+                btn.setAttribute('aria-pressed', 'false');
             });
             const activeBtn = document.getElementById(`tab-${category}`);
             if (activeBtn) {
                 activeBtn.classList.add('active', 'text-obsidian');
                 activeBtn.classList.remove('text-obsidian/60');
+                activeBtn.setAttribute('aria-pressed', 'true');
             }
 
             // Populate grid
             const grid = document.getElementById('service-menu-grid');
-            const items = servicesData[category] || [];
+            const items = (serviceMenu[category] || {}).services || [];
 
             grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6' + (items.length === 3 ? ' lg:grid-cols-3' : '');
             grid.innerHTML = items.map(item => `
                 <div class="bg-alabaster border border-travertine/80 hover:border-royal/50 rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-md group">
                     <div>
                         <div class="flex items-start justify-between gap-4 mb-2">
-                            <h3 class="font-display font-bold text-lg sm:text-xl text-obsidian group-hover:text-royal transition-colors">${item.title}</h3>
+                            <h3 class="font-display font-bold text-lg sm:text-xl text-obsidian group-hover:text-royal transition-colors">${item.name}${item.featured ? ' <span class="align-middle ml-1 inline-block text-[10px] font-semibold uppercase tracking-widest text-royal border border-royal/40 rounded-full px-2 py-0.5">Popular</span>' : ''}</h3>
                             <span class="font-display font-bold text-xl sm:text-2xl text-obsidian whitespace-nowrap">${item.price}</span>
                         </div>
-                        <p class="text-xs sm:text-sm text-obsidian/75 leading-relaxed mb-5">${item.description}</p>
+                        ${item.desc ? `<p class="text-xs sm:text-sm text-obsidian/75 leading-relaxed mb-5">${item.desc}</p>` : ''}
                     </div>
                     <div class="pt-4 border-t border-travertine/50 flex items-center justify-between">
                         <span class="text-[11px] uppercase tracking-widest text-obsidian/65">${item.duration}</span>
-                        <a href="${BOOKING_PAUSED ? VIP_URL : `${BOOK_URL}?service=${item.id}`}" aria-label="${BOOKING_PAUSED ? 'Join the VIP list to book' : 'Book'} ${item.title}" class="text-xs font-semibold uppercase tracking-widest text-obsidian group-hover:text-royal flex items-center gap-1.5 transition-colors">
+                        <a href="${BOOKING_PAUSED ? VIP_URL : `${BOOK_URL}?service=${item.bookingId}`}" aria-label="${BOOKING_PAUSED ? 'Join the VIP list to book' : 'Book'} ${item.name}" class="text-xs font-semibold uppercase tracking-widest text-obsidian group-hover:text-royal flex items-center gap-1.5 transition-colors">
                             <span>${BOOKING_PAUSED ? 'Join VIP' : 'Book'}</span>
                             <span aria-hidden="true">→</span>
                         </a>
@@ -929,7 +911,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
 
         // Initialize default service tab on load
         window.addEventListener('DOMContentLoaded', () => {
-            switchServiceTab('manicures');
+            switchServiceTab(0);
         });
     </script>
 </body>
