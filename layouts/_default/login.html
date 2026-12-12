@@ -672,7 +672,7 @@
     function minToTime(m){ if(m==null||m==="") return ""; var h=Math.floor(m/60),mm=m%60; return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0"); }
     function timeToMin(t){ if(!t) return null; var p=t.split(":"); return (+p[0])*60+(+p[1]); }
     function centsToStr(c){ return (c==null||c==="")?"":(c/100).toFixed(2); }
-    function setRowMsg(elm,txt,err){ if(!elm)return; elm.textContent=txt; elm.className=err?"":"savedok"; elm.style.color=err?"var(--err)":""; }
+    function setRowMsg(elm,txt,err){ if(!elm)return; elm.textContent=txt; elm.classList.toggle("savedok",!err); elm.style.color=err?"var(--err)":""; } // keep the element's own class so later messages still find it
     function postAdmin(p,payload,btn,msgEl,done){
       var orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
       authFetch(api()+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
@@ -934,6 +934,7 @@
 
     // ---- accounts + technicians (unified) ----
     var ALLSERVICES=[], STUDIOHOURS={}, acctSel=null, newLogin=null;
+    var SELF=null; // the signed-in admin's own account id (from /api/admin/accounts)
     function loadAccounts(){
       if(!authed()) return;
       setMsg(""); skeleton();
@@ -941,7 +942,7 @@
         authFetch(api()+"/api/admin/accounts").then(function(r){ if(r.status===401) throw new Error("Your sign-in has expired. Please sign in again."); if(!r.ok) throw new Error("Request failed ("+r.status+")."); return r.json(); }),
         authFetch(api()+"/api/admin/technicians").then(function(r){ return r.ok?r.json():{technicians:[]}; }),
         authFetch(api()+"/api/config").then(function(r){ return r.ok?r.json():{services:[]}; })
-      ]).then(function(res){ setMsg(""); ALLSERVICES=res[2].services||[]; STUDIOHOURS=res[2].hours||{}; renderAccounts(res[0].accounts||[], res[1].technicians||[]); })
+      ]).then(function(res){ setMsg(""); ALLSERVICES=res[2].services||[]; STUDIOHOURS=res[2].hours||{}; SELF=res[0].self||null; renderAccounts(res[0].accounts||[], res[1].technicians||[]); })
         .catch(function(e){ setMsg(e.message||"Could not load.", true); el("list").innerHTML=""; });
     }
     function renderAccounts(accts, techs){
@@ -974,6 +975,13 @@
         var role=q(".a-role").value, login=q(".a-login").value.trim(), name=q(".a-name").value.trim(), pass=q(".a-pass").value||undefined;
         if(!login){ setRowMsg(q(".a-msg"),"Email required",true); return; }
         if(role==="technician" && !name){ setRowMsg(q(".a-msg"),"Name required",true); return; }
+        // T23: an email already used by a login -- say whose, instead of creating a technician that cannot get it.
+        var lc=login.toLowerCase(), hit=accts.filter(function(x){ return x.login===lc; })[0];
+        if(hit){
+          var owner=hit.technician_id&&techById[hit.technician_id]?techById[hit.technician_id].name:(hit.role==="admin"?"the Admins tab":"another person");
+          setRowMsg(q(".a-msg"), hit.active ? "That email already has a login ("+owner+")." : "That email belongs to a removed login ("+owner+"). Turn it back on from there instead.", true);
+          return;
+        }
         var btn=q(".a-create");
         if(role==="admin"){ postAdmin("/api/admin/accounts",{login:login,role:"admin",password:pass},btn,q(".a-msg"),afterCreate); return; }
         // technician: create the technician record, then their login -- one flow
@@ -998,7 +1006,9 @@
       // One sub-tab per technician, plus a single "Admins" tab -- so you view one at a time.
       var admins=accts.filter(function(a){ return !a.technician_id; });
       var techEntries=[];
-      accts.forEach(function(a){ if(a.technician_id && techById[a.technician_id]) techEntries.push({tech:techById[a.technician_id], account:a}); });
+      // One entry per technician: if they have several logins (e.g. a removed one and a new one), show the active one.
+      var byTech={}; accts.forEach(function(a){ if(a.technician_id && techById[a.technician_id] && (!byTech[a.technician_id] || (a.active && !byTech[a.technician_id].active))) byTech[a.technician_id]=a; });
+      Object.keys(byTech).forEach(function(k){ techEntries.push({tech:techById[k], account:byTech[k]}); });
       orphanTechs.forEach(function(t){ techEntries.push({tech:t, account:null}); });
       techEntries.sort(function(x,y){ return (x.tech.sort-y.tech.sort) || x.tech.name.localeCompare(y.tech.name); });
       var chips=techEntries.map(function(e){ return {key:e.tech.id, label:e.tech.name, render:function(){ return techPersonCard(e.account, e.tech); }}; });
@@ -1031,13 +1041,27 @@
     }
     // Admin -> compact row. Technician -> full card (details + services/hours/time-off + login controls).
     function personRow(a, t){ return t ? techPersonCard(a, t) : adminRow(a); }
+    // T23: turn a removed login back on (fresh temporary password), or change a login's email.
+    function reactivateLogin(a, btn, msg){
+      if(!confirm("Turn "+a.login+"'s login back on? They get a new temporary password and choose their own at sign-in."))return;
+      postAdmin("/api/admin/accounts/reactivate",{id:a.id},btn,msg,function(res){ if(res&&res.tempPassword) alert("Login is back on for "+a.login+"\n\nTemp password: "+res.tempPassword+"\n\nShare it securely. They set their own on first sign-in."); loadAccounts(); });
+    }
+    function changeLoginEmail(a, btn, msg){
+      var self=a.id===SELF;
+      var next=prompt("New email for "+a.login+"\n\n"+(self?"You will":"They will")+" sign in with this address from now on, by password or with the Google account that uses it. "+(self?"You stay signed in here; other devices are signed out.":"They are signed out everywhere."), a.login);
+      if(next===null) return; next=next.trim().toLowerCase();
+      if(!next || next===a.login) return;
+      postAdmin("/api/admin/accounts/email",{id:a.id,login:next},btn,msg,function(){ loadAccounts(); });
+    }
     function adminRow(a){
       var row=document.createElement("div"); row.className="sub admin"+(a.active?"":" unsub");
       row.innerHTML='<div class="em">'+esc(a.login)+' '+acctBadges(a)+'</div>'+
-        '<div class="rowbtns"><button class="btn ghost sm a-reset">Reset password</button>'+(a.active?'<button class="btn danger a-deact">Deactivate</button>':'')+'<span class="a-rmsg"></span></div>';
+        '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+'<button class="btn ghost sm a-email">Change email</button>'+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset password</button><button class="btn danger a-deact">Deactivate</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg"></span></div>';
       var q=function(s){return row.querySelector(s)};
-      q(".a-reset").onclick=function(){ if(!confirm("Reset password for "+a.login+"?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".a-reset"),q(".a-rmsg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
-      if(a.active) q(".a-deact").onclick=function(){ if(!confirm("Deactivate "+a.login+"?"))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".a-deact"),q(".a-rmsg"),function(){ loadAccounts(); }); };
+      if(q(".a-react")) q(".a-react").onclick=function(){ reactivateLogin(a, q(".a-react"), q(".a-rmsg")); };
+      q(".a-email").onclick=function(){ changeLoginEmail(a, q(".a-email"), q(".a-rmsg")); };
+      if(q(".a-reset")) q(".a-reset").onclick=function(){ if(!confirm("Reset password for "+a.login+"?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".a-reset"),q(".a-rmsg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
+      if(q(".a-deact")) q(".a-deact").onclick=function(){ if(!confirm("Deactivate "+a.login+"?"))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".a-deact"),q(".a-rmsg"),function(){ loadAccounts(); }); };
       return row;
     }
     function techPersonCard(a, t){
@@ -1052,7 +1076,9 @@
         '</div>'+
         '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn danger t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<span class="t-msg" role="status"></span></div>'+
         '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule.</p><div class="login">'+(a
-          ? '<span class="id">'+esc(a.login)+'</span>'+acctBadges(a)+'<button class="btn ghost sm p-reset">Reset password</button><button class="btn danger p-rmlogin">Remove login</button>'
+          ? '<span class="id">'+esc(a.login)+'</span>'+acctBadges(a)+(a.active
+              ? '<button class="btn ghost sm p-email">Change email</button><button class="btn ghost sm p-reset">Reset password</button><button class="btn danger p-rmlogin">Remove login</button>'
+              : '<button class="btn ghost sm p-react">Turn login back on</button><button class="btn ghost sm p-email">Change email</button>')
           : '<span class="muted">No login yet.</span><button class="btn ghost sm p-addlogin">Add login</button>')+'</div></div>'+
         '<div class="block"><h4>Services</h4><p class="muted">Leave all unchecked if they do every service. Changes save right away.</p><div class="t-svcs"></div></div>'+
         '<div class="block"><h4>Working hours</h4><p class="muted">Each day follows the studio hours unless you check Custom.</p><div class="t-hours"></div></div>'+
@@ -1064,6 +1090,8 @@
       if(q(".t-del")) q(".t-del").onclick=function(){ if(!confirm("Deactivate "+t.name+"? Existing bookings keep their history."))return; postAdmin("/api/admin/technician/delete",{id:t.id},q(".t-del"),q(".t-msg"),function(){ loadAccounts(); }); };
       if(q(".t-react")) q(".t-react").onclick=function(){ postAdmin("/api/admin/technician",{id:t.id,name:t.name,bio:t.bio,photo_url:t.photo_url,sort:t.sort,active:true},q(".t-react"),q(".t-msg"),function(){ loadAccounts(); }); };
       if(q(".p-reset")) q(".p-reset").onclick=function(){ if(!confirm("Reset "+a.login+"'s password?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".p-reset"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
+      if(q(".p-react")) q(".p-react").onclick=function(){ reactivateLogin(a, q(".p-react"), q(".t-msg")); };
+      if(q(".p-email")) q(".p-email").onclick=function(){ changeLoginEmail(a, q(".p-email"), q(".t-msg")); };
       if(q(".p-rmlogin")) q(".p-rmlogin").onclick=function(){ if(!confirm("Remove "+a.login+"'s login? The technician stays; they just can't sign in."))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".p-rmlogin"),q(".t-msg"),function(){ loadAccounts(); }); };
       if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login:"); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Login created for "+t.name+"\n\nEmail: "+res.login+"\nTemp password: "+res.tempPassword+"\n\nThey set their own on first sign-in."); loadAccounts(); }); };
       var svcWrap=q(".t-svcs");
