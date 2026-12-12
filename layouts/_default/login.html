@@ -524,13 +524,18 @@
     function markCompleted(b, btn, noShow){
       var label=btn.textContent, when=fmtDay(b.date)+" at "+minLabel(b.start_min);
       if(noShow){ if(!confirm("Record that "+b.name+" did not come on "+when+"?\n\nIt leaves the list, counts nothing toward loyalty, and no email is sent. You can still mark it completed later."))return; }
-      else if(!confirm("Mark "+b.name+"'s visit on "+when+" as completed?\n\nOnly do this if they came and paid. It counts toward their loyalty rewards"+(b.email?"":" (no email on file, so nothing is counted)")+"."))return;
+      else {
+        var used=[]; // T29: codes saved at booking are used up now
+        if(b.promo_code) used.push("promo code "+b.promo_code+" (-"+money(b.discount_cents)+")");
+        if(b.gift_cents>0&&!b.gift_redeemed_at) used.push(money(b.gift_cents)+" from gift card "+(b.gift_card_code||""));
+        if(!confirm("Mark "+b.name+"'s visit on "+when+" as completed?\n\nOnly do this if they came and paid. It counts toward their loyalty rewards"+(b.email?"":" (no email on file, so nothing is counted)")+"."+(used.length?("\n\nThis also uses up "+used.join(" and ")+"."):"")))return;
+      }
       btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
       authFetch(api()+"/api/admin/bookings/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(noShow?{id:b.id,no_show:true}:{id:b.id})})
         .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); })
         .then(function(res){
           if(!res.ok){ btn.disabled=false; btn.textContent=label; setMsg(res.status===401?"Your sign-in has expired. Please sign in again.":((res.d&&res.d.error)||"Could not mark it completed."), true); return; }
-          var p=reloadBookings(); if(p) p.then(function(){ if(!el("msg").classList.contains("err")) setMsg(noShow?"Recorded as a no-show.":("Marked completed"+(res.d.loyalty_counted?" and counted toward loyalty.":"."))); });
+          var p=reloadBookings(); if(p) p.then(function(){ if(!el("msg").classList.contains("err")) setMsg(noShow?"Recorded as a no-show.":("Marked completed"+(res.d.loyalty_counted?" and counted toward loyalty.":".")+(res.d.gift_short?" The gift card no longer had enough balance -- check what the client paid.":"")+(res.d.promo_short?" The promo code had already been used up elsewhere -- check what the client paid.":""))); });
         })
         .catch(function(){ btn.disabled=false; btn.textContent=label; setMsg("Network error", true); });
     }
@@ -564,6 +569,8 @@
               (b.paid?(' <span class="badge ok">paid '+money(b.amount_cents)+'</span>'):'')+
               (b.refunded?' <span class="badge">refunded</span>':'')+
               (b.pay_in_studio&&!b.paid?' <span class="badge warn">pay in studio</span>':'')+
+              (b.pay_in_studio&&!b.paid&&b.promo_code?(' <span class="badge">promo '+esc(b.promo_code)+' -'+money(b.discount_cents)+'</span>'):'')+ // T29: take off at the till
+              (b.pay_in_studio&&!b.paid&&b.gift_cents>0?(' <span class="badge">gift card '+esc(b.gift_card_code||"")+' -'+money(b.gift_cents)+'</span>'):'')+
               (b.completed_at?' <span class="badge ok">completed</span>':'')+
               (b.no_show_at&&!b.completed_at?' <span class="badge off">no-show</span>':'')+
               (b.status!=="confirmed"?'<span class="badge off">cancelled</span>':'')+'</div>'+
@@ -586,7 +593,7 @@
               row.querySelector(".actions").appendChild(ns);
             }
           }
-          if(b.status==="confirmed"){
+          if(b.status==="confirmed"&&!b.completed_at){ // T29: a completed visit cannot be cancelled
             var cx=document.createElement("button"); cx.className="btn danger"; cx.textContent="Cancel";
             cx.onclick=function(){ cancel(b, cx); };
             row.querySelector(".actions").appendChild(cx);

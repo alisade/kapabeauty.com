@@ -78,6 +78,7 @@
     function minLabel(m){var h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+pad(mm)+" "+ap}
     function durLabel(m){var h=Math.floor(m/60),mm=m%60;return (h?h+"h ":"")+(mm?mm+"m":"").trim()||m+"m"}
     function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];})}
+    function money(c){ c=c||0; return "$"+(c%100===0?(c/100):(c/100).toFixed(2)); }
 
     // T27: staff bookings + moves (shared form in partials/staff-booking.html).
     var SB=null;
@@ -133,7 +134,9 @@
           var row=document.createElement("div"); row.className="bk";
           row.innerHTML='<div class="time">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
             '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+((me&&me.role==="admin"&&!adminTech&&b.technician_name)?('<span class="with">with '+esc(b.technician_name)+'</span>'):'')+
-              (b.pay_in_studio?' <span class="badge warn">pay in studio</span>':'')+'</div>'+
+              (b.pay_in_studio?' <span class="badge warn">pay in studio</span>':'')+
+              (b.pay_in_studio&&!b.paid&&b.promo_code?(' <span class="badge">promo '+esc(b.promo_code)+' -'+money(b.discount_cents)+'</span>'):'')+ // T29
+              (b.pay_in_studio&&!b.paid&&b.gift_cents>0?(' <span class="badge">gift card -'+money(b.gift_cents)+'</span>'):'')+'</div>'+
             '<div class="who">'+esc(b.name)+(b.phone?(' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'):'')+'</div>'+
             (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div><div class="actions"></div>';
           if(SB&&isUpcoming(b)){ // T27: technicians move their own bookings, within their own calendar

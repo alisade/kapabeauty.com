@@ -368,29 +368,20 @@
         '<div class="row"><span class="k">Date</span><span class="v">'+state.dateLabel+'</span></div>'+
         '<div class="row"><span class="k">Time</span><span class="v">'+state.slotLabel+'</span></div>'+
         '<div class="row"><span class="k">Duration</span><span class="v">'+durLabel(state.service.minutes)+'</span></div>';
+      // T29: every appointment is paid at the studio; codes are taken off there.
+      rows+='<div class="row"><span class="k">Price</span><span class="v">'+esc(state.service.price||"")+'</span></div>';
       if(paid){
-        var ga=giftAppliedCents(), fin=chargeCents(), hasDisc=state.promo||ga>0;
-        if(hasDisc){
-          rows+='<div class="row"><span class="k">Price</span><span class="v">'+money(state.service.priceCents)+'</span></div>';
-          if(state.promo) rows+='<div class="row"><span class="k">Promo '+esc(state.promo.code)+'</span><span class="v">-'+money(state.promo.discountCents)+'</span></div>';
-          if(ga>0) rows+='<div class="row"><span class="k">Gift card</span><span class="v">-'+money(ga)+'</span></div>';
-        }
-        rows+='<div class="row"><span class="k">'+(isFrom?"Prepay now":"Total")+'</span><span class="v">'+money(fin)+'</span></div>';
-      } else {
-        rows+='<div class="row"><span class="k">Price</span><span class="v">'+(state.service.price||"")+'</span></div>';
+        var ga=giftAppliedCents();
+        if(state.promo) rows+='<div class="row"><span class="k">Promo '+esc(state.promo.code)+'</span><span class="v">-'+money(state.promo.discountCents)+'</span></div>';
+        if(ga>0) rows+='<div class="row"><span class="k">Gift card</span><span class="v">-'+money(ga)+'</span></div>';
+        if(state.promo||ga>0) rows+='<div class="row"><span class="k">At the studio</span><span class="v">'+(isFrom?"from ":"")+money(chargeCents())+'</span></div>';
       }
+      if(paid) rows+='<div class="row"><span class="k">Payment</span><span class="v">Pay at the studio</span></div>';
       el("summary").innerHTML=rows;
-      var charge=chargeCents();
-      if(paid){
-        el("confirmBtn").textContent = charge>0 ? ("Pay "+money(charge)+" & book") : "Book (free)";
-        el("payNote").textContent = charge>0 ? (isFrom
-          ? ("You'll prepay "+money(charge)+" now (the base price). Any balance is settled in person.")
-          : "You'll be taken to a secure Stripe page to pay.")
-          : "This is fully covered -- no payment needed.";
-      } else {
-        el("confirmBtn").textContent = "Confirm booking";
-        el("payNote").textContent = "";
-      }
+      el("confirmBtn").textContent = "Confirm booking";
+      el("payNote").textContent = paid
+        ? ("Nothing to pay now. You pay at the studio after your visit"+((state.promo||state.gift)?", and your code is taken off there.":"."))
+        : "";
     }
     // T19: the booking reference (LB-XXXXXX) is what every email quotes; the
     // UUID prefix is only a fallback for a Worker that predates references.
@@ -406,6 +397,7 @@
         (d.technician?'<div class="row"><span class="k">Technician</span><span class="v">'+esc(d.technician.name)+'</span></div>':'')+
         '<div class="row"><span class="k">Date</span><span class="v">'+fmtDateLong(d.date)+'</span></div>'+
         '<div class="row"><span class="k">Time</span><span class="v">'+d.startLabel+'</span></div>'+
+        (d.pay_in_studio&&(state.service.priceCents||0)>0?'<div class="row"><span class="k">Payment</span><span class="v">Pay at the studio</span></div>':'')+
         refRow(d);
       show(5);
     }
@@ -469,19 +461,11 @@
       if(payload.phone.replace(/\D/g,"").length<10){ msg.textContent="Please enter a valid phone number."; msg.classList.remove("hide"); return; }
       if(payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){ msg.textContent="Please enter a valid email address."; msg.classList.remove("hide"); return; }
       if(TS_SITEKEY && !payload.turnstileToken){ msg.textContent="Please complete the verification below."; msg.classList.remove("hide"); return; }
-      var paid=(state.service.priceCents||0)>0;
       btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
-      fetch(API+(paid?"/api/checkout":"/api/book"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+      // T29: no online payment -- every service books directly and is paid at the studio.
+      fetch(API+"/api/book",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
         .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d}})})
         .then(function(res){
-          if(paid){
-            // Fully covered by a promo -- confirmed directly, no Stripe redirect.
-            if(res.ok && res.d.free){ btn.disabled=false; btn.innerHTML=orig; showConfirmed(res.d); return; }
-            if(!res.ok || !res.d.url){ btn.disabled=false; btn.innerHTML=orig; msg.textContent=res.d.error||"Could not start payment. Please try again."; msg.classList.remove("hide"); tsReset(); return; }
-            // Redirect the TOP window (out of the modal iframe) to Stripe's hosted page.
-            try{ (window.top||window).location.href=res.d.url; }catch(e){ window.location.href=res.d.url; }
-            return;
-          }
           btn.disabled=false; btn.innerHTML=orig;
           if(!res.ok){ msg.textContent=res.d.error||"Something went wrong. Please try again."; msg.classList.remove("hide"); tsReset();
             if(res.d.error && /taken|available/i.test(res.d.error)){ /* slot gone: nudge back to times */ } return; }
