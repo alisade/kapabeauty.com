@@ -982,7 +982,7 @@
         var lc=login.toLowerCase(), hit=accts.filter(function(x){ return x.login===lc; })[0];
         if(hit){
           var owner=hit.technician_id&&techById[hit.technician_id]?techById[hit.technician_id].name:(hit.role==="admin"?"the Admins tab":"another person");
-          setRowMsg(q(".a-msg"), hit.active ? "That email already has a login ("+owner+")." : "That email belongs to a removed login ("+owner+"). Turn it back on from there instead.", true);
+          setRowMsg(q(".a-msg"), hit.active ? "That email already has a login ("+owner+")." : hit.paused_by_tech ? "That email belongs to "+owner+", who is deactivated. Reactivate them instead." : "That email belongs to a removed login ("+owner+"). Turn it back on from there instead.", true);
           return;
         }
         var btn=q(".a-create");
@@ -1040,7 +1040,7 @@
       var locked=a.locked_until && (new Date(a.locked_until).getTime()>Date.now());
       return (a.must_reset?'<span class="badge warn">temporary password</span>':'')+
         (locked?'<span class="badge off">locked</span>':'')+
-        (a.active?'':'<span class="badge off">inactive login</span>');
+        (a.active?'':(a.paused_by_tech?'<span class="badge off">paused while deactivated</span>':'<span class="badge off">inactive login</span>'));
     }
     // Admin -> compact row. Technician -> full card (details + services/hours/time-off + login controls).
     function personRow(a, t){ return t ? techPersonCard(a, t) : adminRow(a); }
@@ -1065,7 +1065,7 @@
       var row=document.createElement("div"); row.className="sub admin"+(a.active?"":" unsub");
       row.innerHTML='<div class="em"><span class="a-view">'+esc(a.login)+' '+acctBadges(a)+' <button type="button" class="btn ghost sm a-edit">Edit email</button></span>'+
           '<span class="a-editbox" hidden><input class="a-newemail" type="email" autocapitalize="none" aria-label="Login email" value="'+esc(a.login)+'"> <button type="button" class="btn sm a-esave">Save</button> <button type="button" class="btn ghost sm a-ecancel">Cancel</button></span></div>'+
-        '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset password</button><button class="btn danger a-deact">Deactivate</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg" role="status"></span></div>';
+        '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset password</button><button class="btn danger a-deact">Remove login</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg" role="status"></span></div>';
       var q=function(s){return row.querySelector(s)};
       if(q(".a-react")) q(".a-react").onclick=function(){ reactivateLogin(a, q(".a-react"), q(".a-rmsg")); };
       function editMode(on){ q(".a-view").hidden=on; q(".a-editbox").hidden=!on; if(on){ q(".a-newemail").value=a.login; q(".a-newemail").focus(); q(".a-newemail").select(); } else { setRowMsg(q(".a-rmsg"),"",false); q(".a-edit").focus(); } }
@@ -1080,7 +1080,7 @@
       };
       q(".a-newemail").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); q(".a-esave").click(); } else if(e.key==="Escape"){ e.preventDefault(); editMode(false); } };
       if(q(".a-reset")) q(".a-reset").onclick=function(){ if(!confirm("Reset password for "+a.login+"?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".a-reset"),q(".a-rmsg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
-      if(q(".a-deact")) q(".a-deact").onclick=function(){ if(!confirm("Deactivate "+a.login+"?"))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".a-deact"),q(".a-rmsg"),function(){ loadAccounts(); }); };
+      if(q(".a-deact")) q(".a-deact").onclick=function(){ if(!confirm("Remove "+a.login+"'s admin login? They are signed out and can't sign in until it is turned back on."))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".a-deact"),q(".a-rmsg"),function(){ loadAccounts(); }); };
       return row;
     }
     function techPersonCard(a, t){
@@ -1094,12 +1094,12 @@
           '<div class="fld wide"><label>Photo URL (optional)</label><input class="t-photo" value="'+esc(t.photo_url||"")+'"></div>'+
           (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
-        '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn danger t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<span class="t-msg" role="status"></span></div>'+
+        '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn ghost sm t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<button class="btn danger t-offboard">Offboard tech</button><span class="t-msg" role="status"></span></div>'+
         '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule.</p><div class="login">'+(a
           ? '<span class="id">'+esc(a.login)+'</span>'+acctBadges(a)+(a.active
-              ? '<button class="btn ghost sm p-reset">Reset password</button><button class="btn danger p-rmlogin">Remove login</button>'
-              : '<button class="btn ghost sm p-react">Turn login back on</button>')
-          : '<span class="muted">No login yet.</span><button class="btn ghost sm p-addlogin">Add login</button>')+'</div></div>'+
+              ? '<button class="btn ghost sm p-reset">Reset password</button>'
+              : (a.paused_by_tech||!t.active?'':'<button class="btn ghost sm p-react">Turn login back on</button>'))
+          : '<span class="muted">No login yet.</span>'+(t.active?'<button class="btn ghost sm p-addlogin">Add login</button>':''))+'</div></div>'+
         '<div class="block"><h4>Services</h4><p class="muted">Leave all unchecked if they do every service. Changes save right away.</p><div class="t-svcs"></div></div>'+
         '<div class="block"><h4>Working hours</h4><p class="muted">Each day follows the studio hours unless you check Custom.</p><div class="t-hours"></div></div>'+
         '<div class="block"><h4>Time off</h4><p class="muted">Block a specific day they are out. Leave the times empty for the whole day.</p><div class="t-off"></div>'+
@@ -1128,11 +1128,35 @@
           emailChanged ? function(){ emailMsg("Email not changed."); } : null);
       };
       if(q(".t-email")) q(".t-email").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); q(".t-save").click(); } };
-      if(q(".t-del")) q(".t-del").onclick=function(){ if(!confirm("Deactivate "+t.name+"? Existing bookings keep their history."))return; postAdmin("/api/admin/technician/delete",{id:t.id},q(".t-del"),q(".t-msg"),function(){ loadAccounts(); }); };
+      // T26: Deactivate is temporary (not bookable, login paused); Offboard tech is permanent.
+      function listUpcoming(list){ return (list||[]).slice(0,12).map(function(u){ return "- "+u.date+" "+u.startLabel+"  "+u.service+" ("+u.client+")"+(u.reference?"  "+u.reference:""); }).join("\n")+((list||[]).length>12?"\n...and "+(list.length-12)+" more":""); }
+      if(q(".t-del")) q(".t-del").onclick=function(){
+        if(!confirm("Deactivate "+t.name+" for now?\n\nCustomers can't book them and their login is paused until you reactivate them. Their bookings stay as they are."))return;
+        postAdmin("/api/admin/technician/delete",{id:t.id},q(".t-del"),q(".t-msg"),function(res){
+          var up=(res&&res.upcoming)||[];
+          if(up.length) alert(t.name+" still has "+up.length+" upcoming appointment"+(up.length===1?"":"s")+":\n\n"+listUpcoming(up)+"\n\nThey are not cancelled. Cancel them in Bookings, or ask the customers to reschedule from their booking link -- the booking then moves to another technician.");
+          loadAccounts();
+        });
+      };
       if(q(".t-react")) q(".t-react").onclick=function(){ postAdmin("/api/admin/technician",{id:t.id,name:t.name,bio:t.bio,photo_url:t.photo_url,sort:t.sort,active:true},q(".t-react"),q(".t-msg"),function(){ loadAccounts(); }); };
+      q(".t-offboard").onclick=function(){
+        if(!confirm("Offboard "+t.name+"?\n\nThis is permanent. Their login, services, hours and time off are deleted; only their name is kept on past bookings. It is only possible when they have no upcoming appointments."))return;
+        var typed=prompt("Type "+t.name+" to confirm offboarding:");
+        if(typed===null) return;
+        var btn=q(".t-offboard"), orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+        authFetch(api()+"/api/admin/technician/offboard",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:t.id,confirm_name:typed})})
+          .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); })
+          .then(function(res){
+            btn.disabled=false; btn.innerHTML=orig;
+            if(res.ok){ alert(t.name+" was offboarded."); loadAccounts(); return; }
+            var d=res.d||{};
+            if(d.upcoming&&d.upcoming.length){ alert((d.error||"They have upcoming appointments.")+"\n\n"+listUpcoming(d.upcoming)); setRowMsg(q(".t-msg"),"Not offboarded: upcoming appointments.",true); return; }
+            setRowMsg(q(".t-msg"),res.status===401?"Your sign-in has expired. Please sign in again.":(d.error||"Could not offboard."),true);
+          })
+          .catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(q(".t-msg"),"Network error",true); });
+      };
       if(q(".p-reset")) q(".p-reset").onclick=function(){ if(!confirm("Reset "+a.login+"'s password?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".p-reset"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
       if(q(".p-react")) q(".p-react").onclick=function(){ reactivateLogin(a, q(".p-react"), q(".t-msg")); };
-      if(q(".p-rmlogin")) q(".p-rmlogin").onclick=function(){ if(!confirm("Remove "+a.login+"'s login? The technician stays; they just can't sign in."))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".p-rmlogin"),q(".t-msg"),function(){ loadAccounts(); }); };
       if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login:"); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Login created for "+t.name+"\n\nEmail: "+res.login+"\nTemp password: "+res.tempPassword+"\n\nThey set their own on first sign-in."); loadAccounts(); }); };
       var svcWrap=q(".t-svcs");
       ALLSERVICES.forEach(function(s){ var checked=(t.service_ids||[]).indexOf(s.id)>=0; var lbl=document.createElement("label"); lbl.className="cl"; lbl.innerHTML='<input type="checkbox" value="'+esc(s.id)+'"'+(checked?' checked':'')+'> '+esc(s.label); svcWrap.appendChild(lbl); });

@@ -208,7 +208,7 @@
         .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
         .then(function(res){
           if(!res.ok){el("reschedMsg").textContent=res.d.error||"Could not reschedule.";el("reschedMsg").classList.remove("hide");return}
-          var nb={reference:res.d.reference||booking.reference,service_label:booking.service_label,technician_name:booking.technician_name,date:res.d.date,start_min:res.d.start,start_label:res.d.start_label};
+          var nb={reference:res.d.reference||booking.reference,service_label:booking.service_label,technician_name:res.d.technician||booking.technician_name,date:res.d.date,start_min:res.d.start,start_label:res.d.start_label};
           el("doneTitle").textContent="Appointment updated";el("doneSub").textContent="Your new appointment time is set. See you then!";
           el("doneSummary").innerHTML=summaryHtml(nb);show("done");
         }).catch(function(){el("reschedMsg").textContent="Network error.";el("reschedMsg").classList.remove("hide")});
