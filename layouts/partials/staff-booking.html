@@ -137,6 +137,7 @@
           if(!name||!phone){ say(msg,"Client name and phone are required.",true); return; }
           if(!q("sbSvc").value){ say(msg,"Choose a service.",true); return; }
           var t=times.pick(); if(typeof t==="string"){ say(msg,t,true); return; }
+          if(t.outside_hours&&!isTech&&c.techs.length&&!(q("sbTech").value&&q("sbTech").value!=="any")){ say(msg,"Choose a technician for an other time.",true); return; }
           if(t.outside_hours&&!confirm("Book at "+minLabel(t.start)+"? This can be outside working hours, studio hours or time off.")) return;
           var body={name:name,phone:phone,email:email,notes:q("sbNotes").value.trim(),service:q("sbSvc").value,date:q("sbDate").value,start:t.start,outside_hours:t.outside_hours};
           if(!isTech) body.technician_id=q("sbTech").value||"any";
@@ -163,8 +164,8 @@
         var curOk=techs.some(function(t){ return t.id===b.technician_id; });
         host.innerHTML='<form novalidate><div class="sb-grid">'+
           '<div class="sb-f"><label for="'+uid+'d">New date</label><input id="'+uid+'d" class="sb-mdate" type="date" min="'+today()+'" value="'+esc(b.date)+'"></div>'+
-          '<div class="sb-f"><label for="'+uid+'t">Technician</label>'+(isTech?('<div class="fixed" id="'+uid+'t">'+esc(techName(b.technician_id)||b.technician_name||"")+'</div>')
-            :('<select id="'+uid+'t" class="sb-mtech">'+(curOk?'':'<option value="">Choose a technician</option>')+techs.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("")+'</select>'))+'</div>'+
+          (!isTech&&!c.techs.length?'':'<div class="sb-f"><label for="'+uid+'t">Technician</label>'+(isTech?('<div class="fixed" id="'+uid+'t">'+esc(techName(b.technician_id)||b.technician_name||"")+'</div>')
+            :('<select id="'+uid+'t" class="sb-mtech">'+(curOk?'':'<option value="">Choose a technician</option>')+techs.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("")+'</select>'))+'</div>')+
           '</div>'+timesBlock()+
           '<div class="sb-btns"><button class="btn sm sb-save" type="submit">Move</button><button class="btn ghost sm sb-close" type="button">Close</button><span class="sb-msg" role="status"></span></div></form>';
         var f=host.querySelector("form"), sel=f.querySelector(".sb-mtech");
