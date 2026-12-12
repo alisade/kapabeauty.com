@@ -10,6 +10,7 @@
   .sb-grid .wide{grid-column:1 / -1}
   .sb-f label,.sb-lbl{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:0 0 5px}
   .sb-f input,.sb-f select,.sb-f textarea{width:100%}
+  .sb-hint{margin:5px 0 0;font-size:12px;line-height:1.4;color:var(--muted)}
   .sb-f textarea{min-height:64px;border:1px solid var(--edge);border-radius:var(--r-in);padding:8px 12px;font:inherit;font-size:14px;background:#fff;color:var(--ink);resize:vertical}
   .sb-f .fixed{min-height:42px;display:flex;align-items:center;font-weight:600}
   .sb-times{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;align-items:center}
@@ -103,7 +104,7 @@
           '<div class="sb-grid">'+
             '<div class="sb-f"><label for="sbName">Client name</label><input id="sbName" maxlength="120" autocomplete="off" required></div>'+
             '<div class="sb-f"><label for="sbPhone">Phone</label><input id="sbPhone" type="tel" maxlength="40" autocomplete="off" required></div>'+
-            '<div class="sb-f"><label for="sbEmail">Email (optional)</label><input id="sbEmail" type="email" maxlength="160" autocomplete="off" placeholder="No email = no emails"></div>'+
+            '<div class="sb-f"><label for="sbEmail">Email (optional)</label><input id="sbEmail" type="email" maxlength="160" autocomplete="off" aria-describedby="sbEmailHint"><p class="sb-hint" id="sbEmailHint">Add it so they get a confirmation, reminders and loyalty rewards</p></div>'+
             '<div class="sb-f"><label for="sbSvc">Service</label><select id="sbSvc"><option value="">Choose a service</option>'+
               svcs.map(function(s){ return '<option value="'+esc(s.id)+'">'+esc(s.label)+' ('+esc(s.minutes)+' min'+(s.price?', '+esc(s.price):'')+')</option>'; }).join("")+'</select></div>'+
             '<div class="sb-f"><label for="sbTech">Technician</label>'+(isTech?('<div class="fixed" id="sbTech">'+esc(me.name)+'</div>'):'<select id="sbTech"></select>')+'</div>'+
