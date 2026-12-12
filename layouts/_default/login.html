@@ -72,6 +72,9 @@
     .check{display:flex;align-items:center;gap:10px;margin-bottom:14px}
     .rowbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
     .savedok{color:var(--ok);font-size:13px;font-weight:600}
+    .t-emsg{font-size:13px;margin-top:5px;min-height:0}
+    .sub .em .a-editbox:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .sub .em .a-newemail{width:min(320px,100%);font-weight:400}
     .upper{text-transform:uppercase}.upper::placeholder{text-transform:none}
     .temp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding:14px 18px;border:1px solid var(--ok-line);border-radius:var(--r-in);background:#F1F6F2}
     .temp code{font-size:15px;font-weight:600;user-select:all}.temp .btn{margin-left:auto}
@@ -673,14 +676,14 @@
     function timeToMin(t){ if(!t) return null; var p=t.split(":"); return (+p[0])*60+(+p[1]); }
     function centsToStr(c){ return (c==null||c==="")?"":(c/100).toFixed(2); }
     function setRowMsg(elm,txt,err){ if(!elm)return; elm.textContent=txt; elm.classList.toggle("savedok",!err); elm.style.color=err?"var(--err)":""; } // keep the element's own class so later messages still find it
-    function postAdmin(p,payload,btn,msgEl,done){
+    function postAdmin(p,payload,btn,msgEl,done,failed){ // failed: optional, called when the save did not go through
       var orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
       authFetch(api()+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
         .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
         .then(function(res){ btn.disabled=false; btn.innerHTML=orig;
-          if(!res.ok){ setRowMsg(msgEl,(res.d&&res.d.error)||"Save failed",true); return; }
+          if(!res.ok){ setRowMsg(msgEl,(res.d&&res.d.error)||"Save failed",true); if(failed) failed(); return; }
           setRowMsg(msgEl,"Saved",false); if(done) done(res.d);
-        }).catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(msgEl,"Network error",true); });
+        }).catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(msgEl,"Network error",true); if(failed) failed(); });
     }
     function loadSetup(){
       if(!authed()) return;
@@ -1041,25 +1044,41 @@
     }
     // Admin -> compact row. Technician -> full card (details + services/hours/time-off + login controls).
     function personRow(a, t){ return t ? techPersonCard(a, t) : adminRow(a); }
-    // T23: turn a removed login back on (fresh temporary password), or change a login's email.
+    // T23: turn a removed login back on (fresh temporary password). Email editing: see T24 below.
     function reactivateLogin(a, btn, msg){
       if(!confirm("Turn "+a.login+"'s login back on? They get a new temporary password and choose their own at sign-in."))return;
       postAdmin("/api/admin/accounts/reactivate",{id:a.id},btn,msg,function(res){ if(res&&res.tempPassword) alert("Login is back on for "+a.login+"\n\nTemp password: "+res.tempPassword+"\n\nShare it securely. They set their own on first sign-in."); loadAccounts(); });
     }
-    function changeLoginEmail(a, btn, msg){
+    // T24: the login email is edited in the form. Shared by the technician card and the admin rows.
+    function normEmail(v){ return String(v||"").trim().toLowerCase(); }
+    function confirmEmailChange(a, next){
       var self=a.id===SELF;
-      var next=prompt("New email for "+a.login+"\n\n"+(self?"You will":"They will")+" sign in with this address from now on, by password or with the Google account that uses it. "+(self?"You stay signed in here; other devices are signed out.":"They are signed out everywhere."), a.login);
-      if(next===null) return; next=next.trim().toLowerCase();
-      if(!next || next===a.login) return;
-      postAdmin("/api/admin/accounts/email",{id:a.id,login:next},btn,msg,function(){ loadAccounts(); });
+      return confirm("Change the login email from "+a.login+" to "+next+"?\n\n"+(self?"You will":"They will")+" sign in with the new address from now on, by password or with the Google account that uses it. "+
+        (self?"You stay signed in here; other devices are signed out.":"They are signed out everywhere."));
+    }
+    function saveLoginEmail(a, next){ // resolves {ok, error}
+      return authFetch(api()+"/api/admin/accounts/email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:a.id,login:next})})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok, error:(d&&d.error)||(r.ok?"":"Could not change the email.")}; }); })
+        .catch(function(){ return {ok:false, error:"Network error"}; });
     }
     function adminRow(a){
       var row=document.createElement("div"); row.className="sub admin"+(a.active?"":" unsub");
-      row.innerHTML='<div class="em">'+esc(a.login)+' '+acctBadges(a)+'</div>'+
-        '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+'<button class="btn ghost sm a-email">Change email</button>'+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset password</button><button class="btn danger a-deact">Deactivate</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg"></span></div>';
+      row.innerHTML='<div class="em"><span class="a-view">'+esc(a.login)+' '+acctBadges(a)+' <button type="button" class="btn ghost sm a-edit">Edit email</button></span>'+
+          '<span class="a-editbox" hidden><input class="a-newemail" type="email" autocapitalize="none" aria-label="Login email" value="'+esc(a.login)+'"> <button type="button" class="btn sm a-esave">Save</button> <button type="button" class="btn ghost sm a-ecancel">Cancel</button></span></div>'+
+        '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset password</button><button class="btn danger a-deact">Deactivate</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg" role="status"></span></div>';
       var q=function(s){return row.querySelector(s)};
       if(q(".a-react")) q(".a-react").onclick=function(){ reactivateLogin(a, q(".a-react"), q(".a-rmsg")); };
-      q(".a-email").onclick=function(){ changeLoginEmail(a, q(".a-email"), q(".a-rmsg")); };
+      function editMode(on){ q(".a-view").hidden=on; q(".a-editbox").hidden=!on; if(on){ q(".a-newemail").value=a.login; q(".a-newemail").focus(); q(".a-newemail").select(); } else { setRowMsg(q(".a-rmsg"),"",false); q(".a-edit").focus(); } }
+      q(".a-edit").onclick=function(){ editMode(true); };
+      q(".a-ecancel").onclick=function(){ editMode(false); };
+      q(".a-esave").onclick=function(){
+        var next=normEmail(q(".a-newemail").value);
+        if(!next || next===a.login){ editMode(false); return; }
+        if(!confirmEmailChange(a, next)) return;
+        var btn=q(".a-esave"); btn.disabled=true;
+        saveLoginEmail(a, next).then(function(res){ btn.disabled=false; if(!res.ok){ setRowMsg(q(".a-rmsg"),res.error,true); q(".a-newemail").focus(); return; } loadAccounts(); });
+      };
+      q(".a-newemail").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); q(".a-esave").click(); } else if(e.key==="Escape"){ e.preventDefault(); editMode(false); } };
       if(q(".a-reset")) q(".a-reset").onclick=function(){ if(!confirm("Reset password for "+a.login+"?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".a-reset"),q(".a-rmsg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
       if(q(".a-deact")) q(".a-deact").onclick=function(){ if(!confirm("Deactivate "+a.login+"?"))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".a-deact"),q(".a-rmsg"),function(){ loadAccounts(); }); };
       return row;
@@ -1073,12 +1092,13 @@
           '<div class="fld"><label>List order</label><input class="t-sort" type="number" value="'+(t.sort||0)+'"></div>'+
           '<div class="fld wide"><label>Short bio</label><input class="t-bio" value="'+esc(t.bio||"")+'"></div>'+
           '<div class="fld wide"><label>Photo URL (optional)</label><input class="t-photo" value="'+esc(t.photo_url||"")+'"></div>'+
+          (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
         '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn danger t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<span class="t-msg" role="status"></span></div>'+
         '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule.</p><div class="login">'+(a
           ? '<span class="id">'+esc(a.login)+'</span>'+acctBadges(a)+(a.active
-              ? '<button class="btn ghost sm p-email">Change email</button><button class="btn ghost sm p-reset">Reset password</button><button class="btn danger p-rmlogin">Remove login</button>'
-              : '<button class="btn ghost sm p-react">Turn login back on</button><button class="btn ghost sm p-email">Change email</button>')
+              ? '<button class="btn ghost sm p-reset">Reset password</button><button class="btn danger p-rmlogin">Remove login</button>'
+              : '<button class="btn ghost sm p-react">Turn login back on</button>')
           : '<span class="muted">No login yet.</span><button class="btn ghost sm p-addlogin">Add login</button>')+'</div></div>'+
         '<div class="block"><h4>Services</h4><p class="muted">Leave all unchecked if they do every service. Changes save right away.</p><div class="t-svcs"></div></div>'+
         '<div class="block"><h4>Working hours</h4><p class="muted">Each day follows the studio hours unless you check Custom.</p><div class="t-hours"></div></div>'+
@@ -1086,12 +1106,32 @@
           '<div class="offadd"><div class="fld wide"><label>Date</label><input type="date" class="to-date"></div><div class="fld"><label>From</label><input type="time" class="to-start"></div><div class="fld"><label>Until</label><input type="time" class="to-end"></div><div class="fld wide"><label>Reason</label><input class="to-reason" placeholder="Vacation"></div><button class="btn ghost to-add">Add</button></div>'+
         '</div>';
       var q=function(s){return card.querySelector(s)};
-      q(".t-save").onclick=function(){ if(!q(".t-name").value.trim()){ setRowMsg(q(".t-msg"),"Name required",true); return; } postAdmin("/api/admin/technician",{id:t.id,name:q(".t-name").value.trim(),bio:q(".t-bio").value.trim()||undefined,photo_url:q(".t-photo").value.trim()||undefined,sort:parseInt(q(".t-sort").value,10)||0,active:!!t.active},q(".t-save"),q(".t-msg"),null); };
+      function emailMsg(txt){ if(!q(".t-emsg")) return; setRowMsg(q(".t-emsg"),txt,!!txt); q(".t-email").setAttribute("aria-invalid", txt?"true":"false"); }
+      q(".t-save").onclick=function(){
+        if(!q(".t-name").value.trim()){ setRowMsg(q(".t-msg"),"Name required",true); return; }
+        // T24: the login email saves with the same button, only when it changed, after a confirmation.
+        var next=a&&q(".t-email")?normEmail(q(".t-email").value):null, emailChanged=!!(a&&next&&next!==a.login);
+        if(a&&q(".t-email")&&!next){ emailMsg("Enter an email, or put back "+a.login); return; }
+        if(emailChanged && !confirmEmailChange(a, next)) return;
+        emailMsg("");
+        var save=q(".t-save");
+        postAdmin("/api/admin/technician",{id:t.id,name:q(".t-name").value.trim(),bio:q(".t-bio").value.trim()||undefined,photo_url:q(".t-photo").value.trim()||undefined,sort:parseInt(q(".t-sort").value,10)||0,active:!!t.active},save,q(".t-msg"),
+          emailChanged ? function(){
+            save.disabled=true; setRowMsg(q(".t-msg"),"Saving email...",false);
+            saveLoginEmail(a, next).then(function(res){
+              save.disabled=false;
+              if(!res.ok){ setRowMsg(q(".t-msg"),"Profile saved. The email was not changed.",true); emailMsg(res.error); q(".t-email").focus(); return; }
+              loadAccounts();
+            });
+          } : null,
+          // If the profile save fails, the email step never runs: say so by the field too.
+          emailChanged ? function(){ emailMsg("Email not changed."); } : null);
+      };
+      if(q(".t-email")) q(".t-email").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); q(".t-save").click(); } };
       if(q(".t-del")) q(".t-del").onclick=function(){ if(!confirm("Deactivate "+t.name+"? Existing bookings keep their history."))return; postAdmin("/api/admin/technician/delete",{id:t.id},q(".t-del"),q(".t-msg"),function(){ loadAccounts(); }); };
       if(q(".t-react")) q(".t-react").onclick=function(){ postAdmin("/api/admin/technician",{id:t.id,name:t.name,bio:t.bio,photo_url:t.photo_url,sort:t.sort,active:true},q(".t-react"),q(".t-msg"),function(){ loadAccounts(); }); };
       if(q(".p-reset")) q(".p-reset").onclick=function(){ if(!confirm("Reset "+a.login+"'s password?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".p-reset"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
       if(q(".p-react")) q(".p-react").onclick=function(){ reactivateLogin(a, q(".p-react"), q(".t-msg")); };
-      if(q(".p-email")) q(".p-email").onclick=function(){ changeLoginEmail(a, q(".p-email"), q(".t-msg")); };
       if(q(".p-rmlogin")) q(".p-rmlogin").onclick=function(){ if(!confirm("Remove "+a.login+"'s login? The technician stays; they just can't sign in."))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".p-rmlogin"),q(".t-msg"),function(){ loadAccounts(); }); };
       if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login:"); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Login created for "+t.name+"\n\nEmail: "+res.login+"\nTemp password: "+res.tempPassword+"\n\nThey set their own on first sign-in."); loadAccounts(); }); };
       var svcWrap=q(".t-svcs");
