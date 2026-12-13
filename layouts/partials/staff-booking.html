@@ -31,6 +31,7 @@
 <script>
 (function(){
   // o: {api, fetch(url,opts), esc, role:"admin"|"technician", techId, onDone(text, "new"|"move")}
+  // newForm(host, defTech, prefill): prefill {name, phone, email} fills the client fields (T30: "Book" on a client card).
   window.LBStaffBooking=function(o){
     var esc=o.esc, cache=null, seq=0;
     var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -93,7 +94,7 @@
     function say(elm,t,err){ elm.textContent=t||""; elm.className="sb-msg"+(t?(err?" err":" ok"):""); }
 
     // ---- New booking ----
-    function newForm(host, defTech){
+    function newForm(host, defTech, prefill){
       host.innerHTML='<div class="card sb-card"><span class="spin"></span></div>'; host.classList.remove("hide");
       data().then(function(c){
         var isTech=o.role==="technician";
@@ -151,7 +152,8 @@
             if(o.onDone) o.onDone(text,"new");
           }).catch(function(){ busy(btn,false,"Book"); say(msg,"Network error. Try again.",true); });
         };
-        q("sbName").focus();
+        if(prefill){ q("sbName").value=prefill.name||""; q("sbPhone").value=prefill.phone||""; q("sbEmail").value=prefill.email||""; q("sbSvc").focus(); }
+        else q("sbName").focus();
       }).catch(function(e){ host.innerHTML='<div class="card sb-card"><p class="sb-msg err">'+esc(e.message||"Could not load.")+'</p></div>'; });
     }
 

@@ -22,6 +22,7 @@
     .rangelbl{font-weight:600;font-size:15px;min-width:168px;text-align:center}
     .glance{font-size:15px;color:var(--muted);margin-bottom:12px}.glance b{color:var(--ink);font-weight:600}
     .daygroup:first-child{margin-top:0}
+    .bk .cnotes{white-space:pre-line;border-left:3px solid var(--accent)}.bk .cnotes b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:normal}
     @media (max-width:640px){.picker,.picker select{width:100%}.step{width:100%;margin:0;justify-content:space-between}.controls{justify-content:space-between}.seg button{min-height:40px}.step button{width:44px;height:44px}}
   </style>
 </head>
@@ -138,7 +139,8 @@
               (b.pay_in_studio&&!b.paid&&b.promo_code?(' <span class="badge">promo '+esc(b.promo_code)+' -'+money(b.discount_cents)+'</span>'):'')+ // T29
               (b.pay_in_studio&&!b.paid&&b.gift_cents>0?(' <span class="badge">gift card -'+money(b.gift_cents)+'</span>'):'')+'</div>'+
             '<div class="who">'+esc(b.name)+(b.phone?(' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'):'')+'</div>'+
-            (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div><div class="actions"></div>';
+            (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+
+            (b.client_notes?('<div class="notes cnotes"><b>About the client</b>'+esc(b.client_notes)+'</div>'):'')+'</div><div class="actions"></div>'; // T30: notes the studio keeps on this client
           if(SB&&isUpcoming(b)){ // T27: technicians move their own bookings, within their own calendar
             var mv=document.createElement("button"); mv.className="btn ghost sm"; mv.type="button"; mv.textContent="Move";
             mv.onclick=function(){ var open=row.nextElementSibling; if(open&&open.classList.contains("sb-move")){ open.remove(); return; }

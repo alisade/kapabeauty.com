@@ -124,6 +124,37 @@
     .t-off .sub{padding:10px 0}
     .offadd{display:grid;grid-template-columns:160px 128px 128px minmax(120px,1fr) auto;gap:12px;align-items:end;margin-top:10px}
 
+    /* T30: clients */
+    .cl-search{display:flex;align-items:center;gap:8px;flex:1 1 340px;min-width:0}
+    .cl-search input{flex:1;min-width:0}
+    .cl-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line)}
+    .cl-filters select{min-height:38px;border-radius:999px;font-size:13px;font-weight:600;padding:0 12px}
+    .pchip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;width:100%;padding:14px 24px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .15s}
+    .crow:hover{background:var(--well)}.crow:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+    .crow .cn{font-weight:600;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+    .cc{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+    .crow .cv{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap}.crow .cv b{display:block;color:var(--ink);font-size:14px}
+    .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 24px;border-top:1px solid var(--line)}
+    .ctags{display:flex;flex-wrap:wrap;gap:8px}
+    .cstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 16px;margin-top:18px}
+    .cstats div{font-size:13px;color:var(--muted)}.cstats b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+    .ctext{display:block;width:100%;min-height:96px;border:1px solid var(--edge);border-radius:var(--r-in);padding:10px 12px;font:inherit;font-size:14px;background:#fff;color:var(--ink);resize:vertical}
+    .ctext:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(110,26,30,.14)}
+    .chist .sub,.cmerge .sub{padding:10px 0}.chist .sub .jn{text-align:left;min-width:8.5em;order:-1}
+    .cmerge{margin-top:18px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r-in);background:var(--well)}
+    .cmerge form{display:flex;gap:8px;flex-wrap:wrap}.cmerge input{flex:1 1 220px;min-width:0}
+    .pm-out{margin-top:14px}.pm-out:empty{display:none}
+    .pm-sum{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-in);background:var(--well);font-size:14px}
+    .pm-sum ul{margin:8px 0 0 18px;color:var(--muted);font-size:13px}
+    .pm-rc{padding:4px 24px 14px}.pm-rc .sub{padding:8px 0}
+    @media (max-width:640px){
+      .cl-filters,.crow,.pager,.pm-rc{padding-left:16px;padding-right:16px}
+      .crow{grid-template-columns:1fr}.crow .cv{text-align:left;white-space:normal}.crow .cv b{display:inline;margin-right:6px}
+      .chist .sub{flex-wrap:wrap}.chist .sub .em{flex:1 0 100%}
+      .cl-search label{display:none}
+    }
+
     .tbl{width:100%;border-collapse:collapse}
     .tbl th{text-align:left;font-size:13px;font-weight:500;color:var(--muted);padding:0 12px 10px 0}
     .tbl td{padding:12px 12px 12px 0;border-top:1px solid var(--line)}
@@ -255,6 +286,7 @@
     </div>
     <nav class="tabs" id="tabs" aria-label="Admin sections">
       <button class="tab tab-on" id="tabBookings" aria-current="page">Bookings</button>
+      <button class="tab" id="tabClients">Clients</button>
       <button class="tab" id="tabSetup">Services &amp; hours</button>
       <button class="tab" id="tabAccounts">Team</button>
       <button class="tab" id="tabPromos">Promo codes</button>
@@ -274,6 +306,16 @@
         <input id="refFilter" placeholder="LB-7F3A2C" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
         <button class="btn ghost" type="submit">Find</button>
       </form>
+    </div>
+
+    <!-- T30: clients toolbar -->
+    <div class="toolbar hide" id="clientToolbar">
+      <form id="clientForm" class="cl-search" role="search">
+        <label class="muted" for="clientQ">Find client</label>
+        <input id="clientQ" type="search" placeholder="Name, phone, email or LB-..." autocomplete="off" spellcheck="false" maxlength="100">
+        <button class="btn ghost" type="submit">Find</button>
+      </form>
+      <button class="btn" id="promoBtn" type="button" aria-expanded="false">Send promotion</button>
     </div>
 
     <!-- signups toolbar -->
@@ -303,6 +345,8 @@
 
     <!-- T27: New booking form (pay in studio) -->
     <div id="sbPanel" class="hide"></div>
+    <!-- T30: Send promotion panel + campaign log -->
+    <div id="crmPanel" class="hide"></div>
 
     <div id="msg" class="msg"></div>
     <div id="list"></div>
@@ -609,7 +653,8 @@
     function isUpcoming(b){ var d=new Date(), t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
       return b.date>t||(b.date===t&&b.start_min>d.getHours()*60+d.getMinutes()); }
     var SB=window.LBStaffBooking({api:DEFAULT_API, fetch:authFetch, esc:esc, role:"admin",
-      onDone:function(text,kind){ var p=reloadBookings(); if(p&&kind==="move") p.then(function(){ if(!el("msg").classList.contains("err")) setMsg(text); }); }});
+      onDone:function(text,kind){ if(curTab==="clients"){ if(clientView) openClient(clientView); return; } // T30: booked from a client card
+        var p=reloadBookings(); if(p&&kind==="move") p.then(function(){ if(!el("msg").classList.contains("err")) setMsg(text); }); }});
     function cancel(b, btn){
       var willRefund = b.paid && !b.refunded;
       if(!confirm("Cancel "+b.service_label+" for "+b.name+" on "+fmtDay(b.date)+" at "+minLabel(b.start_min)+"?"+(willRefund?(" This will refund "+money(b.amount_cents)+" to their card."):""))) return;
@@ -710,12 +755,14 @@
     }
     var curTab="bookings";
     function showTab(which){
-      curTab=which;
-      var T={bookings:"tabBookings",signups:"tabSignups",setup:"tabSetup",accounts:"tabAccounts",promos:"tabPromos",gifts:"tabGifts"};
+      var prevTab=curTab; curTab=which;
+      var T={bookings:"tabBookings",clients:"tabClients",signups:"tabSignups",setup:"tabSetup",accounts:"tabAccounts",promos:"tabPromos",gifts:"tabGifts"};
       Object.keys(T).forEach(function(k){ var t=el(T[k]), on=k===which; t.classList.toggle("tab-on", on); if(on){ t.setAttribute("aria-current","page"); t.scrollIntoView({block:"nearest",inline:"center"}); } else t.removeAttribute("aria-current"); });
       el("pageTitle").textContent=el(T[which]).textContent;
       el("toolbar").classList.toggle("hide", which!=="bookings");
-      if(which!=="bookings"){ el("sbPanel").innerHTML=""; el("sbPanel").classList.add("hide"); }
+      if(which!=="bookings"||prevTab!=="bookings"){ el("sbPanel").innerHTML=""; el("sbPanel").classList.add("hide"); }
+      el("clientToolbar").classList.toggle("hide", which!=="clients"); // T30
+      if(which!=="clients"){ el("crmPanel").innerHTML=""; el("crmPanel").classList.add("hide"); el("promoBtn").setAttribute("aria-expanded","false"); }
       el("subToolbar").classList.toggle("hide", which!=="signups");
       el("setupToolbar").classList.toggle("hide", which!=="setup");
       el("acctToolbar").classList.toggle("hide", which!=="accounts");
@@ -723,11 +770,290 @@
       el("giftToolbar").classList.toggle("hide", which!=="gifts");
       el("list").innerHTML=""; setMsg("");
       if(which==="bookings") reloadBookings();
+      else if(which==="clients") loadClients();
       else if(which==="signups") loadSubs();
       else if(which==="setup") loadSetup();
       else if(which==="promos") loadPromos();
       else if(which==="gifts") loadGiftcards();
       else loadAccounts();
+    }
+
+    // ---- T30: clients (simple CRM) and promotions ----
+    var TAGS=[{id:"vip",label:"VIP"},{id:"regular",label:"Regular"},{id:"late",label:"Often late"},{id:"no_show_risk",label:"No-show risk"},{id:"do_not_book",label:"Do not book"}];
+    var TAGLBL={}; TAGS.forEach(function(t){ TAGLBL[t.id]=t.label; });
+    var cf={}, cfPage=1, cfLabel="All clients", clientView=null; // cf: list filter (also the promotion audience); clientView: id of the open client card
+    function cfAudience(){ var a={}; Object.keys(cf).forEach(function(k){ if(cf[k]!==""&&cf[k]!=null&&cf[k]!==false) a[k]=cf[k]; }); return a; }
+    function cfQuery(){ var a=cfAudience(); return Object.keys(a).map(function(k){ return k+"="+encodeURIComponent(a[k]===true?"1":a[k]); }).join("&"); }
+    function getJSON(path){
+      return authFetch(api()+path).then(function(r){
+        if(r.status===401) throw new Error("Your sign-in has expired. Please sign in again.");
+        return r.json().catch(function(){ return {}; }).then(function(d){ if(!r.ok) throw new Error(d.error||("Request failed ("+r.status+").")); return d; });
+      });
+    }
+    function postJSON(path, body){
+      return authFetch(api()+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); });
+    }
+    function shortDay(ds){ if(!ds) return ""; var p=String(ds).slice(0,10).split("-").map(Number); return MON[p[1]-1]+" "+p[2]+", "+p[0]; }
+    function tagBadges(tags){ return (tags||[]).map(function(t){ var k=(t==="do_not_book"||t==="no_show_risk")?" off":(t==="vip"?" accent":(t==="late"?" warn":"")); return '<span class="badge'+k+'">'+esc(TAGLBL[t]||t)+'</span>'; }).join(" "); }
+    function mailBadge(c){ return !c.has_email?'<span class="badge">no email</span>':(c.unsubscribed?'<span class="badge off">unsubscribed</span>':''); }
+    function audLabel(){ var a=document.querySelector("#crmPanel .pm-aud"); if(a) a.textContent=cfLabel; }
+
+    function loadClients(){
+      if(!authed()) return;
+      clientView=null; setMsg(""); skeleton();
+      var qs=cfQuery(); qs=(qs?qs+"&":"")+"page="+cfPage;
+      return getJSON("/api/admin/clients?"+qs).then(function(d){ if(curTab!=="clients") return; cfLabel=d.label||"All clients"; audLabel(); renderClients(d); })
+        .catch(function(e){ el("list").innerHTML=""; setMsg(e.message||"Could not load clients.", true); });
+    }
+    function refilter(change){ change(); cfPage=1; lastPreview=null; loadClients(); }
+    function renderClients(d){
+      var list=el("list"); list.innerHTML="";
+      var sec=document.createElement("div"); sec.className="card setup-sec flush";
+      var fl=document.createElement("div"); fl.className="cl-filters"; fl.setAttribute("role","group"); fl.setAttribute("aria-label","Filter clients");
+      function chip(label, on, change){ var b=document.createElement("button"); b.type="button"; b.className="pchip"; b.textContent=label; b.setAttribute("aria-pressed", String(!!on)); b.onclick=function(){ refilter(change); }; fl.appendChild(b); }
+      var any=cf.tag||cf.vip||cf.upcoming||cf.emailable||cf.inactive_days;
+      chip("All", !any, function(){ var q=cf.q; cf={}; if(q) cf.q=q; });
+      TAGS.forEach(function(t){ chip(t.label, cf.tag===t.id, function(){ cf.tag=cf.tag===t.id?"":t.id; }); });
+      chip("VIP list", cf.vip, function(){ cf.vip=!cf.vip; });
+      chip("Upcoming booking", cf.upcoming, function(){ cf.upcoming=!cf.upcoming; });
+      chip("Emailable", cf.emailable, function(){ cf.emailable=!cf.emailable; });
+      var sel=document.createElement("select"); sel.setAttribute("aria-label","Last visit");
+      sel.innerHTML='<option value="">Any last visit</option>'+[30,60,90,180,365].map(function(n){ return '<option value="'+n+'">No visit in '+n+' days</option>'; }).join("");
+      sel.value=cf.inactive_days?String(cf.inactive_days):"";
+      sel.onchange=function(){ refilter(function(){ cf.inactive_days=sel.value?Number(sel.value):""; }); };
+      fl.appendChild(sel);
+      sec.appendChild(fl);
+      var head=document.createElement("div"); head.className="count";
+      head.innerHTML='<span class="muted">'+d.total+' client'+(d.total===1?'':'s')+(cfLabel!=="All clients"?(' &middot; '+esc(cfLabel)):'')+'</span>';
+      sec.appendChild(head);
+      if(!d.clients.length){ var e=document.createElement("div"); e.className="empty"; e.textContent=any||cf.q?"No clients match.":"No clients yet. They appear with their first booking or VIP signup."; sec.appendChild(e); }
+      d.clients.forEach(function(c){
+        var b=document.createElement("button"); b.type="button"; b.className="crow";
+        var last=c.last_visit?("last "+shortDay(c.last_visit)):(c.bookings?"no visit yet":"never booked");
+        b.innerHTML='<div><div class="cn">'+esc(c.name||"(no name)")+' '+tagBadges(c.tags)+(c.vip_list?' <span class="badge ok">VIP list</span>':'')+' '+mailBadge(c)+'</div>'+
+          '<div class="cc">'+[c.phone,c.email].filter(Boolean).map(esc).join(" &middot; ")+'</div></div>'+
+          '<div class="cv"><b>'+c.visits+' visit'+(c.visits===1?'':'s')+'</b>'+esc(last)+(c.next_visit?(' &middot; next '+esc(shortDay(c.next_visit))):'')+'</div>';
+        b.onclick=function(){ openClient(c.id); window.scrollTo(0,0); };
+        sec.appendChild(b);
+      });
+      var pages=Math.ceil(d.total/(d.page_size||50));
+      if(pages>1){
+        var pg=document.createElement("div"); pg.className="pager";
+        pg.innerHTML='<button class="btn ghost sm" type="button">Previous</button><span class="muted">Page '+d.page+' of '+pages+'</span><button class="btn ghost sm" type="button">Next</button>';
+        var bs=pg.querySelectorAll("button"); bs[0].disabled=d.page<=1; bs[1].disabled=d.page>=pages;
+        bs[0].onclick=function(){ cfPage=d.page-1; loadClients(); }; bs[1].onclick=function(){ cfPage=d.page+1; loadClients(); };
+        sec.appendChild(pg);
+      }
+      list.appendChild(sec);
+    }
+
+    function openClient(id, note){
+      if(!authed()) return;
+      clientView=id; setMsg(""); skeleton();
+      return getJSON("/api/admin/clients/detail?id="+encodeURIComponent(id)).then(function(d){
+        if(curTab!=="clients") return;
+        clientView=d.client.id; renderClient(d); if(note) setMsg(note);
+      }).catch(function(e){ el("list").innerHTML=""; setMsg(e.message||"Could not load this client.", true); });
+    }
+    function stat(label, val){ return '<div>'+esc(label)+'<b>'+esc(val)+'</b></div>'; }
+    function bookingStatus(b){
+      if(b.status==="cancelled") return '<span class="badge off">cancelled</span>';
+      if(b.status!=="confirmed") return '<span class="badge">'+esc(b.status)+'</span>';
+      if(b.no_show_at&&!b.completed_at) return '<span class="badge off">no-show</span>';
+      if(b.completed_at) return '<span class="badge ok">completed</span>';
+      if(isUpcoming(b)) return '<span class="badge accent">upcoming</span>';
+      if(b.paid) return '<span class="badge ok">paid</span>';
+      return '<span class="badge warn">not marked</span>';
+    }
+    function renderClient(d){
+      var c=d.client, list=el("list"); list.innerHTML="";
+      var card=document.createElement("div"); card.className="card setup-sec person";
+      var tel=(c.phone||"").replace(/[^0-9+]/g,"");
+      var L=d.loyalty;
+      var loyal=!L?'<p class="muted">Loyalty is counted by email; this client has none on file.</p>'
+        :('<p>'+esc(L.visits)+' visit'+(L.visits===1?'':'s')+' counted'+(L.enabled&&L.every_n?(', '+esc(L.to_next)+' more to the next reward'):'')+'. Rewards issued: '+esc(L.rewards_issued)+'.</p>'+
+          ((d.reward_codes||[]).length?('<p class="muted">Reward codes: '+d.reward_codes.map(function(r){ return esc(r.code)+(r.used_count?" (used)":(r.active?"":" (off)")); }).join(", ")+'</p>'):''));
+      card.innerHTML=
+        '<div class="rowbtns" style="margin:0 0 16px"><button class="btn ghost sm c-back" type="button">&larr; All clients</button></div>'+
+        '<div class="ptitle"><h3 style="margin:0">'+esc(c.name||"(no name)")+'</h3>'+(c.vip_list?'<span class="badge ok">VIP list</span>':'')+mailBadge(c)+'</div>'+
+        '<div class="cc" style="margin-top:6px">'+(c.phone?('<a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a>'):'no phone')+(c.email?(' &middot; <a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>'):' &middot; no email')+'</div>'+
+        '<div class="rowbtns"><button class="btn c-book" type="button">Book</button><button class="btn ghost c-merge" type="button" aria-expanded="false">Merge a duplicate</button></div>'+
+        '<div class="c-mergebox"></div>'+
+        '<div class="cstats">'+stat("Visits",c.visits)+stat("Last visit",c.last_visit?shortDay(c.last_visit):"None")+stat("Next booking",c.next_visit?shortDay(c.next_visit):"None")+
+          stat("Spent (estimate)",money(c.spent_cents))+stat("No-shows",c.no_shows)+stat("Promotion email",c.emailable?"Yes":(c.has_email?"Unsubscribed":"No email"))+'</div>'+
+        '<div class="block"><h4>Tags</h4><p class="muted">Only admins see tags. They save as you tap them.</p><div class="ctags" role="group" aria-label="Tags"></div><p class="c-tmsg t-emsg"></p></div>'+
+        '<div class="block"><h4><label for="cNotes">Notes</label></h4><p class="muted">Technicians see these on their schedule. Keep them factual and polite: a client can ask what we hold about them.</p>'+
+          '<textarea id="cNotes" class="ctext" maxlength="2000"></textarea><div class="rowbtns"><button class="btn sm c-save" type="button">Save notes</button><span class="c-nmsg"></span></div></div>'+
+        '<div class="block"><h4>Loyalty</h4>'+loyal+((d.promo_codes_used||[]).length?('<p class="muted">Promo codes used: '+d.promo_codes_used.map(esc).join(", ")+'</p>'):'')+'</div>'+
+        '<div class="block chist"><h4>Booking history</h4>'+(d.bookings.length?'':'<p class="muted">No bookings yet (VIP list signup).</p>')+'</div>';
+      var q=function(s){ return card.querySelector(s); };
+      q("#cNotes").value=c.notes||"";
+      q(".c-back").onclick=function(){ loadClients(); };
+      q(".c-book").onclick=function(){ SB.newForm(el("sbPanel"), undefined, {name:c.name||"", phone:c.phone||"", email:c.email||""}); el("sbPanel").scrollIntoView({block:"nearest"}); };
+      // tags: toggle and save right away; on failure the chip flips back
+      var cur=(c.tags||[]).slice();
+      TAGS.forEach(function(t){
+        var b=document.createElement("button"); b.type="button"; b.className="pchip"; b.textContent=t.label; b.setAttribute("aria-pressed", String(cur.indexOf(t.id)>=0));
+        b.onclick=function(){
+          var on=cur.indexOf(t.id)<0, next=on?cur.concat([t.id]):cur.filter(function(x){ return x!==t.id; });
+          b.setAttribute("aria-pressed", String(on)); b.disabled=true;
+          postJSON("/api/admin/clients/update",{id:c.id,tags:next}).then(function(res){
+            b.disabled=false;
+            if(!res.ok){ b.setAttribute("aria-pressed", String(!on)); setRowMsg(q(".c-tmsg"),(res.d&&res.d.error)||"Could not save the tag.",true); return; }
+            cur=res.d.tags||next; setRowMsg(q(".c-tmsg"),"Saved",false);
+          }).catch(function(){ b.disabled=false; b.setAttribute("aria-pressed", String(!on)); setRowMsg(q(".c-tmsg"),"Network error",true); });
+        };
+        q(".ctags").appendChild(b);
+      });
+      q(".c-save").onclick=function(){ postAdmin("/api/admin/clients/update",{id:c.id,notes:q("#cNotes").value},q(".c-save"),q(".c-nmsg"),function(r){ q("#cNotes").value=r.notes||""; }); };
+      q(".c-merge").onclick=function(){ mergeBox(c, q(".c-mergebox"), q(".c-merge")); };
+      var hist=q(".chist");
+      d.bookings.forEach(function(b){
+        var row=document.createElement("div"); row.className="sub";
+        row.innerHTML='<div class="jn">'+esc(shortDay(b.date))+'<div class="nm">'+minLabel(b.start_min)+'</div></div>'+
+          '<div class="em">'+esc(b.service_label)+' '+bookingStatus(b)+
+          '<div class="nm">'+[b.reference,b.technician_name?("with "+b.technician_name):"",b.amount_cents!=null?money(b.amount_cents):"",b.promo_code?("code "+b.promo_code):""].filter(Boolean).map(esc).join(" &middot; ")+'</div>'+
+          (b.notes?('<div class="nm">Booking note: '+esc(b.notes)+'</div>'):'')+'</div>';
+        hist.appendChild(row);
+      });
+      list.appendChild(card);
+    }
+    // Merge: find the other record of the same person and fold it into this one.
+    function mergeBox(c, box, toggle){
+      if(box.innerHTML){ box.innerHTML=""; toggle.setAttribute("aria-expanded","false"); return; }
+      toggle.setAttribute("aria-expanded","true");
+      box.innerHTML='<div class="cmerge"><p class="muted" style="margin-bottom:10px">Find the other record of '+esc(c.name||"this client")+' (for example an old phone number). Its bookings, tags and notes move here.</p>'+
+        '<form novalidate><input type="search" class="m-q" placeholder="Name, phone, email or LB-..." aria-label="Find the other record" autocomplete="off" maxlength="100"><button class="btn ghost" type="submit">Find</button></form><div class="m-res"></div></div>';
+      var f=box.querySelector("form"), res=box.querySelector(".m-res");
+      f.onsubmit=function(e){
+        e.preventDefault();
+        var v=box.querySelector(".m-q").value.trim(); if(!v) return;
+        res.innerHTML='<span class="spin"></span>';
+        getJSON("/api/admin/clients?q="+encodeURIComponent(v)).then(function(d){
+          var others=(d.clients||[]).filter(function(x){ return x.id!==c.id; });
+          res.innerHTML=others.length?"":'<p class="muted" style="margin-top:10px">No other client matches.</p>';
+          others.slice(0,10).forEach(function(o){
+            var row=document.createElement("div"); row.className="sub";
+            row.innerHTML='<div class="em">'+esc(o.name||"(no name)")+'<div class="nm">'+[o.phone,o.email].filter(Boolean).map(esc).join(" &middot; ")+' &middot; '+o.bookings+' booking'+(o.bookings===1?'':'s')+'</div></div><div class="rowbtns"></div>';
+            var b=document.createElement("button"); b.className="btn sm"; b.type="button"; b.textContent="Merge into this client";
+            b.onclick=function(){
+              if(!confirm("Merge "+(o.name||"that record")+" into "+(c.name||"this client")+"?\n\nTheir bookings, tags and notes move to "+(c.name||"this client")+", and the other record leaves the list. This cannot be undone.")) return;
+              b.disabled=true; b.innerHTML='<span class="spin"></span>';
+              postJSON("/api/admin/clients/merge",{keep_id:c.id,merge_id:o.id}).then(function(r){
+                if(!r.ok){ b.disabled=false; b.textContent="Merge into this client"; setMsg((r.d&&r.d.error)||"Could not merge.", true); return; }
+                openClient(c.id, "Merged "+(o.name||"the other record")+" into "+(c.name||"this client")+".");
+              }).catch(function(){ b.disabled=false; b.textContent="Merge into this client"; setMsg("Network error", true); });
+            };
+            row.querySelector(".rowbtns").appendChild(b);
+            res.appendChild(row);
+          });
+        }).catch(function(e2){ res.innerHTML='<p class="sb-msg err" style="margin-top:10px">'+esc(e2.message||"Could not search.")+'</p>'; });
+      };
+      box.querySelector(".m-q").focus();
+    }
+
+    // Send a promotion to the clients the list filter shows. Sent in batches by the server's hourly job.
+    var lastPreview=null; // {n, key}: what the admin last previewed
+    function promoPanel(){
+      var host=el("crmPanel"), btn=el("promoBtn");
+      if(!host.classList.contains("hide")){ host.classList.add("hide"); host.innerHTML=""; btn.setAttribute("aria-expanded","false"); return; }
+      host.classList.remove("hide"); btn.setAttribute("aria-expanded","true"); lastPreview=null;
+      host.innerHTML='<form class="card sb-card" novalidate><h3>Send a promotion <span class="muted">Admins only</span></h3>'+
+        '<p class="muted">Goes to the clients in the list below (<b class="pm-aud"></b>) who have an email. Change the filters to change who gets it. Unsubscribed addresses are never emailed, and every email has an unsubscribe link.</p>'+
+        '<div class="sb-grid sb-sec"><div class="sb-f wide"><label for="pmSubj">Subject</label><input id="pmSubj" maxlength="150" autocomplete="off"></div>'+
+        '<div class="sb-f wide"><label for="pmMsg">Message</label><textarea id="pmMsg" maxlength="5000" style="min-height:150px"></textarea>'+
+          '<p class="sb-hint">Plain text. A blank line starts a new paragraph. Each email opens with "Hi" and the first name, and ends with a Book button.</p></div>'+
+        '<div class="sb-f"><label for="pmCode">Promo code (optional)</label><input id="pmCode" class="upper" maxlength="32" list="pmCodes" autocomplete="off"><datalist id="pmCodes"></datalist></div></div>'+
+        '<div class="sb-btns"><button class="btn ghost pm-prev" type="button">Preview</button><button class="btn ghost pm-test" type="button">Send test to me</button>'+
+          '<button class="btn pm-send" type="button">Send</button><button class="btn ghost pm-close" type="button">Close</button><span class="sb-msg pm-msg" role="status"></span></div>'+
+        '<div class="pm-out"></div></form><div class="pm-log"></div>';
+      audLabel();
+      var f=host.querySelector("form"), out=f.querySelector(".pm-out"), msg=f.querySelector(".pm-msg");
+      function say(t,bad){ msg.textContent=t||""; msg.className="sb-msg pm-msg"+(t?(bad?" err":" ok"):""); }
+      function content(){ return {subject:el("pmSubj").value.trim(), message:el("pmMsg").value.trim(), promo_code:el("pmCode").value.trim()}; }
+      function busy(b,on,label){ b.disabled=on; b.innerHTML=on?'<span class="spin"></span>':esc(label); }
+      getJSON("/api/admin/promos").then(function(d){
+        el("pmCodes").innerHTML=(d.promos||[]).filter(function(p){ return p.active&&!p.client_key; }).map(function(p){ return '<option value="'+esc(p.code)+'">'; }).join("");
+      }).catch(function(){});
+      function preview(){
+        var aud=cfAudience(), key=JSON.stringify(aud);
+        return postJSON("/api/admin/campaigns/preview",{audience:aud}).then(function(r){
+          if(!r.ok) throw new Error((r.d&&r.d.error)||"Could not preview.");
+          var p=r.d; lastPreview={n:p.will_send,key:key,skipped:p.skipped};
+          out.innerHTML='<div class="pm-sum"><b>Will be sent to '+p.will_send+' address'+(p.will_send===1?'':'es')+'.</b> '+
+            'Skipped: '+p.skipped+' ('+p.no_email+' with no email, '+p.unsubscribed+' unsubscribed). Audience: '+esc(p.label)+'.'+
+            (p.will_send>p.per_run?(' Sent '+p.per_run+' an hour, so this takes about '+Math.ceil(p.will_send/p.per_run)+' hours.'):'')+
+            (p.sample.length?('<ul>'+p.sample.map(function(s){ return '<li>'+esc(s.name||"")+' &lt;'+esc(s.email)+'&gt;</li>'; }).join("")+'</ul>'+(p.will_send>p.sample.length?'<p class="muted" style="margin-top:6px">and '+(p.will_send-p.sample.length)+' more</p>':'')):'')+'</div>';
+          return p;
+        });
+      }
+      f.querySelector(".pm-close").onclick=promoPanel;
+      f.querySelector(".pm-prev").onclick=function(){
+        var b=this; busy(b,true,"Preview"); say("");
+        preview().then(function(){ busy(b,false,"Preview"); }).catch(function(e){ busy(b,false,"Preview"); say(e.message,true); });
+      };
+      f.querySelector(".pm-test").onclick=function(){
+        var b=this, c=content();
+        if(!c.subject||!c.message){ say("Write a subject and a message first.",true); return; }
+        busy(b,true,"Send test to me"); say("");
+        postJSON("/api/admin/campaigns/test",c).then(function(r){ busy(b,false,"Send test to me"); if(!r.ok){ say((r.d&&r.d.error)||"Could not send the test.",true); return; } say("Test sent to "+r.d.to+"."); })
+          .catch(function(){ busy(b,false,"Send test to me"); say("Network error",true); });
+      };
+      f.querySelector(".pm-send").onclick=function(){
+        var b=this, c=content(), aud=cfAudience();
+        if(!c.subject||!c.message){ say("Write a subject and a message first.",true); return; }
+        busy(b,true,"Send"); say("");
+        var ready=(lastPreview&&lastPreview.key===JSON.stringify(aud))?Promise.resolve({will_send:lastPreview.n,skipped:lastPreview.skipped}):preview();
+        ready.then(function(p){
+          if(!p.will_send){ busy(b,false,"Send"); say("Nobody in this audience can be emailed.",true); return; }
+          if(!confirm("Send \""+c.subject+"\" to "+p.will_send+" client"+(p.will_send===1?"":"s")+"?\n\n"+p.skipped+" will be skipped (no email or unsubscribed). Once sent, this cannot be undone.")){ busy(b,false,"Send"); return; }
+          return postJSON("/api/admin/campaigns",{audience:aud,subject:c.subject,message:c.message,promo_code:c.promo_code,expected:p.will_send}).then(function(r){
+            busy(b,false,"Send");
+            if(!r.ok){ say((r.d&&r.d.error)||"Could not send.",true); if(r.status===409) preview().catch(function(){}); return; }
+            say("Queued for "+r.d.queued+". The first "+Math.min(r.d.queued,r.d.per_run)+" go out within the hour.");
+            el("pmSubj").value=""; el("pmMsg").value=""; el("pmCode").value=""; out.innerHTML=""; lastPreview=null;
+            loadCampaignLog();
+          });
+        }).catch(function(e){ busy(b,false,"Send"); say(e.message||"Network error",true); });
+      };
+      loadCampaignLog();
+      el("pmSubj").focus();
+    }
+    function loadCampaignLog(){
+      var host=document.querySelector("#crmPanel .pm-log"); if(!host) return;
+      getJSON("/api/admin/campaigns").then(function(d){
+        var rows=d.campaigns||[];
+        var sec=document.createElement("div"); sec.className="card setup-sec flush"; sec.style.margin="0 0 18px";
+        sec.innerHTML='<div class="sec-head"><h3>Sent promotions <span class="muted">'+rows.length+'</span></h3></div>';
+        if(!rows.length){ var e=document.createElement("div"); e.className="empty"; e.textContent="No promotions sent yet."; sec.appendChild(e); }
+        rows.forEach(function(c){
+          var done=c.sent+c.skipped+c.failed, skipped=c.skipped+(c.no_email||0);
+          var row=document.createElement("div"); row.className="sub"; row.style.flexWrap="wrap";
+          row.innerHTML='<div class="em">'+esc(c.subject)+' '+(c.status==="done"?'<span class="badge ok">done</span>':'<span class="badge warn">sending '+done+' of '+c.recipients+'</span>')+
+            '<div class="nm">'+esc(c.audience_label||"")+(c.promo_code?(' &middot; code '+esc(c.promo_code)):'')+(c.created_by?(' &middot; by '+esc(c.created_by)):'')+'</div>'+
+            '<div class="nm">Sent '+c.sent+' &middot; skipped '+skipped+' &middot; failed '+c.failed+(c.queued?(' &middot; waiting '+c.queued):'')+'</div></div>'+
+            '<div class="jn">'+fmtWhen(c.created_at)+'<div class="rowbtns" style="justify-content:flex-end;margin-top:6px"></div></div>';
+          var rc=document.createElement("div"); rc.className="pm-rc hide";
+          var b=document.createElement("button"); b.className="btn ghost sm"; b.type="button"; b.textContent="Recipients"; b.setAttribute("aria-expanded","false");
+          b.onclick=function(){
+            var open=rc.classList.toggle("hide")===false; b.setAttribute("aria-expanded", String(open));
+            if(!open||rc.dataset.loaded) return;
+            rc.innerHTML='<span class="spin"></span>';
+            getJSON("/api/admin/campaigns?id="+encodeURIComponent(c.id)).then(function(x){
+              rc.dataset.loaded="1";
+              var list=x.recipients||[];
+              rc.innerHTML=(list.length?"":'<p class="muted">Nobody.</p>')+list.map(function(r){
+                var st=r.status==="sent"?'<span class="badge ok">sent</span>':(r.status==="failed"?'<span class="badge off">failed</span>':(r.status==="skipped"?'<span class="badge">skipped'+(r.reason?(": "+esc(r.reason)):'')+'</span>':'<span class="badge warn">waiting</span>'));
+                return '<div class="sub"><div class="em">'+esc(r.email)+(r.name?('<div class="nm">'+esc(r.name)+'</div>'):'')+'</div><div class="jn">'+st+(r.sent_at?('<div class="nm">'+fmtWhen(r.sent_at)+'</div>'):'')+'</div></div>';
+              }).join("")+(c.no_email?('<p class="muted" style="padding-top:8px">'+c.no_email+' client'+(c.no_email===1?'':'s')+' in the audience had no email.</p>'):'');
+            }).catch(function(e){ rc.innerHTML='<p class="sb-msg err">'+esc(e.message||"Could not load.")+'</p>'; });
+          };
+          row.querySelector(".rowbtns").appendChild(b);
+          sec.appendChild(row); sec.appendChild(rc);
+        });
+        host.innerHTML=""; host.appendChild(sec);
+      }).catch(function(e){ host.innerHTML='<p class="msg err">'+esc(e.message||"Could not load sent promotions.")+'</p>'; });
     }
 
     // ---- setup: services / hours / settings (T00) ----
@@ -1269,6 +1595,9 @@
     }
     el("tabBookings").onclick=function(){ showTab("bookings"); };
     el("tabSignups").onclick=function(){ showTab("signups"); };
+    el("tabClients").onclick=function(){ showTab("clients"); };
+    el("clientForm").onsubmit=function(e){ e.preventDefault(); cf.q=el("clientQ").value.trim(); cfPage=1; lastPreview=null; loadClients(); };
+    el("promoBtn").onclick=function(){ promoPanel(); };
     el("tabSetup").onclick=function(){ showTab("setup"); };
     el("tabAccounts").onclick=function(){ showTab("accounts"); };
     el("tabPromos").onclick=function(){ showTab("promos"); };
@@ -1276,6 +1605,7 @@
     el("subCsv").onclick=function(){ downloadCsv(); };
     el("refreshBtn").onclick=function(){
       if(curTab==="bookings") reloadBookings();
+      else if(curTab==="clients"){ if(clientView) openClient(clientView); else loadClients(); loadCampaignLog(); }
       else if(curTab==="signups") loadSubs();
       else if(curTab==="setup") loadSetup();
       else if(curTab==="promos") loadPromos();
