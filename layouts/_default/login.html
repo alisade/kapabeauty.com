@@ -513,6 +513,7 @@
 
     function signedOut(note){
       cookieAuth=false; el("dash").classList.add("hide"); el("list").innerHTML=""; setMsg("");
+      el("crmPanel").innerHTML=""; el("crmPanel").classList.add("hide"); el("promoBtn").setAttribute("aria-expanded","false"); el("sbPanel").innerHTML=""; el("sbPanel").classList.add("hide"); // T30
       document.title="Team sign in - {{ $s.name }}"; window.showSignin(note);
     }
     window.openDashboard=function(){
@@ -798,12 +799,21 @@
     function tagBadges(tags){ return (tags||[]).map(function(t){ var k=(t==="do_not_book"||t==="no_show_risk")?" off":(t==="vip"?" accent":(t==="late"?" warn":"")); return '<span class="badge'+k+'">'+esc(TAGLBL[t]||t)+'</span>'; }).join(" "); }
     function mailBadge(c){ return !c.has_email?'<span class="badge">no email</span>':(c.unsubscribed?'<span class="badge off">unsubscribed</span>':''); }
     function audLabel(){ var a=document.querySelector("#crmPanel .pm-aud"); if(a) a.textContent=cfLabel; }
+    // While old bookings are still being linked to clients, say so and check again shortly.
+    var importTimer=null;
+    function importingNote(n){
+      var t=n>0?("Importing clients... "+n+" left. Promotions can be sent once this finishes."):"";
+      var p=document.querySelector("#crmPanel .pm-imp"); if(p){ p.textContent=t; p.classList.toggle("hide",!t); }
+      if(importTimer){ clearTimeout(importTimer); importTimer=null; }
+      if(n>0) importTimer=setTimeout(function(){ importTimer=null; if(curTab==="clients"&&!clientView&&authed()) loadClients(); }, 8000);
+      return t;
+    }
 
     function loadClients(){
       if(!authed()) return;
       clientView=null; setMsg(""); skeleton();
       var qs=cfQuery(); qs=(qs?qs+"&":"")+"page="+cfPage;
-      return getJSON("/api/admin/clients?"+qs).then(function(d){ if(curTab!=="clients") return; cfLabel=d.label||"All clients"; audLabel(); renderClients(d); })
+      return getJSON("/api/admin/clients?"+qs).then(function(d){ if(curTab!=="clients") return; cfLabel=d.label||"All clients"; audLabel(); renderClients(d); var t=importingNote(d.importing||0); if(t) setMsg(t); })
         .catch(function(e){ el("list").innerHTML=""; setMsg(e.message||"Could not load clients.", true); });
     }
     function refilter(change){ change(); cfPage=1; lastPreview=null; loadClients(); }
@@ -891,21 +901,25 @@
       q("#cNotes").value=c.notes||"";
       q(".c-back").onclick=function(){ loadClients(); };
       q(".c-book").onclick=function(){ SB.newForm(el("sbPanel"), undefined, {name:c.name||"", phone:c.phone||"", email:c.email||""}); el("sbPanel").scrollIntoView({block:"nearest"}); };
-      // tags: toggle and save right away; on failure the chip flips back
-      var cur=(c.tags||[]).slice();
+      // tags: toggle and save right away. The local list changes first and every tag button is
+      // disabled while a save is in flight, so quick taps never send an old list; on failure it rolls back.
+      var cur=(c.tags||[]).slice(), tagBtns=[];
+      function paintTags(busy){ tagBtns.forEach(function(x){ x.b.setAttribute("aria-pressed", String(cur.indexOf(x.id)>=0)); x.b.disabled=!!busy; }); }
       TAGS.forEach(function(t){
-        var b=document.createElement("button"); b.type="button"; b.className="pchip"; b.textContent=t.label; b.setAttribute("aria-pressed", String(cur.indexOf(t.id)>=0));
+        var b=document.createElement("button"); b.type="button"; b.className="pchip"; b.textContent=t.label;
+        tagBtns.push({id:t.id,b:b});
         b.onclick=function(){
-          var on=cur.indexOf(t.id)<0, next=on?cur.concat([t.id]):cur.filter(function(x){ return x!==t.id; });
-          b.setAttribute("aria-pressed", String(on)); b.disabled=true;
-          postJSON("/api/admin/clients/update",{id:c.id,tags:next}).then(function(res){
-            b.disabled=false;
-            if(!res.ok){ b.setAttribute("aria-pressed", String(!on)); setRowMsg(q(".c-tmsg"),(res.d&&res.d.error)||"Could not save the tag.",true); return; }
-            cur=res.d.tags||next; setRowMsg(q(".c-tmsg"),"Saved",false);
-          }).catch(function(){ b.disabled=false; b.setAttribute("aria-pressed", String(!on)); setRowMsg(q(".c-tmsg"),"Network error",true); });
+          var prev=cur.slice();
+          cur=cur.indexOf(t.id)<0?cur.concat([t.id]):cur.filter(function(x){ return x!==t.id; });
+          paintTags(true);
+          postJSON("/api/admin/clients/update",{id:c.id,tags:cur}).then(function(res){
+            if(!res.ok){ cur=prev; paintTags(false); setRowMsg(q(".c-tmsg"),(res.d&&res.d.error)||"Could not save the tag.",true); return; }
+            cur=res.d.tags||cur; paintTags(false); setRowMsg(q(".c-tmsg"),"Saved",false);
+          }).catch(function(){ cur=prev; paintTags(false); setRowMsg(q(".c-tmsg"),"Network error",true); });
         };
         q(".ctags").appendChild(b);
       });
+      paintTags(false);
       q(".c-save").onclick=function(){ postAdmin("/api/admin/clients/update",{id:c.id,notes:q("#cNotes").value},q(".c-save"),q(".c-nmsg"),function(r){ q("#cNotes").value=r.notes||""; }); };
       q(".c-merge").onclick=function(){ mergeBox(c, q(".c-mergebox"), q(".c-merge")); };
       var hist=q(".chist");
@@ -955,35 +969,52 @@
 
     // Send a promotion to the clients the list filter shows. Sent in batches by the server's hourly job.
     var lastPreview=null; // {n, key}: what the admin last previewed
+    var campaignBlock=""; // set when the server cannot send promotions (no unsubscribe link)
     function promoPanel(){
       var host=el("crmPanel"), btn=el("promoBtn");
       if(!host.classList.contains("hide")){ host.classList.add("hide"); host.innerHTML=""; btn.setAttribute("aria-expanded","false"); return; }
       host.classList.remove("hide"); btn.setAttribute("aria-expanded","true"); lastPreview=null;
       host.innerHTML='<form class="card sb-card" novalidate><h3>Send a promotion <span class="muted">Admins only</span></h3>'+
+        '<p class="sb-warn pm-block hide" role="alert"></p><p class="sb-warn pm-imp hide" role="status"></p>'+
         '<p class="muted">Goes to the clients in the list below (<b class="pm-aud"></b>) who have an email. Change the filters to change who gets it. Unsubscribed addresses are never emailed, and every email has an unsubscribe link.</p>'+
         '<div class="sb-grid sb-sec"><div class="sb-f wide"><label for="pmSubj">Subject</label><input id="pmSubj" maxlength="150" autocomplete="off"></div>'+
         '<div class="sb-f wide"><label for="pmMsg">Message</label><textarea id="pmMsg" maxlength="5000" style="min-height:150px"></textarea>'+
           '<p class="sb-hint">Plain text. A blank line starts a new paragraph. Each email opens with "Hi" and the first name, and ends with a Book button.</p></div>'+
-        '<div class="sb-f"><label for="pmCode">Promo code (optional)</label><input id="pmCode" class="upper" maxlength="32" list="pmCodes" autocomplete="off"><datalist id="pmCodes"></datalist></div></div>'+
+        '<div class="sb-f"><label for="pmCode">Promo code (optional)</label><input id="pmCode" class="upper" maxlength="32" list="pmCodes" autocomplete="off"><datalist id="pmCodes"></datalist>'+
+          '<p class="sb-hint">A code for everyone: not a personal reward, and without a use limit.</p></div></div>'+
         '<div class="sb-btns"><button class="btn ghost pm-prev" type="button">Preview</button><button class="btn ghost pm-test" type="button">Send test to me</button>'+
-          '<button class="btn pm-send" type="button">Send</button><button class="btn ghost pm-close" type="button">Close</button><span class="sb-msg pm-msg" role="status"></span></div>'+
+          '<button class="btn pm-send" type="button" disabled aria-describedby="pmSendHint">Send</button><button class="btn ghost pm-close" type="button">Close</button><span class="sb-msg pm-msg" role="status"></span></div>'+
+        '<p class="sb-hint" id="pmSendHint">Send a test to yourself first. Changing the subject, message or code needs a new test.</p>'+
         '<div class="pm-out"></div></form><div class="pm-log"></div>';
       audLabel();
-      var f=host.querySelector("form"), out=f.querySelector(".pm-out"), msg=f.querySelector(".pm-msg");
+      var f=host.querySelector("form"), out=f.querySelector(".pm-out"), msg=f.querySelector(".pm-msg"), sendBtn=f.querySelector(".pm-send");
+      var tested=null; // the content of the last successful test
       function say(t,bad){ msg.textContent=t||""; msg.className="sb-msg pm-msg"+(t?(bad?" err":" ok"):""); }
-      function content(){ return {subject:el("pmSubj").value.trim(), message:el("pmMsg").value.trim(), promo_code:el("pmCode").value.trim()}; }
+      function content(){ return {subject:el("pmSubj").value.trim(), message:el("pmMsg").value.trim(), promo_code:el("pmCode").value.trim().toUpperCase()}; }
       function busy(b,on,label){ b.disabled=on; b.innerHTML=on?'<span class="spin"></span>':esc(label); }
+      function syncSend(){
+        var ok=!campaignBlock&&tested!==null&&tested===JSON.stringify(content());
+        sendBtn.disabled=!ok;
+        el("pmSendHint").textContent=campaignBlock?"Sending is switched off until this is fixed.":(ok?"Ready to send.":"Send a test to yourself first. Changing the subject, message or code needs a new test.");
+      }
+      f._sync=syncSend;
+      ["pmSubj","pmMsg","pmCode"].forEach(function(id){ el(id).addEventListener("input", syncSend); });
       getJSON("/api/admin/promos").then(function(d){
-        el("pmCodes").innerHTML=(d.promos||[]).filter(function(p){ return p.active&&!p.client_key; }).map(function(p){ return '<option value="'+esc(p.code)+'">'; }).join("");
+        el("pmCodes").innerHTML=(d.promos||[]).filter(function(p){ return p.active&&!p.client_key&&p.max_uses==null; }).map(function(p){ return '<option value="'+esc(p.code)+'">'; }).join("");
       }).catch(function(){});
+      function pace(p){
+        var n=p.will_send, hr=Math.max(1,p.per_run||0), day=Math.max(1,p.daily_cap||0);
+        var when=n<=Math.min(hr,day)?"within the hour":(n<=day?("over about "+Math.ceil(n/hr)+" hours"):("over about "+Math.ceil(n/day)+" days"));
+        return ' Up to '+hr+' go out an hour and '+day+' a day, so this goes out '+when+'.';
+      }
       function preview(){
         var aud=cfAudience(), key=JSON.stringify(aud);
         return postJSON("/api/admin/campaigns/preview",{audience:aud}).then(function(r){
-          if(!r.ok) throw new Error((r.d&&r.d.error)||"Could not preview.");
-          var p=r.d; lastPreview={n:p.will_send,key:key,skipped:p.skipped};
+          if(!r.ok){ if(r.d&&r.d.importing) importingNote(r.d.importing); throw new Error((r.d&&r.d.error)||"Could not preview."); }
+          var p=r.d; lastPreview={n:p.will_send,key:key,skipped:p.skipped}; importingNote(0);
+          setBlock(p.blocked||"");
           out.innerHTML='<div class="pm-sum"><b>Will be sent to '+p.will_send+' address'+(p.will_send===1?'':'es')+'.</b> '+
-            'Skipped: '+p.skipped+' ('+p.no_email+' with no email, '+p.unsubscribed+' unsubscribed). Audience: '+esc(p.label)+'.'+
-            (p.will_send>p.per_run?(' Sent '+p.per_run+' an hour, so this takes about '+Math.ceil(p.will_send/p.per_run)+' hours.'):'')+
+            'Skipped: '+p.skipped+' ('+p.no_email+' with no email, '+p.unsubscribed+' unsubscribed). Audience: '+esc(p.label)+'.'+(p.will_send?pace(p):'')+
             (p.sample.length?('<ul>'+p.sample.map(function(s){ return '<li>'+esc(s.name||"")+' &lt;'+esc(s.email)+'&gt;</li>'; }).join("")+'</ul>'+(p.will_send>p.sample.length?'<p class="muted" style="margin-top:6px">and '+(p.will_send-p.sample.length)+' more</p>':'')):'')+'</div>';
           return p;
         });
@@ -994,47 +1025,76 @@
         preview().then(function(){ busy(b,false,"Preview"); }).catch(function(e){ busy(b,false,"Preview"); say(e.message,true); });
       };
       f.querySelector(".pm-test").onclick=function(){
-        var b=this, c=content();
+        var b=this, c=content(), key=JSON.stringify(c);
         if(!c.subject||!c.message){ say("Write a subject and a message first.",true); return; }
-        busy(b,true,"Send test to me"); say("");
-        postJSON("/api/admin/campaigns/test",c).then(function(r){ busy(b,false,"Send test to me"); if(!r.ok){ say((r.d&&r.d.error)||"Could not send the test.",true); return; } say("Test sent to "+r.d.to+"."); })
-          .catch(function(){ busy(b,false,"Send test to me"); say("Network error",true); });
+        busy(b,true,"Send test to me"); say(""); tested=null; syncSend();
+        postJSON("/api/admin/campaigns/test",c).then(function(r){
+          busy(b,false,"Send test to me");
+          if(!r.ok){ say((r.d&&r.d.error)||"Could not send the test.",true); return; }
+          tested=key; syncSend(); say("Test sent to "+r.d.to+". Check it, then Send.");
+        }).catch(function(){ busy(b,false,"Send test to me"); say("Network error",true); });
       };
-      f.querySelector(".pm-send").onclick=function(){
+      sendBtn.onclick=function(){
         var b=this, c=content(), aud=cfAudience();
-        if(!c.subject||!c.message){ say("Write a subject and a message first.",true); return; }
+        if(tested!==JSON.stringify(c)){ syncSend(); return; }
         busy(b,true,"Send"); say("");
         var ready=(lastPreview&&lastPreview.key===JSON.stringify(aud))?Promise.resolve({will_send:lastPreview.n,skipped:lastPreview.skipped}):preview();
         ready.then(function(p){
-          if(!p.will_send){ busy(b,false,"Send"); say("Nobody in this audience can be emailed.",true); return; }
-          if(!confirm("Send \""+c.subject+"\" to "+p.will_send+" client"+(p.will_send===1?"":"s")+"?\n\n"+p.skipped+" will be skipped (no email or unsubscribed). Once sent, this cannot be undone.")){ busy(b,false,"Send"); return; }
+          if(!p.will_send){ busy(b,false,"Send"); syncSend(); say("Nobody in this audience can be emailed.",true); return; }
+          if(!confirm("Send \""+c.subject+"\" to "+p.will_send+" client"+(p.will_send===1?"":"s")+"?\n\n"+p.skipped+" will be skipped (no email or unsubscribed). Once sent, this cannot be undone.")){ busy(b,false,"Send"); syncSend(); return; }
           return postJSON("/api/admin/campaigns",{audience:aud,subject:c.subject,message:c.message,promo_code:c.promo_code,expected:p.will_send}).then(function(r){
             busy(b,false,"Send");
-            if(!r.ok){ say((r.d&&r.d.error)||"Could not send.",true); if(r.status===409) preview().catch(function(){}); return; }
-            say("Queued for "+r.d.queued+". The first "+Math.min(r.d.queued,r.d.per_run)+" go out within the hour.");
-            el("pmSubj").value=""; el("pmMsg").value=""; el("pmCode").value=""; out.innerHTML=""; lastPreview=null;
+            if(!r.ok){
+              syncSend(); say((r.d&&r.d.error)||"Could not send.",true);
+              if(r.d&&r.d.importing) importingNote(r.d.importing);
+              else if(r.status===409) preview().catch(function(){});
+              return;
+            }
+            say("Queued for "+r.d.queued+". "+pace({will_send:r.d.queued,per_run:r.d.per_run,daily_cap:r.d.daily_cap}).trim());
+            el("pmSubj").value=""; el("pmMsg").value=""; el("pmCode").value=""; out.innerHTML=""; lastPreview=null; tested=null; syncSend();
             loadCampaignLog();
           });
-        }).catch(function(e){ busy(b,false,"Send"); say(e.message||"Network error",true); });
+        }).catch(function(e){ busy(b,false,"Send"); syncSend(); say(e.message||"Network error",true); });
       };
+      syncSend();
       loadCampaignLog();
       el("pmSubj").focus();
+    }
+    function setBlock(t){
+      campaignBlock=t||"";
+      var p=document.querySelector("#crmPanel .pm-block"); if(p){ p.textContent=campaignBlock; p.classList.toggle("hide",!campaignBlock); }
+      var f=document.querySelector("#crmPanel form"); if(f&&f._sync) f._sync();
     }
     function loadCampaignLog(){
       var host=document.querySelector("#crmPanel .pm-log"); if(!host) return;
       getJSON("/api/admin/campaigns").then(function(d){
+        setBlock(d.blocked||""); importingNote(d.importing||0);
         var rows=d.campaigns||[];
         var sec=document.createElement("div"); sec.className="card setup-sec flush"; sec.style.margin="0 0 18px";
-        sec.innerHTML='<div class="sec-head"><h3>Sent promotions <span class="muted">'+rows.length+'</span></h3></div>';
+        sec.innerHTML='<div class="sec-head"><h3>Sent promotions <span class="muted">'+rows.length+'</span></h3>'+
+          '<p class="muted hint">Up to '+esc(d.per_run)+' emails go out each hour and '+esc(d.daily_cap)+' a day (Services &amp; hours, Promotion emails).</p></div>';
         if(!rows.length){ var e=document.createElement("div"); e.className="empty"; e.textContent="No promotions sent yet."; sec.appendChild(e); }
         rows.forEach(function(c){
           var done=c.sent+c.skipped+c.failed, skipped=c.skipped+(c.no_email||0);
+          var badge=c.status==="done"?'<span class="badge ok">done</span>':(c.status==="paused"?'<span class="badge off">paused</span>':'<span class="badge warn">sending '+done+' of '+c.recipients+'</span>');
           var row=document.createElement("div"); row.className="sub"; row.style.flexWrap="wrap";
-          row.innerHTML='<div class="em">'+esc(c.subject)+' '+(c.status==="done"?'<span class="badge ok">done</span>':'<span class="badge warn">sending '+done+' of '+c.recipients+'</span>')+
+          row.innerHTML='<div class="em">'+esc(c.subject)+' '+badge+
+            (c.status==="paused"&&c.pause_reason?('<div class="nm" style="color:var(--err)">'+esc(c.pause_reason)+' Nothing more is sent until you resume it.</div>'):'')+
             '<div class="nm">'+esc(c.audience_label||"")+(c.promo_code?(' &middot; code '+esc(c.promo_code)):'')+(c.created_by?(' &middot; by '+esc(c.created_by)):'')+'</div>'+
             '<div class="nm">Sent '+c.sent+' &middot; skipped '+skipped+' &middot; failed '+c.failed+(c.queued?(' &middot; waiting '+c.queued):'')+'</div></div>'+
-            '<div class="jn">'+fmtWhen(c.created_at)+'<div class="rowbtns" style="justify-content:flex-end;margin-top:6px"></div></div>';
+            '<div class="jn">'+fmtWhen(c.created_at)+'<div class="rowbtns" style="justify-content:flex-end;margin-top:6px"></div><p class="nm pm-rmsg"></p></div>';
           var rc=document.createElement("div"); rc.className="pm-rc hide";
+          if(c.status==="paused"){
+            var rs=document.createElement("button"); rs.className="btn sm"; rs.type="button"; rs.textContent="Resume";
+            rs.onclick=function(){
+              rs.disabled=true;
+              postJSON("/api/admin/campaigns/resume",{id:c.id}).then(function(r){
+                if(!r.ok){ rs.disabled=false; setRowMsg(row.querySelector(".pm-rmsg"),(r.d&&r.d.error)||"Could not resume.",true); return; }
+                loadCampaignLog();
+              }).catch(function(){ rs.disabled=false; setRowMsg(row.querySelector(".pm-rmsg"),"Network error",true); });
+            };
+            row.querySelector(".rowbtns").appendChild(rs);
+          }
           var b=document.createElement("button"); b.className="btn ghost sm"; b.type="button"; b.textContent="Recipients"; b.setAttribute("aria-expanded","false");
           b.onclick=function(){
             var open=rc.classList.toggle("hide")===false; b.setAttribute("aria-expanded", String(open));
@@ -1044,7 +1104,7 @@
               rc.dataset.loaded="1";
               var list=x.recipients||[];
               rc.innerHTML=(list.length?"":'<p class="muted">Nobody.</p>')+list.map(function(r){
-                var st=r.status==="sent"?'<span class="badge ok">sent</span>':(r.status==="failed"?'<span class="badge off">failed</span>':(r.status==="skipped"?'<span class="badge">skipped'+(r.reason?(": "+esc(r.reason)):'')+'</span>':'<span class="badge warn">waiting</span>'));
+                var st=r.status==="sent"?'<span class="badge ok">sent</span>':(r.status==="failed"?'<span class="badge off">failed'+(r.reason?(": "+esc(r.reason)):'')+'</span>':(r.status==="skipped"?'<span class="badge">skipped'+(r.reason?(": "+esc(r.reason)):'')+'</span>':'<span class="badge warn">waiting'+(r.attempts?(", retry "+esc(r.attempts)):'')+'</span>'));
                 return '<div class="sub"><div class="em">'+esc(r.email)+(r.name?('<div class="nm">'+esc(r.name)+'</div>'):'')+'</div><div class="jn">'+st+(r.sent_at?('<div class="nm">'+fmtWhen(r.sent_at)+'</div>'):'')+'</div></div>';
               }).join("")+(c.no_email?('<p class="muted" style="padding-top:8px">'+c.no_email+' client'+(c.no_email===1?'':'s')+' in the audience had no email.</p>'):'');
             }).catch(function(e){ rc.innerHTML='<p class="sb-msg err">'+esc(e.message||"Could not load.")+'</p>'; });
@@ -1178,6 +1238,12 @@
          '<div class="fld"><label>Percent off (100 = free)</label><input class="st-loyalty_reward_pct" value="'+esc(set.loyalty_reward_pct!=null?set.loyalty_reward_pct:"")+'"></div>'+
          '<div class="fld"><label>Reward expires after (days, 0 = never)</label><input class="st-loyalty_reward_expiry_days" value="'+esc(set.loyalty_reward_expiry_days!=null?set.loyalty_reward_expiry_days:"")+'"></div>'+
          '</div>';
+      // Promotions (T30): how fast the Clients tab's promotions go out. Check the email plan's limits first.
+      h+='<h3 class="next">Promotion emails</h3><p class="muted hint">Sent by the hourly job. Booking emails share the same email plan, so keep these well under its limits.</p>';
+      h+='<div class="fgrid">'+
+         '<div class="fld"><label>Emails per hourly run</label><input class="st-campaign_batch" inputmode="numeric" value="'+esc(set.campaign_batch!=null?set.campaign_batch:"")+'"></div>'+
+         '<div class="fld"><label>Most emails per 24 hours</label><input class="st-campaign_daily_cap" inputmode="numeric" value="'+esc(set.campaign_daily_cap!=null?set.campaign_daily_cap:"")+'"></div>'+
+         '</div>';
       h+='<div class="rowbtns"><button class="btn st-save">Save settings</button><span class="st-msg"></span></div>';
       wrap.innerHTML=h;
       wrap.querySelector(".st-save").onclick=function(){
@@ -1190,6 +1256,8 @@
         payload.settings.loyalty_every_n=wrap.querySelector(".st-loyalty_every_n").value.trim();
         payload.settings.loyalty_reward_pct=wrap.querySelector(".st-loyalty_reward_pct").value.trim();
         payload.settings.loyalty_reward_expiry_days=wrap.querySelector(".st-loyalty_reward_expiry_days").value.trim();
+        payload.settings.campaign_batch=wrap.querySelector(".st-campaign_batch").value.trim();
+        payload.settings.campaign_daily_cap=wrap.querySelector(".st-campaign_daily_cap").value.trim();
         postAdmin("/api/admin/settings",payload,wrap.querySelector(".st-save"),wrap.querySelector(".st-msg"),null);
       };
       return wrap;
