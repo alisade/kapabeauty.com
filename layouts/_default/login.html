@@ -799,21 +799,12 @@
     function tagBadges(tags){ return (tags||[]).map(function(t){ var k=(t==="do_not_book"||t==="no_show_risk")?" off":(t==="vip"?" accent":(t==="late"?" warn":"")); return '<span class="badge'+k+'">'+esc(TAGLBL[t]||t)+'</span>'; }).join(" "); }
     function mailBadge(c){ return !c.has_email?'<span class="badge">no email</span>':(c.unsubscribed?'<span class="badge off">unsubscribed</span>':''); }
     function audLabel(){ var a=document.querySelector("#crmPanel .pm-aud"); if(a) a.textContent=cfLabel; }
-    // While old bookings are still being linked to clients, say so and check again shortly.
-    var importTimer=null;
-    function importingNote(n){
-      var t=n>0?("Importing clients... "+n+" left. Promotions can be sent once this finishes."):"";
-      var p=document.querySelector("#crmPanel .pm-imp"); if(p){ p.textContent=t; p.classList.toggle("hide",!t); }
-      if(importTimer){ clearTimeout(importTimer); importTimer=null; }
-      if(n>0) importTimer=setTimeout(function(){ importTimer=null; if(curTab==="clients"&&!clientView&&authed()) loadClients(); }, 8000);
-      return t;
-    }
 
     function loadClients(){
       if(!authed()) return;
       clientView=null; setMsg(""); skeleton();
       var qs=cfQuery(); qs=(qs?qs+"&":"")+"page="+cfPage;
-      return getJSON("/api/admin/clients?"+qs).then(function(d){ if(curTab!=="clients") return; cfLabel=d.label||"All clients"; audLabel(); renderClients(d); var t=importingNote(d.importing||0); if(t) setMsg(t); })
+      return getJSON("/api/admin/clients?"+qs).then(function(d){ if(curTab!=="clients") return; cfLabel=d.label||"All clients"; audLabel(); renderClients(d); })
         .catch(function(e){ el("list").innerHTML=""; setMsg(e.message||"Could not load clients.", true); });
     }
     function refilter(change){ change(); cfPage=1; lastPreview=null; loadClients(); }
@@ -975,7 +966,7 @@
       if(!host.classList.contains("hide")){ host.classList.add("hide"); host.innerHTML=""; btn.setAttribute("aria-expanded","false"); return; }
       host.classList.remove("hide"); btn.setAttribute("aria-expanded","true"); lastPreview=null;
       host.innerHTML='<form class="card sb-card" novalidate><h3>Send a promotion <span class="muted">Admins only</span></h3>'+
-        '<p class="sb-warn pm-block hide" role="alert"></p><p class="sb-warn pm-imp hide" role="status"></p>'+
+        '<p class="sb-warn pm-block hide" role="alert"></p>'+
         '<p class="muted">Goes to the clients in the list below (<b class="pm-aud"></b>) who have an email. Change the filters to change who gets it. Unsubscribed addresses are never emailed, and every email has an unsubscribe link.</p>'+
         '<div class="sb-grid sb-sec"><div class="sb-f wide"><label for="pmSubj">Subject</label><input id="pmSubj" maxlength="150" autocomplete="off"></div>'+
         '<div class="sb-f wide"><label for="pmMsg">Message</label><textarea id="pmMsg" maxlength="5000" style="min-height:150px"></textarea>'+
@@ -1006,8 +997,8 @@
       function preview(){
         var aud=cfAudience(), key=JSON.stringify(aud);
         return postJSON("/api/admin/campaigns/preview",{audience:aud}).then(function(r){
-          if(!r.ok){ if(r.d&&r.d.importing) importingNote(r.d.importing); throw new Error((r.d&&r.d.error)||"Could not preview."); }
-          var p=r.d; lastPreview={n:p.will_send,key:key,skipped:p.skipped}; importingNote(0);
+          if(!r.ok) throw new Error((r.d&&r.d.error)||"Could not preview.");
+          var p=r.d; lastPreview={n:p.will_send,key:key,skipped:p.skipped};
           setBlock(p.blocked||"");
           out.innerHTML='<div class="pm-sum"><b>Will be sent to '+p.will_send+' address'+(p.will_send===1?'':'es')+'.</b> '+
             'Skipped: '+p.skipped+' ('+p.no_email+' with no email, '+p.unsubscribed+' unsubscribed). Audience: '+esc(p.label)+'.'+(p.will_send?pace(p):'')+
@@ -1042,8 +1033,7 @@
             busy(b,false,"Send");
             if(!r.ok){
               syncSend(); say((r.d&&r.d.error)||"Could not send.",true);
-              if(r.d&&r.d.importing) importingNote(r.d.importing);
-              else if(r.status===409) preview().catch(function(){});
+              if(r.status===409) preview().catch(function(){});
               return;
             }
             say("Queued for "+r.d.queued+". "+pace({will_send:r.d.queued,per_run:r.d.per_run,daily_cap:r.d.daily_cap}).trim());
@@ -1073,7 +1063,7 @@
     function loadCampaignLog(){
       var host=document.querySelector("#crmPanel .pm-log"); if(!host) return;
       getJSON("/api/admin/campaigns").then(function(d){
-        setBlock(d.blocked||""); importingNote(d.importing||0);
+        setBlock(d.blocked||"");
         var rows=d.campaigns||[];
         var sec=document.createElement("div"); sec.className="card setup-sec flush"; sec.style.margin="0 0 18px";
         sec.innerHTML='<div class="sec-head"><h3>Sent promotions <span class="muted">'+rows.length+'</span></h3>'+
