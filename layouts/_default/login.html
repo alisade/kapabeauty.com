@@ -384,10 +384,14 @@
     // Admins get the dashboard on this same page; technicians go to their schedule.
     // T31: ?next=/checkin/ returns to that page instead (same-site paths only, never another site).
     function routeAfterAuth(role){ el("password").value=""; pendingPassword=""; var n=window.nextPath(); if(n){ location.href=n; return; } if(role==="admin") window.openDashboard(); else location.href="/staff/"; }
+    // Checked on the parsed URL, not the text: "/.//evil.com" and "/a/..//evil.com" normalize to
+    // "//evil.com", which a browser treats as another site. scripts/test-next-path.mjs covers it.
     window.nextPath=function(){
       var n=(new URLSearchParams(location.search)).get("next")||"";
-      if(!/^\/(?![\/\\])[A-Za-z0-9\-._~\/?=&%]*$/.test(n) || /^\/login\b/.test(n)) return "";
-      try{ var u=new URL(n, location.origin); return u.origin===location.origin ? u.pathname+u.search : ""; }catch(e){ return ""; }
+      if(n.charAt(0)!=="/"||/^\/[\/\\]/.test(n)||/[\\\x00-\x20]|%2f|%5c|%00/i.test(n)) return "";
+      var u; try{ u=new URL(n, location.origin); }catch(e){ return ""; }
+      if(u.origin!==location.origin||/^\/[\/\\]/.test(u.pathname)||/^\/login(\/|$)/i.test(u.pathname)) return "";
+      return u.href;
     };
 
     // ---- Google sign-in (accounts an admin has already added) ----
@@ -659,7 +663,7 @@
         var mc=document.createElement("button"); mc.className="btn sm"; mc.type="button"; mc.textContent="Mark completed";
         mc.onclick=function(){ markCompleted(b, mc); };
         row.querySelector(".actions").appendChild(mc);
-        if(!b.no_show_at){
+        if(!b.no_show_at&&!b.arrived_at){ // T31: a client who checked in is not a no-show
           var ns=document.createElement("button"); ns.className="btn ghost sm"; ns.type="button"; ns.textContent="No-show";
           ns.onclick=function(){ markCompleted(b, ns, true); };
           row.querySelector(".actions").appendChild(ns);
@@ -675,10 +679,19 @@
 
     // ---- T31: arrivals (front-desk check-in) and today's queue ----
     var queueMode=false;
-    function isoTime(iso){ var d=new Date(iso); return minLabel(d.getHours()*60+d.getMinutes()); }
+    // T31: "today", "now" and lateness in the studio's time zone (the timezone setting), as the
+    // server computes them, never the device clock's zone.
+    var STUDIO_TZ="America/Los_Angeles";
+    fetch(DEFAULT_API+"/api/config").then(function(r){ return r.ok?r.json():null; }).then(function(c){ if(c&&c.timezone) STUDIO_TZ=c.timezone; }).catch(function(){});
+    function studioNow(at){
+      var p={}; new Intl.DateTimeFormat("en-CA",{timeZone:STUDIO_TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})
+        .formatToParts(at?new Date(at):new Date()).forEach(function(x){ p[x.type]=x.value; });
+      return {date:p.year+"-"+p.month+"-"+p.day, min:(parseInt(p.hour,10)%24)*60+parseInt(p.minute,10)};
+    }
+    function isoTime(iso){ return minLabel(studioNow(iso).min); }
     function minsSince(iso){ return Math.max(0, Math.floor((Date.now()-Date.parse(iso))/60000)); }
-    function todayLocal(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-    function nowMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+    function todayLocal(){ return studioNow().date; }
+    function nowMin(){ return studioNow().min; }
     function queueState(b){
       if(b.completed_at||b.no_show_at) return "done";
       if(b.started_at) return "progress";
@@ -731,8 +744,7 @@
 
     function money(c){ c=c||0; return "$"+(c%100===0?(c/100):(c/100).toFixed(2)); }
     // T27: staff bookings + moves (shared form in partials/staff-booking.html).
-    function isUpcoming(b){ var d=new Date(), t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-      return b.date>t||(b.date===t&&b.start_min>d.getHours()*60+d.getMinutes()); }
+    function isUpcoming(b){ var n=studioNow(); return b.date>n.date||(b.date===n.date&&b.start_min>n.min); } // T31: studio time zone
     var SB=window.LBStaffBooking({api:DEFAULT_API, fetch:authFetch, esc:esc, role:"admin",
       onDone:function(text,kind){ if(curTab==="clients"){ if(clientView) openClient(clientView); return; } // T30: booked from a client card
         var p=reloadBookings(); if(p&&kind==="move") p.then(function(){ if(!el("msg").classList.contains("err")) setMsg(text); }); }});

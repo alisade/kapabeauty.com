@@ -91,8 +91,15 @@ for (const file of layoutFiles) {
   });
 }
 
+// ---- 3. /login/?next= stays on this site (T31) ----
+const { checkNextPath } = await import("./test-next-path.mjs");
+for (const f of checkNextPath(root)) {
+  problems++;
+  console.error(`login next redirect: ${f}`);
+}
+
 if (problems) {
   console.error(`\ncheck-build: ${problems} problem(s) found.`);
   process.exit(1);
 }
-console.log("check-build: OK (inline JS syntax + ASCII punctuation).");
+console.log("check-build: OK (inline JS syntax, ASCII punctuation, login next redirect).");

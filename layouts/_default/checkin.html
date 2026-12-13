@@ -130,6 +130,8 @@
     .form input.big-in:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px rgba(110,26,30,.12)}
     .form .why{color:var(--muted);font-size:16px}
     .form .kb.primary{margin-top:18px}
+    .onfile{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:72px;padding:8px 8px 8px 20px;border:2px dashed var(--edge);border-radius:18px;background:var(--well);font-size:19px}
+    .onfile b{font-weight:600}
     .notice{max-width:620px;margin:18px auto 0;padding:14px 18px;border-radius:16px;background:var(--tint);border:2px solid #EBD3CC;font-size:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
 
     /* confirm + done + fully booked */
@@ -278,7 +280,7 @@
         });
       },function(){ throw {msg:"We can't reach the booking system. Check the internet connection and try again."}; });
     }
-    function fail(e, fallback){ if(e&&e.silent) return; S.busy=false; S.err=(e&&e.msg)||fallback||"Something went wrong. Please try again."; render(); }
+    function fail(e, fallback, my){ if(e&&e.silent) return; if(my&&S!==my) return; S.busy=false; S.err=(e&&e.msg)||fallback||"Something went wrong. Please try again."; render(); }
     function loadToday(force){
       if(!force && today && Date.now()-todayAt<CACHE_MS) return Promise.resolve(today);
       if(todayReq) return todayReq;
@@ -407,8 +409,10 @@
           (nm?'<p class="sub">Please check your details.</p>':'')+todays+
           '<form class="form" id="nameForm" novalidate autocomplete="off">'+
             '<label for="nameIn">First name</label><input class="big-in" id="nameIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="120" value="'+esc(S.name)+'"'+(S.name?'':' data-focus')+'>'+
-            '<label for="emailIn">Email <span>(optional)</span></label><input class="big-in" id="emailIn" type="email" inputmode="email" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="160" value="'+esc(S.email)+'">'+
-            '<p class="why">For your confirmation, loyalty rewards and offers.</p>'+alertBox()+
+            (k&&k.has_email&&!S.newEmail
+              ?'<label>Email</label><div class="onfile"><span>Email on file: <b>'+esc(k.email_masked)+'</b></span><button type="button" class="kb" data-act="newEmail">Use a different email</button></div>'
+              :'<label for="emailIn">Email <span>(optional)</span></label><input class="big-in" id="emailIn" type="email" inputmode="email" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="160" value="'+esc(S.email)+'"'+(S.newEmail?' data-focus':'')+'>'+
+                '<p class="why">'+(k&&k.has_email?"Leave it empty to keep the one on file. ":"")+'For your confirmation, loyalty rewards and offers.</p>')+alertBox()+
             '<button class="kb primary wide" type="submit">Continue</button></form>';
       },
       confirm:function(){
@@ -421,9 +425,10 @@
       },
       full:function(){
         var n=S.next, who=n&&n.technician?" with "+esc(n.technician.name):"";
-        if(!n) return '<h1 class="q">Sorry, we\'re fully booked today</h1><p class="sub">There are no openings for this service in the next two weeks. Please ask about another service or another day.</p>'+
+        var title=esc(S.fullTitle||"Sorry, we're fully booked today");
+        if(!n) return '<h1 class="q">'+title+'</h1><p class="sub">There are no openings for this service in the next two weeks. Please ask about another service or another day.</p>'+
           '<div class="actions"><button class="kb primary" data-act="restart">Start over</button></div>';
-        return '<h1 class="q">Sorry, we\'re fully booked today</h1><div class="card2"><p class="sub" style="margin:0">The next available time'+who+' is</p>'+
+        return '<h1 class="q">'+title+'</h1>'+(S.fullNote?'<p class="sub">'+esc(S.fullNote)+'</p>':'')+'<div class="card2"><p class="sub" style="margin:0">The next available time'+who+' is</p>'+
           '<div class="nexttime">'+esc(n.dateLabel.replace(/, \d{4}$/,""))+'<br>'+esc(n.startLabel)+'</div></div>'+alertBox()+
           '<div class="actions"><button class="kb" data-act="restart">Start over</button><button class="kb primary" data-act="bookNext"'+(S.busy?' disabled':'')+'>'+busyBtn("Book that time")+'</button></div>';
       },
@@ -450,7 +455,7 @@
       },
       name:function(){
         el("nameForm").addEventListener("submit",function(e){ e.preventDefault(); act("nameNext"); });
-        el("nameIn").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); el("emailIn").focus(); } });
+        el("nameIn").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); if(el("emailIn")) el("emailIn").focus(); else act("nameNext"); } });
       },
       done:function(){ doneTimer=setTimeout(reset, DONE_MS); }
     };
@@ -473,16 +478,18 @@
       if(a==="phoneNext"){
         if(S.phone.length!==10||S.busy) return;
         S.busy=true; S.err=""; render();
+        var my=S; // a reset while this is in flight starts a new state: then the answer is dropped
         return call("/api/checkin/lookup",{phone:S.phone, walkin:S.mode==="walkin"}).then(function(r){
+          if(S!==my) return;
           S.busy=false;
           if(!r.ok){ S.err=(r.d&&r.d.error)||"Please check the number and try again."; return render(); }
           if(S.mode==="walkin"){
             S.known=r.d.client||null; S.todays=r.d.bookings||[];
-            if(S.known && !S.name){ S.name=S.known.name||""; S.email=S.known.email||""; }
+            if(S.known && !S.name) S.name=S.known.name||""; // the email on file is only shown masked, never prefilled
             return go("name");
           }
           S.lookup=r.d; go("bookings");
-        },function(e){ fail(e); });
+        },function(e){ fail(e, null, my); });
       }
       if(a==="retry"){ S.phone=""; S.hist.pop(); S.step="phone"; S.err=""; return render(); }
       if(a==="asWalkin"){ var p=S.phone; S.mode="walkin"; S.hist=["welcome"]; S.phone=p; S.step="service"; S.err=""; return render(); }
@@ -490,17 +497,20 @@
         if(S.busy) return;
         S.busy=v; S.err=""; if(a==="arrive") render();
         var bk=((a==="arrive"?(S.lookup&&S.lookup.bookings):S.todays)||[]).filter(function(x){ return x.id===v; })[0]||{};
+        var my=S;
         return call("/api/checkin/arrive",{id:v}).then(function(r){
+          if(S!==my) return;
           S.busy=false;
           if(!r.ok){ S.err=(r.d&&r.d.error)||"We couldn't check you in. Please try again."; return render(); }
           S.result={technician:bk.technician||"", walkin:false}; S.mode=""; go("done");
-        },function(e){ fail(e); });
+        },function(e){ fail(e, null, my); });
       }
       if(a==="cat"){ S.cat=v; return render(); }
+      if(a==="newEmail"){ S.name=el("nameIn").value; S.newEmail=true; return render(); }
       if(a==="svc"){ S.svc=svcById(v); if(S.svc) go("tech"); return; }
       if(a==="tech"){ S.tech=v; return go("phone"); } // a phone carried over from "Check in as walk-in" is already filled in
       if(a==="nameNext"){
-        var n=el("nameIn").value.trim(), em=el("emailIn").value.trim();
+        var n=el("nameIn").value.trim(), em=el("emailIn")?el("emailIn").value.trim():"";
         S.name=n; S.email=em;
         if(!n){ S.err="Please enter a first name."; render(); el("nameIn").focus(); return; }
         if(em && !validEmail(em)){ S.err="Please check the email address, or leave it empty."; render(); el("emailIn").focus(); return; }
@@ -512,16 +522,24 @@
         var body={service:S.svc.id, technician:S.tech, phone:fmtPhone(S.phone), name:S.name, email:S.email};
         if(a==="bookNext"){ body.technician=S.next.technician?S.next.technician.id:"any"; body.date=S.next.date; body.start=S.next.start; }
         S.busy=true; S.err=""; render();
+        var my=S;
         return call("/api/checkin/walkin",body).then(function(r){
+          if(S!==my) return;
           S.busy=false;
-          if(r.status===409 && r.d && r.d.fully_booked){ S.next=r.d.next||null; return go("full"); }
+          if(r.status===409 && r.d && r.d.fully_booked){
+            S.next=r.d.next||null;
+            S.fullTitle=r.d.closed?"We're closed today":r.d.taken?"That time was just taken":"Sorry, we're fully booked today";
+            S.fullNote=r.d.taken?"Here is the next available time instead.":"";
+            if(S.step==="full") return render();
+            return go("full");
+          }
           if(!r.ok){ S.err=(r.d&&r.d.error)||"We couldn't check you in. Please try again."; return render(); }
           var d=r.d;
           S.result={technician:d.technician?d.technician.name:"", walkin:!!d.walk_in, wait:d.wait, later:!d.walk_in, emailed:d.emailed,
             when:(S.next&&a==="bookNext"?S.next.dateLabel.replace(/, \d{4}$/,""):"")+" at "+d.startLabel};
           today=null; todayAt=0; // waits changed
           S.mode=""; go("done");
-        },function(e){ fail(e); });
+        },function(e){ fail(e, null, my); });
       }
     }
     stage.addEventListener("click",function(e){

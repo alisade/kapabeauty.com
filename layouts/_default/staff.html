@@ -76,8 +76,17 @@
     var DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     var me=null, view="day", cursor=null, adminTech="";
 
+    // T31: "today", "now" and lateness in the studio's time zone (the timezone setting), as the
+    // server computes them, never the device clock's zone.
+    var STUDIO_TZ="America/Los_Angeles";
+    fetch(API+"/api/config").then(function(r){ return r.ok?r.json():null; }).then(function(c){ if(c&&c.timezone) STUDIO_TZ=c.timezone; }).catch(function(){});
+    function studioNow(at){
+      var p={}; new Intl.DateTimeFormat("en-CA",{timeZone:STUDIO_TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})
+        .formatToParts(at?new Date(at):new Date()).forEach(function(x){ p[x.type]=x.value; });
+      return {date:p.year+"-"+p.month+"-"+p.day, min:(parseInt(p.hour,10)%24)*60+parseInt(p.minute,10)};
+    }
     function pad(n){return String(n).padStart(2,"0")}
-    function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+    function todayStr(){ return studioNow().date; } // T31: the studio's date, not the device's
     function addDays(ds,n){var p=ds.split("-").map(Number);var d=new Date(Date.UTC(p[0],p[1]-1,p[2])+n*86400000);return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())}
     function dowOf(ds){var p=ds.split("-").map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay()}
     function fmtDay(ds){var p=ds.split("-").map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2]));return DOW[d.getUTCDay()]+", "+MON[d.getUTCMonth()]+" "+d.getUTCDate()}
@@ -90,7 +99,7 @@
 
     // T27: staff bookings + moves (shared form in partials/staff-booking.html).
     var SB=null;
-    function isUpcoming(b){ var d=new Date(), t=todayStr(); return b.date>t||(b.date===t&&b.start_min>d.getHours()*60+d.getMinutes()); }
+    function isUpcoming(b){ var n=studioNow(); return b.date>n.date||(b.date===n.date&&b.start_min>n.min); }
     function sbDone(text,kind){ if(kind==="move") msgAfter=text; load(); } // a new booking shows its own note in the panel
     var msgAfter="";
     function range(){ return view==="day" ? {from:cursor,to:cursor} : {from:weekStart(cursor),to:addDays(weekStart(cursor),6)}; }
@@ -170,13 +179,13 @@
     }
 
     // ---- T31: arrivals from the front-desk check-in ----
-    function isoTime(iso){ var d=new Date(iso); return minLabel(d.getHours()*60+d.getMinutes()); }
+    function isoTime(iso){ return minLabel(studioNow(iso).min); }
     function minsSince(iso){ return Math.max(0, Math.floor((Date.now()-Date.parse(iso))/60000)); }
     function arrival(b, ds){
       if(b.started_at) return {cls:"inprog", line:'<div class="arr">In progress since '+isoTime(b.started_at)+'</div>'};
       if(b.arrived_at) return {cls:"here", badge:' <span class="badge here">Here - waiting '+minsSince(b.arrived_at)+' min</span>', line:'<div class="arr">Checked in at '+isoTime(b.arrived_at)+'</div>'};
-      var d=new Date();
-      if(ds===todayStr()&&b.start_min<=d.getHours()*60+d.getMinutes()&&b.end_min>d.getHours()*60+d.getMinutes()-60) return {cls:"late", line:'<div class="arr">Not arrived yet</div>'};
+      var n=studioNow();
+      if(ds===n.date&&b.start_min<=n.min&&b.end_min>n.min-60) return {cls:"late", line:'<div class="arr">Not arrived yet</div>'};
       return {};
     }
     function startVisit(b, btn){
