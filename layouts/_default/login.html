@@ -1002,11 +1002,7 @@
       getJSON("/api/admin/promos").then(function(d){
         el("pmCodes").innerHTML=(d.promos||[]).filter(function(p){ return p.active&&!p.client_key&&p.max_uses==null; }).map(function(p){ return '<option value="'+esc(p.code)+'">'; }).join("");
       }).catch(function(){});
-      function pace(p){
-        var n=p.will_send, hr=Math.max(1,p.per_run||0), day=Math.max(1,p.daily_cap||0);
-        var when=n<=Math.min(hr,day)?"within the hour":(n<=day?("over about "+Math.ceil(n/hr)+" hours"):("over about "+Math.ceil(n/day)+" days"));
-        return ' Up to '+hr+' go out an hour and '+day+' a day, so this goes out '+when+'.';
-      }
+      function pace(p){ return " "+sendRate(p.per_run,p.daily_cap,p.will_send); }
       function preview(){
         var aud=cfAudience(), key=JSON.stringify(aud);
         return postJSON("/api/admin/campaigns/preview",{audience:aud}).then(function(r){
@@ -1060,6 +1056,15 @@
       loadCampaignLog();
       el("pmSubj").focus();
     }
+    // How fast promotions go out, from the two settings; a batch or limit of 0 means sending is stopped.
+    function sendRate(perRun, dailyCap, n){
+      if(!perRun) return "Sending is stopped (batch size 0 in Settings).";
+      if(!dailyCap) return "Sending is stopped (daily limit 0 in Settings).";
+      var s="Up to "+perRun+" go out an hour and "+dailyCap+" a day";
+      if(n==null) return s+".";
+      var when=n<=Math.min(perRun,dailyCap)?"within the hour":(n<=dailyCap?("over about "+Math.ceil(n/perRun)+" hours"):("over about "+Math.ceil(n/dailyCap)+" days"));
+      return s+", so this goes out "+when+".";
+    }
     function setBlock(t){
       campaignBlock=t||"";
       var p=document.querySelector("#crmPanel .pm-block"); if(p){ p.textContent=campaignBlock; p.classList.toggle("hide",!campaignBlock); }
@@ -1072,7 +1077,7 @@
         var rows=d.campaigns||[];
         var sec=document.createElement("div"); sec.className="card setup-sec flush"; sec.style.margin="0 0 18px";
         sec.innerHTML='<div class="sec-head"><h3>Sent promotions <span class="muted">'+rows.length+'</span></h3>'+
-          '<p class="muted hint">Up to '+esc(d.per_run)+' emails go out each hour and '+esc(d.daily_cap)+' a day (Services &amp; hours, Promotion emails).</p></div>';
+          '<p class="muted hint">'+esc(sendRate(d.per_run,d.daily_cap))+' Change it in Services &amp; hours, Promotion emails.</p></div>';
         if(!rows.length){ var e=document.createElement("div"); e.className="empty"; e.textContent="No promotions sent yet."; sec.appendChild(e); }
         rows.forEach(function(c){
           var done=c.sent+c.skipped+c.failed, skipped=c.skipped+(c.no_email||0);
@@ -1239,10 +1244,10 @@
          '<div class="fld"><label>Reward expires after (days, 0 = never)</label><input class="st-loyalty_reward_expiry_days" value="'+esc(set.loyalty_reward_expiry_days!=null?set.loyalty_reward_expiry_days:"")+'"></div>'+
          '</div>';
       // Promotions (T30): how fast the Clients tab's promotions go out. Check the email plan's limits first.
-      h+='<h3 class="next">Promotion emails</h3><p class="muted hint">Sent by the hourly job. Booking emails share the same email plan, so keep these well under its limits.</p>';
+      h+='<h3 class="next">Promotion emails</h3><p class="muted hint">Sent by the hourly job. Resend free plan: 100 emails a day, shared with booking emails (confirmations, reminders), so keep promotions well under that. 0 emails per run stops sending.</p>';
       h+='<div class="fgrid">'+
-         '<div class="fld"><label>Emails per hourly run</label><input class="st-campaign_batch" inputmode="numeric" value="'+esc(set.campaign_batch!=null?set.campaign_batch:"")+'"></div>'+
-         '<div class="fld"><label>Most emails per 24 hours</label><input class="st-campaign_daily_cap" inputmode="numeric" value="'+esc(set.campaign_daily_cap!=null?set.campaign_daily_cap:"")+'"></div>'+
+         '<div class="fld"><label>Emails per hourly run (0 to 6)</label><input class="st-campaign_batch" type="number" min="0" max="6" inputmode="numeric" value="'+esc(set.campaign_batch!=null?set.campaign_batch:"")+'"></div>'+
+         '<div class="fld"><label>Most emails per 24 hours (0 to 80)</label><input class="st-campaign_daily_cap" type="number" min="0" max="80" inputmode="numeric" value="'+esc(set.campaign_daily_cap!=null?set.campaign_daily_cap:"")+'"></div>'+
          '</div>';
       h+='<div class="rowbtns"><button class="btn st-save">Save settings</button><span class="st-msg"></span></div>';
       wrap.innerHTML=h;
