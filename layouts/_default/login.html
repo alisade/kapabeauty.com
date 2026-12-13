@@ -13,6 +13,11 @@
     /* T19: booking reference + personal promo codes */
     .bk .ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:.5px}
     .badge.accent{color:var(--accent);border-color:var(--accent)}
+    /* T31: arrivals and today's queue */
+    #queueBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+    .bk .arr{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px}
+    .bk .arr.here{color:var(--ok)}.bk .arr.prog{color:var(--accent)}.bk .arr.late{color:var(--err)}
+    .bk.q-waiting{box-shadow:inset 4px 0 0 var(--ok)}.bk.q-late{box-shadow:inset 4px 0 0 var(--err);background:#FBF4F2}.bk.q-progress{box-shadow:inset 4px 0 0 var(--accent)}
     #refForm{display:flex;align-items:center;gap:8px;margin:0 0 0 auto}
     #refFilter{width:9.5em;text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
     /* tabs: same underline as the home page service menu */
@@ -299,6 +304,8 @@
       <label class="muted" for="dateFilter">Show day</label>
       <input id="dateFilter" type="date">
       <button class="btn ghost" id="upcoming">All upcoming</button>
+      <button class="btn ghost" id="queueBtn" type="button" aria-pressed="false" title="Who is here and waiting, in progress or not arrived today">Today's queue</button>
+      <a class="btn ghost" href="/checkin/" title="The front-desk check-in screen (iPad or phone)">Check-in screen</a>
       <button class="btn ghost hide" id="toComplete" type="button" title="Pay-in-studio visits that count for loyalty once you mark them completed">To mark completed</button>
       <button class="btn" id="newBkBtn" type="button">New booking</button>
       <form id="refForm" role="search">
@@ -375,7 +382,13 @@
     function show(card){ CARDS.forEach(function(c){ el(c).classList.toggle("hide", c!==card); }); }
 
     // Admins get the dashboard on this same page; technicians go to their schedule.
-    function routeAfterAuth(role){ el("password").value=""; pendingPassword=""; if(role==="admin") window.openDashboard(); else location.href="/staff/"; }
+    // T31: ?next=/checkin/ returns to that page instead (same-site paths only, never another site).
+    function routeAfterAuth(role){ el("password").value=""; pendingPassword=""; var n=window.nextPath(); if(n){ location.href=n; return; } if(role==="admin") window.openDashboard(); else location.href="/staff/"; }
+    window.nextPath=function(){
+      var n=(new URLSearchParams(location.search)).get("next")||"";
+      if(!/^\/(?![\/\\])[A-Za-z0-9\-._~\/?=&%]*$/.test(n) || /^\/login\b/.test(n)) return "";
+      try{ var u=new URL(n, location.origin); return u.origin===location.origin ? u.pathname+u.search : ""; }catch(e){ return ""; }
+    };
 
     // ---- Google sign-in (accounts an admin has already added) ----
     var GOOGLE_ID="{{ $s.googleClientID }}", gBusy=false;
@@ -518,15 +531,17 @@
     }
     window.openDashboard=function(){
       cookieAuth=true; el("signin").classList.add("hide"); el("dash").classList.remove("hide");
+      if(location.hash==="#queue"){ queueMode=true; setQueueBtn(); } // T31: from the check-in screen
       document.title="Admin - {{ $s.name }}"; el("dateFilter").value=""; curRef=""; el("refFilter").value=""; showTab("bookings"); window.scrollTo(0,0);
     };
     function skeleton(){ el("list").innerHTML='<div class="card" style="margin-top:18px;overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; }
 
     var toCompleteMode=false; // T28: showing pay-in-studio visits still to mark completed
     function setToComplete(n){ var b=el("toComplete"); b.textContent="To mark completed ("+(n||0)+")"; b.classList.toggle("hide",!n&&!toCompleteMode); }
-    function load(date){
+    function load(date, quiet){
       if(!authed()) return;
-      setMsg(""); skeleton();
+      if(queueMode) date=todayLocal(); // T31: today's queue
+      if(!quiet){ setMsg(""); skeleton(); }
       var url=api()+"/api/bookings"+(toCompleteMode?"?to_complete=1":(date?("?date="+encodeURIComponent(date)):""));
       return authFetch(url).then(function(r){
         if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
@@ -536,6 +551,7 @@
         el("toolbar").classList.remove("hide");
         setToComplete(d.to_complete);
         if(toCompleteMode){ renderToComplete(d.bookings||[]); return; }
+        if(queueMode){ renderQueue(d.bookings||[]); return; }
         render(d.bookings||[], date);
       }).catch(function(e){
         el("list").innerHTML="";
@@ -547,7 +563,7 @@
     var curRef="";
     function findRef(q){
       if(!authed()) return;
-      curRef=q; toCompleteMode=false; setMsg(""); skeleton();
+      curRef=q; toCompleteMode=false; queueMode=false; setQueueBtn(); setMsg(""); skeleton();
       return authFetch(api()+"/api/bookings?ref="+encodeURIComponent(q)).then(function(r){
         if(r.status===401){ throw new Error("Your sign-in has expired. Please sign in again."); }
         if(!r.ok){ throw new Error("Request failed ("+r.status+")."); }
@@ -605,49 +621,113 @@
         var active=g.filter(function(b){return b.status==="confirmed";}).length;
         wrap.innerHTML='<div class="dayhead">'+fmtDay(ds)+'<span class="cnt">'+active+' appointment'+(active===1?"":"s")+'</span></div>';
         var card=document.createElement("div"); card.className="card";
-        g.forEach(function(b){
-          var row=document.createElement("div"); row.className="bk"+(b.status!=="confirmed"?" cancelled":"");
-          var phone=(b.phone||"").replace(/[^0-9+]/g,"");
-          row.innerHTML=
-            '<div class="time">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
-            '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+(b.technician_name?' <span class="with">with '+esc(b.technician_name)+'</span>':'')+
-              (b.paid?(' <span class="badge ok">paid '+money(b.amount_cents)+'</span>'):'')+
-              (b.refunded?' <span class="badge">refunded</span>':'')+
-              (b.pay_in_studio&&!b.paid?' <span class="badge warn">pay in studio</span>':'')+
-              (b.pay_in_studio&&!b.paid&&b.promo_code?(' <span class="badge">promo '+esc(b.promo_code)+' -'+money(b.discount_cents)+'</span>'):'')+ // T29: take off at the till
-              (b.pay_in_studio&&!b.paid&&b.gift_cents>0?(' <span class="badge">gift card '+esc(b.gift_card_code||"")+' -'+money(b.gift_cents)+'</span>'):'')+
-              (b.completed_at?' <span class="badge ok">completed</span>':'')+
-              (b.no_show_at&&!b.completed_at?' <span class="badge off">no-show</span>':'')+
-              (b.status!=="confirmed"?'<span class="badge off">cancelled</span>':'')+'</div>'+
-            '<div class="who">'+(b.reference?('<span class="ref">'+esc(b.reference)+'</span> &middot; '):'')+esc(b.name)+' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'+(b.email?(' &middot; <a href="mailto:'+esc(b.email)+'">'+esc(b.email)+'</a>'):'')+'</div>'+
-            (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div>'+
-            '<div class="actions"></div>';
-          if(b.status==="confirmed"&&isUpcoming(b)){ // T27: move to another date, time or technician
-            var mv=document.createElement("button"); mv.className="btn ghost sm"; mv.type="button"; mv.textContent="Move";
-            mv.onclick=function(){ var open=row.nextElementSibling; if(open&&open.classList.contains("sb-move")){ open.remove(); return; }
-              var panel=document.createElement("div"); row.insertAdjacentElement("afterend",panel); SB.moveForm(b,panel); };
-            row.querySelector(".actions").appendChild(mv);
-          }
-          if(b.status==="confirmed"&&b.pay_in_studio&&!b.paid&&!b.completed_at&&!isUpcoming(b)){ // T28
-            var mc=document.createElement("button"); mc.className="btn sm"; mc.type="button"; mc.textContent="Mark completed";
-            mc.onclick=function(){ markCompleted(b, mc); };
-            row.querySelector(".actions").appendChild(mc);
-            if(!b.no_show_at){
-              var ns=document.createElement("button"); ns.className="btn ghost sm"; ns.type="button"; ns.textContent="No-show";
-              ns.onclick=function(){ markCompleted(b, ns, true); };
-              row.querySelector(".actions").appendChild(ns);
-            }
-          }
-          if(b.status==="confirmed"&&!b.completed_at){ // T29: a completed visit cannot be cancelled
-            var cx=document.createElement("button"); cx.className="btn danger"; cx.textContent="Cancel";
-            cx.onclick=function(){ cancel(b, cx); };
-            row.querySelector(".actions").appendChild(cx);
-          }
-          card.appendChild(row);
-        });
+        g.forEach(function(b){ card.appendChild(bookingRow(b)); });
         wrap.appendChild(card); list.appendChild(wrap);
       });
     }
+    // One booking row with its actions (the day list and T31's queue view share it).
+    function bookingRow(b, q){
+      var row=document.createElement("div"); row.className="bk"+(b.status!=="confirmed"?" cancelled":"");
+      var phone=(b.phone||"").replace(/[^0-9+]/g,"");
+      row.innerHTML=
+        '<div class="time">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
+        '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+(b.technician_name?' <span class="with">with '+esc(b.technician_name)+'</span>':'')+
+          (b.paid?(' <span class="badge ok">paid '+money(b.amount_cents)+'</span>'):'')+
+          (b.refunded?' <span class="badge">refunded</span>':'')+
+          (b.pay_in_studio&&!b.paid?' <span class="badge warn">pay in studio</span>':'')+
+          (b.pay_in_studio&&!b.paid&&b.promo_code?(' <span class="badge">promo '+esc(b.promo_code)+' -'+money(b.discount_cents)+'</span>'):'')+ // T29: take off at the till
+          (b.pay_in_studio&&!b.paid&&b.gift_cents>0?(' <span class="badge">gift card '+esc(b.gift_card_code||"")+' -'+money(b.gift_cents)+'</span>'):'')+
+          (b.completed_at?' <span class="badge ok">completed</span>':'')+
+          (b.no_show_at&&!b.completed_at?' <span class="badge off">no-show</span>':'')+
+          (b.status!=="confirmed"?'<span class="badge off">cancelled</span>':'')+
+          (b.walk_in?' <span class="badge">walk-in</span>':'')+'</div>'+arrivalLine(b, q)+ // T31
+        '<div class="who">'+(b.reference?('<span class="ref">'+esc(b.reference)+'</span> &middot; '):'')+esc(b.name)+' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'+(b.email?(' &middot; <a href="mailto:'+esc(b.email)+'">'+esc(b.email)+'</a>'):'')+'</div>'+
+        (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+'</div>'+
+        '<div class="actions"></div>';
+      if(q&&b.status==="confirmed"&&!b.completed_at&&!b.started_at){ // T31: the desk, from the queue
+        var ck=document.createElement("button"); ck.className="btn sm"; ck.type="button"; ck.textContent=b.arrived_at?"Start":"Check in";
+        ck.onclick=function(){ checkinAction(b, ck, b.arrived_at?"start":"arrive"); };
+        row.querySelector(".actions").appendChild(ck);
+      }
+      if(b.status==="confirmed"&&isUpcoming(b)){ // T27: move to another date, time or technician
+        var mv=document.createElement("button"); mv.className="btn ghost sm"; mv.type="button"; mv.textContent="Move";
+        mv.onclick=function(){ var open=row.nextElementSibling; if(open&&open.classList.contains("sb-move")){ open.remove(); return; }
+          var panel=document.createElement("div"); row.insertAdjacentElement("afterend",panel); SB.moveForm(b,panel); };
+        row.querySelector(".actions").appendChild(mv);
+      }
+      if(b.status==="confirmed"&&b.pay_in_studio&&!b.paid&&!b.completed_at&&!isUpcoming(b)){ // T28
+        var mc=document.createElement("button"); mc.className="btn sm"; mc.type="button"; mc.textContent="Mark completed";
+        mc.onclick=function(){ markCompleted(b, mc); };
+        row.querySelector(".actions").appendChild(mc);
+        if(!b.no_show_at){
+          var ns=document.createElement("button"); ns.className="btn ghost sm"; ns.type="button"; ns.textContent="No-show";
+          ns.onclick=function(){ markCompleted(b, ns, true); };
+          row.querySelector(".actions").appendChild(ns);
+        }
+      }
+      if(b.status==="confirmed"&&!b.completed_at){ // T29: a completed visit cannot be cancelled
+        var cx=document.createElement("button"); cx.className="btn danger"; cx.textContent="Cancel";
+        cx.onclick=function(){ cancel(b, cx); };
+        row.querySelector(".actions").appendChild(cx);
+      }
+      return row;
+    }
+
+    // ---- T31: arrivals (front-desk check-in) and today's queue ----
+    var queueMode=false;
+    function isoTime(iso){ var d=new Date(iso); return minLabel(d.getHours()*60+d.getMinutes()); }
+    function minsSince(iso){ return Math.max(0, Math.floor((Date.now()-Date.parse(iso))/60000)); }
+    function todayLocal(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+    function nowMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+    function queueState(b){
+      if(b.completed_at||b.no_show_at) return "done";
+      if(b.started_at) return "progress";
+      if(b.arrived_at) return "waiting";
+      return (b.date<todayLocal()||(b.date===todayLocal()&&b.start_min<=nowMin()))?"late":"coming";
+    }
+    // What the desk recorded: the arrival (evidence for Mark completed), the wait, the start.
+    function arrivalLine(b, q){
+      if(b.status!=="confirmed") return "";
+      var st=queueState(b);
+      if(b.started_at&&st!=="done") return '<div class="arr prog">In progress since '+isoTime(b.started_at)+' ('+minsSince(b.started_at)+' min)</div>';
+      if(b.arrived_at&&st==="waiting") return '<div class="arr here">Here - waiting '+minsSince(b.arrived_at)+' min, since '+isoTime(b.arrived_at)+'</div>';
+      if(b.arrived_at) return '<div class="arr">Arrived '+isoTime(b.arrived_at)+'</div>';
+      if(q&&st==="late"&&b.date===todayLocal()){ var late=nowMin()-b.start_min; return '<div class="arr late">Not arrived'+(late>0?' - '+late+' min past the start':'')+'</div>'; }
+      return "";
+    }
+    function checkinAction(b, btn, what){
+      var label=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      authFetch(api()+"/api/checkin/"+what,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.id})})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,d:d}; }); })
+        .then(function(res){ if(!res.ok){ btn.disabled=false; btn.textContent=label; setMsg((res.d&&res.d.error)||"Could not update it.", true); return; } reloadBookings(); })
+        .catch(function(){ btn.disabled=false; btn.textContent=label; setMsg("Network error", true); });
+    }
+    function renderQueue(bookings){
+      var groups={waiting:[],progress:[],late:[],coming:[],done:[]};
+      bookings.filter(function(b){ return b.status==="confirmed"; }).forEach(function(b){ groups[queueState(b)].push(b); });
+      groups.waiting.sort(function(a,b){ return Date.parse(a.arrived_at)-Date.parse(b.arrived_at); });
+      var T={waiting:"Waiting",progress:"In progress",late:"Not arrived",coming:"Coming up today",done:"Done today"};
+      var list=el("list"); list.innerHTML="";
+      var n=groups.waiting.length;
+      setMsg("Today's queue: "+(n?(n+" client"+(n===1?" is":"s are")+" here and waiting."):"nobody is waiting right now.")+" Updates every 30 seconds.");
+      ["waiting","progress","late","coming","done"].forEach(function(k){
+        if(!groups[k].length) return;
+        var wrap=document.createElement("div"); wrap.className="daygroup";
+        wrap.innerHTML='<div class="dayhead">'+T[k]+'<span class="cnt">'+groups[k].length+'</span></div>';
+        var card=document.createElement("div"); card.className="card";
+        groups[k].forEach(function(b){ var r=bookingRow(b, true); r.classList.add("q-"+k); card.appendChild(r); });
+        wrap.appendChild(card); list.appendChild(wrap);
+      });
+      if(!list.children.length) list.innerHTML='<div class="card empty" style="margin-top:14px"><b>Nothing booked today</b>Walk-ins checked in at the desk show up here.</div>';
+    }
+    // Refresh the queue about every 30 seconds while it is on screen (never over an open form).
+    function queueTick(){
+      if(!queueMode||curTab!=="bookings"||!authed()||document.hidden) return;
+      if(!el("sbPanel").classList.contains("hide")||document.querySelector(".sb-move")) return;
+      load(undefined, true);
+    }
+    setInterval(queueTick, 30000);
+    document.addEventListener("visibilitychange",function(){ if(!document.hidden) queueTick(); });
 
     function money(c){ c=c||0; return "$"+(c%100===0?(c/100):(c/100).toFixed(2)); }
     // T27: staff bookings + moves (shared form in partials/staff-booking.html).
@@ -1676,10 +1756,12 @@
       else loadAccounts();
     };
 
-    el("dateFilter").onchange=function(){ curRef=""; toCompleteMode=false; el("refFilter").value=""; load(el("dateFilter").value||undefined); };
-    el("toComplete").onclick=function(){ curRef=""; toCompleteMode=true; el("refFilter").value=""; el("dateFilter").value=""; load(); };
+    function setQueueBtn(){ el("queueBtn").classList.toggle("on", queueMode); el("queueBtn").setAttribute("aria-pressed", String(queueMode)); }
+    el("queueBtn").onclick=function(){ curRef=""; toCompleteMode=false; queueMode=true; setQueueBtn(); el("refFilter").value=""; el("dateFilter").value=""; load(); };
+    el("dateFilter").onchange=function(){ curRef=""; toCompleteMode=false; queueMode=false; setQueueBtn(); el("refFilter").value=""; load(el("dateFilter").value||undefined); };
+    el("toComplete").onclick=function(){ curRef=""; toCompleteMode=true; queueMode=false; setQueueBtn(); el("refFilter").value=""; el("dateFilter").value=""; load(); };
     el("newBkBtn").onclick=function(){ SB.newForm(el("sbPanel")); el("sbPanel").scrollIntoView({block:"nearest"}); };
-    el("upcoming").onclick=function(){ curRef=""; toCompleteMode=false; el("refFilter").value=""; el("dateFilter").value=""; load(); };
+    el("upcoming").onclick=function(){ curRef=""; toCompleteMode=false; queueMode=false; setQueueBtn(); el("refFilter").value=""; el("dateFilter").value=""; load(); };
     el("refForm").onsubmit=function(e){
       e.preventDefault();
       var q=el("refFilter").value.trim();
@@ -1708,7 +1790,8 @@
     // A password-reset link always gets the form.
     if(new URLSearchParams(location.search).get("reset")) signedOut();
     else fetch(api()+"/api/auth/me",{credentials:"include"}).then(function(r){ return r.ok?r.json():null; }).then(function(me){
-      if(me && me.role==="admin") window.openDashboard();
+      if(me && !me.must_reset && (me.role==="admin"||me.role==="technician") && window.nextPath()) location.href=window.nextPath(); // T31
+      else if(me && me.role==="admin") window.openDashboard();
       else if(me && me.role==="technician") location.href="/staff/";
       else signedOut();
     }).catch(function(){ signedOut(); });

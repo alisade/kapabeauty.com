@@ -22,6 +22,12 @@
     .rangelbl{font-weight:600;font-size:15px;min-width:168px;text-align:center}
     .glance{font-size:15px;color:var(--muted);margin-bottom:12px}.glance b{color:var(--ink);font-weight:600}
     .daygroup:first-child{margin-top:0}
+    /* T31: who is here (front-desk check-in) */
+    .bk .arr{font-size:14px;font-weight:600;color:var(--muted);margin-top:4px}
+    .bk.here{background:#F1F6F2;box-shadow:inset 4px 0 0 var(--ok)}.bk.here .arr{color:var(--ok)}
+    .bk.inprog{box-shadow:inset 4px 0 0 var(--accent)}.bk.inprog .arr{color:var(--accent)}
+    .bk.late .arr{color:var(--err)}
+    .badge.here{background:var(--ok);border-color:var(--ok);color:#fff}
     .bk .cnotes{white-space:pre-line;border-left:3px solid var(--accent)}.bk .cnotes b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:normal}
     @media (max-width:640px){.picker,.picker select{width:100%}.step{width:100%;margin:0;justify-content:space-between}.controls{justify-content:space-between}.seg button{min-height:40px}.step button{width:44px;height:44px}}
   </style>
@@ -31,6 +37,7 @@
     <a class="brand" href="/" title="Go to the website">{{ if $s.avatar }}<img src="{{ $s.avatar }}" alt="">{{ end }}<b>La Belle</b></a>
     <nav aria-label="Account">
       <a href="/login/" class="hide" id="toAdmin">Admin</a>
+      <a href="/checkin/">Check-in</a>
       <a href="/">Website</a>
       <button type="button" id="signout">Sign out</button>
     </nav>
@@ -89,10 +96,10 @@
     function range(){ return view==="day" ? {from:cursor,to:cursor} : {from:weekStart(cursor),to:addDays(weekStart(cursor),6)}; }
     function rangeLabel(){ if(view==="day") return fmtDay(cursor); var ws=weekStart(cursor); return fmtShort(ws)+" - "+fmtShort(addDays(ws,6)); }
 
-    function load(){
+    function load(quiet){
       var r=range();
       el("rangeLbl").textContent=rangeLabel();
-      el("list").innerHTML='<div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; el("glance").innerHTML=""; msg("");
+      if(!quiet){ el("list").innerHTML='<div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; el("glance").innerHTML=""; msg(""); }
       var q="from="+r.from+"&to="+r.to+(adminTech?("&technician="+encodeURIComponent(adminTech)):"");
       fetch(API+"/api/schedule?"+q,{credentials:"include"})
         .then(function(res){ if(res.status===401){ location.href="/login/"; throw 0; } if(!res.ok) throw new Error("Could not load your schedule."); return res.json(); })
@@ -132,15 +139,22 @@
         });
         appts.forEach(function(b){
           var phone=(b.phone||"").replace(/[^0-9+]/g,"");
-          var row=document.createElement("div"); row.className="bk";
+          var arr=arrival(b, ds);
+          var row=document.createElement("div"); row.className="bk"+(arr.cls?" "+arr.cls:"");
           row.innerHTML='<div class="time">'+minLabel(b.start_min)+'<span class="dur">'+durLabel(b.duration_min)+'</span></div>'+
             '<div class="info"><div class="svc"><span>'+esc(b.service_label)+'</span>'+((me&&me.role==="admin"&&!adminTech&&b.technician_name)?('<span class="with">with '+esc(b.technician_name)+'</span>'):'')+
               (b.pay_in_studio?' <span class="badge warn">pay in studio</span>':'')+
               (b.pay_in_studio&&!b.paid&&b.promo_code?(' <span class="badge">promo '+esc(b.promo_code)+' -'+money(b.discount_cents)+'</span>'):'')+ // T29
-              (b.pay_in_studio&&!b.paid&&b.gift_cents>0?(' <span class="badge">gift card -'+money(b.gift_cents)+'</span>'):'')+'</div>'+
+              (b.pay_in_studio&&!b.paid&&b.gift_cents>0?(' <span class="badge">gift card -'+money(b.gift_cents)+'</span>'):'')+
+              (b.walk_in?' <span class="badge">walk-in</span>':'')+(arr.badge||'')+'</div>'+(arr.line||'')+
             '<div class="who">'+esc(b.name)+(b.phone?(' &middot; <a href="tel:'+phone+'">'+esc(b.phone)+'</a>'):'')+'</div>'+
             (b.notes?('<div class="notes">'+esc(b.notes)+'</div>'):'')+
             (b.client_notes?('<div class="notes cnotes"><b>About the client</b>'+esc(b.client_notes)+'</div>'):'')+'</div><div class="actions"></div>'; // T30: notes the studio keeps on this client
+          if(arr.cls==="here"&&(!me||me.role!=="technician"||b.technician_id===me.technician_id)){ // T31: start the visit
+            var sb=document.createElement("button"); sb.className="btn sm"; sb.type="button"; sb.textContent="Start";
+            sb.onclick=function(){ startVisit(b, sb); };
+            row.querySelector(".actions").appendChild(sb);
+          }
           if(SB&&isUpcoming(b)){ // T27: technicians move their own bookings, within their own calendar
             var mv=document.createElement("button"); mv.className="btn ghost sm"; mv.type="button"; mv.textContent="Move";
             mv.onclick=function(){ var open=row.nextElementSibling; if(open&&open.classList.contains("sb-move")){ open.remove(); return; }
@@ -154,6 +168,33 @@
       if(!any){ list.innerHTML='<div class="card empty"><b>No appointments</b>'+(view==="day"?"Nothing is booked for this day.":"Nothing is booked this week.")+'</div>'; }
       if(msgAfter){ msg(msgAfter); msgAfter=""; }
     }
+
+    // ---- T31: arrivals from the front-desk check-in ----
+    function isoTime(iso){ var d=new Date(iso); return minLabel(d.getHours()*60+d.getMinutes()); }
+    function minsSince(iso){ return Math.max(0, Math.floor((Date.now()-Date.parse(iso))/60000)); }
+    function arrival(b, ds){
+      if(b.started_at) return {cls:"inprog", line:'<div class="arr">In progress since '+isoTime(b.started_at)+'</div>'};
+      if(b.arrived_at) return {cls:"here", badge:' <span class="badge here">Here - waiting '+minsSince(b.arrived_at)+' min</span>', line:'<div class="arr">Checked in at '+isoTime(b.arrived_at)+'</div>'};
+      var d=new Date();
+      if(ds===todayStr()&&b.start_min<=d.getHours()*60+d.getMinutes()&&b.end_min>d.getHours()*60+d.getMinutes()-60) return {cls:"late", line:'<div class="arr">Not arrived yet</div>'};
+      return {};
+    }
+    function startVisit(b, btn){
+      btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      fetch(API+"/api/checkin/start",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.id})})
+        .then(function(r){ if(r.status===401){ location.href="/login/"; throw 0; } return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||"Could not start it."); }); })
+        .then(function(){ load(true); })
+        .catch(function(e){ btn.disabled=false; btn.textContent="Start"; if(e) msg(e.message||"Could not start it.", true); });
+    }
+    // Today's view refreshes about every 30 seconds while it is on screen, so arrivals show up
+    // (never while a booking form is open).
+    function tick(){
+      if(!me||document.hidden||view!=="day"||cursor!==todayStr()) return;
+      if(!el("sbPanel").classList.contains("hide")||document.querySelector(".sb-move")) return;
+      load(true);
+    }
+    setInterval(tick, 30000);
+    document.addEventListener("visibilitychange",function(){ if(!document.hidden) tick(); });
 
     // ---- boot: verify session ----
     fetch(API+"/api/auth/me",{credentials:"include"})

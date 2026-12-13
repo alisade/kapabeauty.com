@@ -1,0 +1,568 @@
+{{- $s := site.Data.studio -}}
+<!DOCTYPE html>
+<html lang="{{ site.LanguageCode | default "en-us" }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Check-in - {{ $s.name }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Check-in">
+  <meta name="theme-color" content="#F6F1EB">
+  <meta name="format-detection" content="telephone=no">
+{{ partial "team-head.html" . }}
+  <style>
+    /* T31: front-desk check-in. Full screen, one question per step, big targets (>= 56px). */
+    html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+    body{font-size:20px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation}
+    button,a.kb{-webkit-user-select:none;user-select:none}
+    .app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+      padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background:radial-gradient(120% 70% at 85% -10%,#EFE4D8 0,transparent 60%),radial-gradient(90% 60% at -10% 110%,#EFE6DC 0,transparent 55%),var(--bg)}
+    :focus-visible{outline:3px solid var(--accent)!important;outline-offset:3px}
+    .q:focus,.q:focus-visible{outline:none!important}
+
+    /* top bar: brand, progress, start over */
+    .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 28px}
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .brand img{width:46px;height:46px;border-radius:50%;border:1px solid var(--edge);flex:0 0 auto}
+    .brand b{font-family:var(--serif);font-size:22px;font-weight:700;white-space:nowrap}
+    .prog{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:180px}
+    .prog-t{font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+    .dots{display:flex;gap:6px}
+    .dots i{width:30px;height:5px;border-radius:3px;background:var(--line)}
+    .dots i.on{background:var(--accent)}
+    .prog.off{visibility:hidden}
+    .top .kb{justify-self:end}
+
+    /* buttons */
+    .kb{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;border:2px solid var(--edge);background:var(--card);color:var(--ink);
+      font:inherit;font-size:18px;font-weight:600;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .08s}
+    .kb:active{transform:scale(.98)}
+    .kb:hover{border-color:var(--accent);color:var(--accent)}
+    .kb.primary{min-height:72px;padding:0 44px;font-size:22px;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 10px 26px rgba(110,26,30,.22)}
+    .kb.primary:hover{background:#561317;border-color:#561317;color:#fff}
+    .kb.wide{width:100%}
+    .kb[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+    .kb svg{flex:0 0 auto}
+    .spin{width:22px;height:22px;border-width:3px}
+
+    /* stage */
+    .stage{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:8px 28px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    .step{margin:auto;width:100%;max-width:1040px;padding:8px 0 16px;animation:rise .28s ease-out}
+    @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .q{font-family:var(--serif);font-size:clamp(30px,4.4vw,48px);font-weight:700;line-height:1.12;letter-spacing:-.01em;text-align:center;outline:0}
+    .eyebrow{text-align:center;color:var(--accent);font-size:15px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px}
+    .sub{text-align:center;color:var(--muted);font-size:20px;margin-top:10px}
+    .actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+    .alert{margin:18px auto 0;max-width:640px;padding:16px 22px;border-radius:16px;border:2px solid var(--err-line);background:#FBF1EF;color:var(--err);font-size:19px;font-weight:600;text-align:center}
+    .alert:empty{display:none}
+
+    /* step 1 */
+    .choice{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:34px}
+    .big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:300px;padding:30px 26px;border-radius:28px;border:2px solid var(--line);background:var(--card);color:var(--ink);
+      font:inherit;text-align:center;cursor:pointer;box-shadow:0 14px 40px rgba(20,18,16,.08);transition:border-color .15s,transform .08s,box-shadow .15s}
+    .big:hover{border-color:var(--accent)}
+    .big:active{transform:scale(.985)}
+    .big .ico{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
+    .big .t{font-family:var(--serif);font-size:clamp(26px,3.2vw,36px);font-weight:700;line-height:1.15}
+    .big .s{color:var(--muted);font-size:18px;max-width:22em}
+    .big .tx{display:flex;flex-direction:column;align-items:center;gap:8px}
+    .big.walk{background:var(--accent);border-color:var(--accent);color:#fff}
+    .big.walk .ico{background:rgba(255,255,255,.16);color:#fff}
+    .big.walk .s{color:rgba(255,255,255,.82)}
+    .staffline{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 6px;margin-top:22px;color:var(--muted);font-size:15px}
+    .staffline a{display:inline-flex;align-items:center;min-height:56px;padding:0 12px;color:var(--muted);font-weight:600}
+
+    /* phone + number pad */
+    .ph{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px;max-width:520px;margin:0 auto}
+    .ph .q{margin-bottom:2px}
+    .ph input.disp{width:100%;min-height:80px;border:2px solid var(--edge);border-radius:20px;background:#fff;color:var(--ink);font:inherit;font-size:40px;font-weight:600;letter-spacing:.04em;text-align:center;padding:0 16px;caret-color:var(--accent)}
+    .ph input.disp:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px rgba(110,26,30,.12)}
+    .disp::placeholder{color:#B9AC9E}
+    .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:420px}
+    .key{height:clamp(62px,8.2vh,92px);border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:32px;font-weight:600;cursor:pointer;display:grid;place-items:center;box-shadow:0 3px 0 var(--line);transition:background .1s,transform .06s}
+    .key:active{transform:translateY(2px);box-shadow:none;background:var(--tint)}
+    .key.fn{font-size:18px;color:var(--muted)}
+    .kbd{border:0;background:none;color:var(--muted);font:inherit;font-size:16px;font-weight:600;min-height:56px;padding:0 14px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+
+    /* booked client: their bookings */
+    .appts{display:grid;gap:14px;max-width:760px;margin:26px auto 0}
+    .appt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 22px;padding:20px 24px;border-radius:22px;border:2px solid var(--line);background:var(--card);box-shadow:0 8px 26px rgba(20,18,16,.06)}
+    .appt .tm{font-family:var(--serif);font-size:32px;font-weight:700;color:var(--accent);white-space:nowrap}
+    .appt .wh{font-size:21px;font-weight:600;line-height:1.3}
+    .appt .nt{display:block;color:var(--muted);font-size:17px;font-weight:500;margin-top:3px}
+
+    /* tiles: services, technicians */
+    .cats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:22px 0 18px}
+    .step-service{max-width:1120px}
+    .chip{min-height:56px;padding:0 20px;border-radius:999px;border:2px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:18px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+    .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+    .tile{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;min-height:96px;padding:16px 20px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--ink);
+      font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(20,18,16,.05);transition:border-color .15s,transform .08s}
+    .tile:hover{border-color:var(--accent)}
+    .tile:active{transform:scale(.985)}
+    .tile .n{font-size:20px;font-weight:600;line-height:1.25}
+    .tile .m{color:var(--muted);font-size:17px}
+    .tile.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(110,26,30,.14)}
+    .techs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:26px}
+    .tech{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:104px}
+    .tech .av{width:60px;height:60px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:var(--tint);color:var(--accent);font-family:var(--serif);font-size:26px;font-weight:700;object-fit:cover}
+    .tech .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .tech .w{font-size:18px;font-weight:600;color:var(--muted)}
+    .tech .w.now{color:var(--ok)}
+    .tech.any{grid-column:1 / -1;min-height:112px;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 12px 30px rgba(110,26,30,.2)}
+    .tech.any .av{background:rgba(255,255,255,.16);color:#fff}
+    .tech.any .w,.tech.any .w.now{color:rgba(255,255,255,.9)}
+    .tech.any .n{font-size:24px}
+    .tech.off{background:var(--well);border-style:dashed;box-shadow:none;cursor:not-allowed;color:var(--muted)}
+    .tech.off .av{filter:grayscale(1);opacity:.6}
+    .tech.off:hover{border-color:var(--line)}
+
+    /* forms */
+    .form{display:grid;gap:8px;max-width:620px;margin:22px auto 0}
+    .form label{font-size:17px;font-weight:600;color:var(--muted);margin-top:10px}
+    .form label span{font-weight:500}
+    .form input.big-in{width:100%;min-height:72px;border:2px solid var(--edge);border-radius:18px;background:#fff;color:var(--ink);font:inherit;font-size:26px;padding:0 20px}
+    .form input.big-in:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px rgba(110,26,30,.12)}
+    .form .why{color:var(--muted);font-size:16px}
+    .form .kb.primary{margin-top:18px}
+    .notice{max-width:620px;margin:18px auto 0;padding:14px 18px;border-radius:16px;background:var(--tint);border:2px solid #EBD3CC;font-size:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+
+    /* confirm + done + fully booked */
+    .card2{max-width:680px;margin:26px auto 0;padding:28px 30px;border-radius:26px;background:var(--card);border:2px solid var(--line);box-shadow:0 14px 40px rgba(20,18,16,.08);text-align:center}
+    .card2 .main{font-family:var(--serif);font-size:clamp(26px,3vw,34px);font-weight:700;line-height:1.2}
+    .card2 .with{font-size:22px;margin-top:6px}
+    .card2 .wait{display:inline-block;margin-top:16px;padding:10px 22px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:21px;font-weight:700}
+    .card2 .wait.now{background:#E8F1EC;color:var(--ok)}
+    .card2 .meta{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 20px;margin-top:18px;color:var(--muted);font-size:18px}
+    .card2 .meta b{color:var(--ink);font-weight:600}
+    .tick{width:104px;height:104px;border-radius:50%;margin:0 auto 22px;display:grid;place-items:center;background:var(--ok);color:#fff;box-shadow:0 14px 34px rgba(47,107,74,.28);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+    @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+    .lead{text-align:center;font-size:clamp(24px,2.8vw,30px);font-weight:600;margin-top:12px}
+    .bar{height:6px;max-width:360px;margin:30px auto 0;border-radius:3px;background:var(--line);overflow:hidden}
+    .bar i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left;animation:drain linear forwards}
+    @keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+    .nexttime{font-family:var(--serif);font-size:clamp(30px,3.6vw,42px);font-weight:700;color:var(--accent);line-height:1.2;margin-top:8px}
+
+    /* bottom bar */
+    .bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 28px 16px;min-height:82px}
+    .bottom .hint{color:var(--muted);font-size:15px;text-align:right}
+    .hidev{visibility:hidden}
+
+    /* landscape iPad and wider: the number pad beside the question */
+    @media (min-width:900px) and (min-aspect-ratio:1/1){
+      .ph{grid-template-columns:minmax(0,1fr) 400px;max-width:1000px;align-items:center;column-gap:56px;justify-items:stretch}
+      .ph .ph-l{display:grid;gap:18px;justify-items:center}
+      .ph .q{text-align:center}
+      .pad{grid-row:1 / span 2;grid-column:2}
+      .tiles{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+      .step-service .q{font-size:40px}
+      .step-service .cats{gap:8px;margin:18px 0 16px}
+      .step-service .chip{padding:0 17px;font-size:17px}
+      .step-service .tile{min-height:88px;padding:14px 16px}
+      .step-service .tile .n{font-size:18px}.step-service .tile .m{font-size:16px}
+    }
+    @media (max-height:860px){
+      .big{min-height:250px}
+      .choice{margin-top:26px}
+    }
+    /* phones */
+    @media (max-width:640px){
+      body{font-size:18px}
+      .top{padding:10px 14px;grid-template-columns:auto 1fr auto}
+      .brand b{display:none}.brand img{width:40px;height:40px}
+      .prog{min-width:0}.dots i{width:18px}.prog-t{font-size:12px;letter-spacing:.08em}
+      .kb{padding:0 18px;font-size:17px}
+      .kb.primary{font-size:20px;padding:0 28px}
+      .stage{padding:4px 16px 8px}
+      .q{font-size:29px}
+      .sub{font-size:18px}
+      .choice{grid-template-columns:1fr;gap:14px;margin-top:22px}
+      .big{min-height:0;padding:22px 18px;flex-direction:row;text-align:left;justify-content:flex-start;gap:16px;border-radius:22px}
+      .big .ico{width:64px;height:64px;flex:0 0 auto}
+      .big .ico svg{width:34px;height:34px}
+      .big .t{font-size:24px}.big .s{font-size:16px}
+      .big .tx{align-items:flex-start;gap:4px}
+      .cats{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:16px -16px 12px;padding:0 16px;scrollbar-width:none}
+      .cats::-webkit-scrollbar{display:none}
+      .tiles{grid-template-columns:1fr 1fr;gap:10px}
+      .tile{min-height:88px;padding:12px 14px;border-radius:16px}
+      .tile .n{font-size:16px}.tile .m{font-size:14px}
+      .techs{grid-template-columns:1fr;gap:10px;margin-top:18px}
+      .tech{min-height:84px}
+      .tech .av{width:50px;height:50px;font-size:22px}
+      .ph input.disp{font-size:32px;min-height:72px}
+      .pad{gap:10px}
+      .key{font-size:28px;height:clamp(58px,7.6vh,72px)}
+      .appt{grid-template-columns:1fr;text-align:center;justify-items:center;padding:18px}
+      .appt .kb{width:100%}
+      .card2{padding:22px 18px}
+      .form input.big-in{font-size:22px;min-height:64px}
+      .bottom{padding:8px 14px 12px;min-height:72px}
+      .bottom .hint{display:none}
+      .tick{width:88px;height:88px}
+      .prog .pm{display:none}
+      .nexttime{font-size:27px}
+    }
+    @media (prefers-reduced-motion:reduce){.step,.tick{animation:none}.bar i{animation-duration:0s!important}}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="top">
+      <div class="brand">{{ if $s.avatar }}<img src="{{ $s.avatar }}" alt="">{{ end }}<b>La Belle</b></div>
+      <div class="prog off" id="prog" aria-hidden="true"><span class="prog-t" id="progT"></span><span class="dots" id="dots"></span></div>
+      <button class="kb" type="button" id="restart" aria-label="Start over">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/></svg>Start over</button>
+    </header>
+    <main class="stage" id="stage" aria-live="polite"></main>
+    <footer class="bottom" id="bottom">
+      <button class="kb" type="button" id="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Back</button>
+      <span class="hint" id="hint"></span>
+    </footer>
+  </div>
+
+  <script>
+  (function(){
+    var API="{{ $s.bookingApiURL }}".replace(/\/+$/,"");
+    var IDLE_MS=60000, DONE_MS=6000, CACHE_MS=60000;
+    var el=function(id){return document.getElementById(id)};
+    var stage=el("stage");
+    var me=null, today=null, todayAt=0, todayReq=null, lastTouch=Date.now(), doneTimer=null;
+    var FLOW={booked:["phone","bookings"], walkin:["service","tech","phone","name","confirm"]};
+    var S=fresh();
+    function fresh(){ return {step:"loading", hist:[], mode:"", phone:"", lookup:null, svc:null, cat:"", tech:"any", name:"", email:"", known:null, todays:[], result:null, next:null, busy:false, err:"", kbd:false}; }
+
+    // ---- small helpers ----
+    function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+    function digits(s){ return String(s||"").replace(/\D/g,""); }
+    function fmtPhone(d){
+      if(!d) return "";
+      if(d.length<=3) return "("+d;
+      if(d.length<=6) return "("+d.slice(0,3)+") "+d.slice(3);
+      return "("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6,10);
+    }
+    function dur(m){ var h=Math.floor(m/60), mm=m%60; return (h?h+" hr":"")+(h&&mm?" ":"")+(mm?mm+" min":""); }
+    function waitLabel(m){
+      if(m==null) return "Fully booked today";
+      if(m<=5) return "Now";
+      m=Math.round(m/5)*5;
+      if(m<60) return "~"+m+" min";
+      var h=Math.floor(m/60), mm=m%60; return "~"+h+" hr"+(mm?" "+mm+" min":"");
+    }
+    function waitLong(m){ if(m==null) return ""; if(m<=5) return "Ready now"; return "About "+waitLabel(m).slice(1)+" wait"; }
+    function first(n){ return String(n||"").trim().split(/\s+/)[0]||""; }
+    function validEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+    function svcById(id){ var l=(today&&today.services)||[]; for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i]; return null; }
+    function techById(id){ var l=(today&&today.technicians)||[]; for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i]; return null; }
+    function chosenWait(){ if(!today||!S.svc) return null; if(S.tech==="any") return today.any[S.svc.id]; var t=techById(S.tech); return t?t.waits[S.svc.id]:null; }
+    var ICON={
+      cal:'<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M16 2.8v3.4M8 2.8v3.4M3 9.5h18"/><polyline points="8.5 15 11 17.5 15.5 13"/></svg>',
+      walk:'<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3.5h5.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H13"/><path d="M4 12h10"/><polyline points="10 8 14 12 10 16"/></svg>',
+      tick:'<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+      del:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><line x1="17" y1="9" x2="12" y2="14"/><line x1="12" y1="9" x2="17" y2="14"/></svg>',
+      star:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>'
+    };
+
+    // ---- API: the staff session cookie; a 401 at any point shows the sign-in screen ----
+    function call(path, body){
+      var o=body?{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{credentials:"include"};
+      return fetch(API+path,o).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if(r.status===401){ signin(true); throw {silent:true}; }
+          return {ok:r.ok,status:r.status,d:d};
+        });
+      },function(){ throw {msg:"We can't reach the booking system. Check the internet connection and try again."}; });
+    }
+    function fail(e, fallback){ if(e&&e.silent) return; S.busy=false; S.err=(e&&e.msg)||fallback||"Something went wrong. Please try again."; render(); }
+    function loadToday(force){
+      if(!force && today && Date.now()-todayAt<CACHE_MS) return Promise.resolve(today);
+      if(todayReq) return todayReq;
+      todayReq=call("/api/checkin/today").then(function(r){
+        todayReq=null;
+        if(!r.ok) throw {msg:(r.d&&r.d.error)||"We couldn't load today's services."};
+        today=r.d; todayAt=Date.now(); return today;
+      },function(e){ todayReq=null; throw e; });
+      return todayReq;
+    }
+
+    // ---- navigation ----
+    function go(step){ S.hist.push(S.step); S.step=step; S.err=""; S.busy=false; render(); }
+    function back(){ if(!S.hist.length) return reset(); S.step=S.hist.pop(); S.err=""; S.busy=false; render(); }
+    function reset(){ clearTimeout(doneTimer); if(S.step==="signin"||S.step==="loading") return; S=fresh(); S.step="welcome"; render(); }
+    function signin(expired){ clearTimeout(doneTimer); S=fresh(); S.step="signin"; S.expired=!!expired; render(); }
+
+    // ---- rendering ----
+    function render(){
+      clearTimeout(doneTimer);
+      var f=FLOW[S.mode]||[], i=f.indexOf(S.step);
+      el("prog").classList.toggle("off", i<0);
+      if(i>=0){
+        el("progT").innerHTML='<span class="pm">'+(S.mode==="walkin"?"Walk-in":"Appointment")+' - </span>Step '+(i+1)+' of '+f.length;
+        var d=""; for(var k=0;k<f.length;k++) d+='<i class="'+(k<=i?"on":"")+'"></i>'; el("dots").innerHTML=d;
+      }
+      var noBack=["welcome","loading","signin","done","offline"].indexOf(S.step)>=0;
+      el("back").classList.toggle("hidev", noBack);
+      el("restart").classList.toggle("hidev", S.step==="signin"||S.step==="loading");
+      el("hint").textContent=S.mode==="walkin"&&!noBack?"Pay at the studio. No card needed.":"";
+      var h=(VIEWS[S.step]||VIEWS.loading)();
+      stage.innerHTML='<section class="step step-'+S.step+'">'+h+'</section>';
+      stage.scrollTop=0;
+      var after=AFTER[S.step]; if(after) after();
+      var q=stage.querySelector("[data-focus]")||stage.querySelector(".q");
+      if(q){ if(q.classList.contains("q")) q.setAttribute("tabindex","-1"); try{ q.focus({preventScroll:true}); }catch(e){} }
+    }
+    function alertBox(){ return '<div class="alert" role="alert">'+esc(S.err)+'</div>'; }
+    function busyBtn(label){ return S.busy?'<span class="spin" aria-hidden="true"></span> One moment':label; }
+
+    var VIEWS={
+      loading:function(){ return '<p class="sub">Loading...</p>'; },
+      offline:function(){ return '<h1 class="q">We can\'t reach the booking system</h1><p class="sub">Check the internet connection, then try again.</p><div class="actions"><button class="kb primary" data-act="boot">Try again</button></div>'; },
+      signin:function(){
+        return '<p class="eyebrow">Front desk</p><h1 class="q">'+(S.expired?"Your sign-in has expired":"Check-in")+'</h1>'+
+          '<p class="sub">'+(S.expired?"Please sign in again to keep checking clients in.":"Sign in with your staff account to start checking clients in.")+'</p>'+
+          '<div class="actions"><a class="kb primary" href="/login/?next=%2Fcheckin%2F">Sign in</a></div>';
+      },
+      welcome:function(){
+        var st=today&&today.studio, top=today?(today.dateLabel.replace(/, \d{4}$/,"")+(st?" &middot; "+esc(st.status):"")):"";
+        return (top?'<p class="eyebrow">'+top+'</p>':'')+
+          '<h1 class="q">Welcome! Do you have an appointment?</h1>'+
+          '<div class="choice">'+
+            '<button class="big" data-act="booked"><span class="ico">'+ICON.cal+'</span><span class="tx"><span class="t">I have an appointment</span><span class="s">Check in with your phone number</span></span></button>'+
+            '<button class="big walk" data-act="walkin"><span class="ico">'+ICON.walk+'</span><span class="tx"><span class="t">Walk-in</span><span class="s">No appointment? We\'ll find the first free time</span></span></button>'+
+          '</div>'+alertBox()+
+          (me?'<p class="staffline">Signed in as '+esc(me.login)+' <a href="'+(me.role==="admin"?"/login/#queue":"/staff/")+'">Today\'s queue</a></p>':'');
+      },
+      phone:function(){
+        var d=S.phone, ok=d.length===10;
+        var title=S.mode==="walkin"?"What's your phone number?":"What's the phone number on your booking?";
+        var keys=""; for(var n=1;n<=9;n++) keys+='<button class="key" data-act="key" data-v="'+n+'">'+n+'</button>';
+        keys+='<button class="key fn" data-act="clear">Clear</button><button class="key" data-act="key" data-v="0">0</button><button class="key fn" data-act="del" aria-label="Delete">'+ICON.del+'</button>';
+        return '<div class="ph"><div class="ph-l"><h1 class="q">'+title+'</h1>'+
+          (S.mode==="walkin"?'<p class="sub" style="margin-top:0">We use it for your visit and loyalty rewards.</p>':'')+
+          '<input class="disp" id="phoneIn" '+(S.kbd?'inputmode="tel" type="tel"':'inputmode="none"')+' autocomplete="off" aria-label="Phone number" placeholder="(___) ___-____" value="'+esc(fmtPhone(d))+'"'+(S.kbd?' data-focus':'')+'>'+
+          alertBox()+
+          '<button class="kb primary wide" data-act="phoneNext"'+(ok&&!S.busy?'':' disabled')+'>'+busyBtn(S.mode==="walkin"?"Continue":"Find my booking")+'</button>'+
+          (S.kbd?'':'<button class="kbd" data-act="kbd">Type with the keyboard</button>')+
+          '</div><div class="pad" role="group" aria-label="Number pad">'+keys+'</div></div>';
+      },
+      bookings:function(){
+        var L=S.lookup||{bookings:[]}, b=L.bookings||[], nm=L.first_name;
+        if(!b.length && L.already_checked_in){
+          return '<h1 class="q">'+(nm?esc(nm)+", you're":"You're")+' already checked in</h1><p class="sub">Please take a seat. We\'ll be with you shortly.</p>'+
+            '<div class="actions"><button class="kb primary" data-act="restart">Done</button></div>';
+        }
+        if(!b.length){
+          return '<h1 class="q">We couldn\'t find a booking today for that number</h1>'+
+            '<p class="sub">'+esc(fmtPhone(S.phone))+'</p>'+
+            '<div class="actions"><button class="kb" data-act="retry">Try again</button><button class="kb primary" data-act="asWalkin">Check in as walk-in</button></div>';
+        }
+        var rows=b.map(function(x){
+          var late=x.late_min, note=late<=-10?("You're "+(-late)+" min early"):late>=10?("Running "+late+" min late - no problem"):"Right on time";
+          return '<div class="appt"><div class="tm">'+esc(x.startLabel)+'</div><div class="wh">'+esc(x.service)+(x.technician?' with '+esc(first(x.technician)):'')+
+            '<span class="nt">'+esc(note)+'</span></div><button class="kb primary" data-act="arrive" data-v="'+esc(x.id)+'"'+(S.busy?' disabled':'')+'>'+(S.busy===x.id?busyBtn(""):"Check in")+'</button></div>';
+        }).join("");
+        return '<h1 class="q">Hi'+(nm?" "+esc(nm):"")+'!</h1><p class="sub">'+(b.length>1?"Tap the appointment you're here for.":"Here's your appointment today.")+'</p>'+
+          '<div class="appts">'+rows+'</div>'+alertBox();
+      },
+      service:function(){
+        if(!today) return '<p class="sub">Loading services...</p>'+alertBox();
+        var cats=[], by={};
+        today.services.forEach(function(s){ var c=s.category||"Services"; if(!by[c]){ by[c]=[]; cats.push(c); } by[c].push(s); });
+        if(!S.cat||!by[S.cat]) S.cat=cats[0];
+        var chips=cats.map(function(c){ return '<button class="chip'+(c===S.cat?' on':'')+'" data-act="cat" data-v="'+esc(c)+'" aria-pressed="'+(c===S.cat)+'">'+esc(c)+'</button>'; }).join("");
+        var tiles=(by[S.cat]||[]).map(function(s){
+          return '<button class="tile'+(S.svc&&S.svc.id===s.id?' sel':'')+'" data-act="svc" data-v="'+esc(s.id)+'"><span class="n">'+esc(s.label)+'</span><span class="m">'+esc(dur(s.minutes))+(s.price?' &middot; '+esc(s.price):'')+'</span></button>';
+        }).join("");
+        return '<h1 class="q">Which service today?</h1><div class="cats" role="group" aria-label="Categories">'+chips+'</div><div class="tiles">'+tiles+'</div>';
+      },
+      tech:function(){
+        if(!today) return '<p class="sub">Loading...</p>'+alertBox();
+        var s=S.svc, anyW=today.any[s.id];
+        var list=today.technicians.map(function(t){
+          var does=s.id in t.waits, w=does?t.waits[s.id]:null;
+          var why=!does?"Doesn't do this service":t.off?t.off:w==null?"Fully booked today":"";
+          return {t:t,w:w,why:why};
+        });
+        list.sort(function(a,b){ return (!!a.why-!!b.why)||((a.w==null?1e9:a.w)-(b.w==null?1e9:b.w)); });
+        var av=function(t){ return t.photo_url?'<img class="av" src="'+esc(t.photo_url)+'" alt="">':'<span class="av" aria-hidden="true">'+esc(first(t.name).charAt(0))+'</span>'; };
+        var tiles='<button class="tile tech any" data-act="tech" data-v="any"><span class="av" aria-hidden="true">'+ICON.star+'</span><span class="tx"><span class="n">First available</span>'+
+          '<span class="w'+(anyW!=null&&anyW<=5?' now':'')+'">'+(anyW==null?"Fully booked today - tap to see the next free time":anyW<=5?"Now":esc(waitLabel(anyW))+" wait")+'</span></span></button>';
+        tiles+=list.map(function(x){
+          return '<button class="tile tech'+(x.why?' off':'')+'" data-act="tech" data-v="'+esc(x.t.id)+'"'+(x.why?' disabled aria-disabled="true"':'')+'>'+av(x.t)+
+            '<span class="tx"><span class="n">'+esc(x.t.name)+'</span><span class="w'+(!x.why&&x.w<=5?' now':'')+'">'+esc(x.why||waitLabel(x.w))+'</span></span></button>';
+        }).join("");
+        return '<h1 class="q">Who would you like?</h1><p class="sub">'+esc(s.label)+'</p><div class="techs">'+tiles+'</div>'+alertBox();
+      },
+      name:function(){
+        var k=S.known, nm=first(k&&k.name);
+        var todays=(S.todays||[]).map(function(x){
+          return '<div class="notice"><span>'+esc(first(x.first_name)||"You")+' already has a booking today at <b>'+esc(x.startLabel)+'</b> ('+esc(x.service)+').</span><button class="kb" data-act="useBooking" data-v="'+esc(x.id)+'">Check in to that instead</button></div>';
+        }).join("");
+        return '<h1 class="q">'+(nm?"Welcome back, "+esc(nm)+"!":"What's your first name?")+'</h1>'+
+          (nm?'<p class="sub">Please check your details.</p>':'')+todays+
+          '<form class="form" id="nameForm" novalidate autocomplete="off">'+
+            '<label for="nameIn">First name</label><input class="big-in" id="nameIn" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="120" value="'+esc(S.name)+'"'+(S.name?'':' data-focus')+'>'+
+            '<label for="emailIn">Email <span>(optional)</span></label><input class="big-in" id="emailIn" type="email" inputmode="email" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="160" value="'+esc(S.email)+'">'+
+            '<p class="why">For your confirmation, loyalty rewards and offers.</p>'+alertBox()+
+            '<button class="kb primary wide" type="submit">Continue</button></form>';
+      },
+      confirm:function(){
+        var s=S.svc, t=S.tech==="any"?null:techById(S.tech), w=chosenWait();
+        return '<h1 class="q">Ready to check in?</h1><div class="card2"><div class="main">'+esc(s.label)+'</div>'+
+          '<div class="with">'+(t?"with "+esc(t.name):"with the first available technician")+'</div>'+
+          (w==null?'<div class="wait">We\'ll find the next free time</div>':'<div class="wait'+(w<=5?' now':'')+'">'+esc(waitLong(w))+'</div>')+
+          '<div class="meta"><span><b>'+esc(first(S.name))+'</b></span><span>'+esc(fmtPhone(S.phone))+'</span><span>'+esc(dur(s.minutes))+(s.price?" &middot; "+esc(s.price):"")+'</span><span><b>Pay at the studio</b></span></div></div>'+
+          alertBox()+'<div class="actions"><button class="kb primary" data-act="submit" style="min-width:min(420px,100%)"'+(S.busy?' disabled':'')+'>'+busyBtn("Check in")+'</button></div>';
+      },
+      full:function(){
+        var n=S.next, who=n&&n.technician?" with "+esc(n.technician.name):"";
+        if(!n) return '<h1 class="q">Sorry, we\'re fully booked today</h1><p class="sub">There are no openings for this service in the next two weeks. Please ask about another service or another day.</p>'+
+          '<div class="actions"><button class="kb primary" data-act="restart">Start over</button></div>';
+        return '<h1 class="q">Sorry, we\'re fully booked today</h1><div class="card2"><p class="sub" style="margin:0">The next available time'+who+' is</p>'+
+          '<div class="nexttime">'+esc(n.dateLabel.replace(/, \d{4}$/,""))+'<br>'+esc(n.startLabel)+'</div></div>'+alertBox()+
+          '<div class="actions"><button class="kb" data-act="restart">Start over</button><button class="kb primary" data-act="bookNext"'+(S.busy?' disabled':'')+'>'+busyBtn("Book that time")+'</button></div>';
+      },
+      done:function(){
+        var r=S.result||{}, who=r.technician?first(r.technician):"";
+        var later=r.later;
+        var line=later?(esc(r.when)+(who?" with "+esc(who):"")+". Pay at the studio."+(r.emailed?" We've emailed a confirmation.":""))
+          :r.walkin?(r.wait!=null&&r.wait>5?(who?esc(who)+" will be with you in about "+esc(waitLabel(r.wait).slice(1))+".":"We'll be with you in about "+esc(waitLabel(r.wait).slice(1))+"."):(who?esc(who)+" will be right with you.":"We'll be right with you."))
+          :(who?esc(who)+" will be with you shortly.":"We'll be with you shortly.");
+        return '<div class="tick">'+ICON.tick+'</div><h1 class="q">'+(later?"You're booked!":"You're checked in!")+'</h1>'+
+          (later?'':'<p class="lead">Please take a seat.</p>')+'<p class="sub">'+line+'</p>'+
+          '<div class="bar" aria-hidden="true"><i style="animation-duration:'+DONE_MS+'ms"></i></div>'+
+          '<div class="actions"><button class="kb" data-act="restart">Done</button></div>';
+      }
+    };
+    var AFTER={
+      welcome:function(){ if(!today||Date.now()-todayAt>=CACHE_MS) loadToday(true).then(function(){ if(S.step==="welcome") render(); },function(e){ if(e&&e.silent) return; }); },
+      service:function(){ if(!today) loadToday().then(function(){ if(S.step==="service") render(); },function(e){ fail(e); }); },
+      tech:function(){ if(Date.now()-todayAt>=CACHE_MS) loadToday(true).then(function(){ if(S.step==="tech") render(); },function(){}); },
+      phone:function(){
+        var inp=el("phoneIn");
+        inp.addEventListener("input",function(){ S.phone=digits(inp.value).slice(0,10); inp.value=fmtPhone(S.phone); syncPhone(); });
+        inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); act("phoneNext"); } });
+      },
+      name:function(){
+        el("nameForm").addEventListener("submit",function(e){ e.preventDefault(); act("nameNext"); });
+        el("nameIn").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); el("emailIn").focus(); } });
+      },
+      done:function(){ doneTimer=setTimeout(reset, DONE_MS); }
+    };
+    function syncPhone(){
+      var b=stage.querySelector('[data-act="phoneNext"]'); if(b) b.disabled=S.phone.length!==10||S.busy;
+      var inp=el("phoneIn"); if(inp && inp.value!==fmtPhone(S.phone)) inp.value=fmtPhone(S.phone);
+      if(S.err){ S.err=""; var a=stage.querySelector(".alert"); if(a) a.textContent=""; }
+    }
+
+    // ---- actions ----
+    function act(a, v){
+      if(a==="boot") return boot();
+      if(a==="restart") return reset();
+      if(a==="booked"){ S.mode="booked"; return go("phone"); }
+      if(a==="walkin"){ S.mode="walkin"; return go("service"); }
+      if(a==="key"){ if(S.phone.length<10&&!S.busy){ S.phone+=v; syncPhone(); } return; }
+      if(a==="del"){ S.phone=S.phone.slice(0,-1); return syncPhone(); }
+      if(a==="clear"){ S.phone=""; return syncPhone(); }
+      if(a==="kbd"){ S.kbd=true; render(); var i=el("phoneIn"); if(i) i.focus(); return; }
+      if(a==="phoneNext"){
+        if(S.phone.length!==10||S.busy) return;
+        S.busy=true; S.err=""; render();
+        return call("/api/checkin/lookup",{phone:S.phone, walkin:S.mode==="walkin"}).then(function(r){
+          S.busy=false;
+          if(!r.ok){ S.err=(r.d&&r.d.error)||"Please check the number and try again."; return render(); }
+          if(S.mode==="walkin"){
+            S.known=r.d.client||null; S.todays=r.d.bookings||[];
+            if(S.known && !S.name){ S.name=S.known.name||""; S.email=S.known.email||""; }
+            return go("name");
+          }
+          S.lookup=r.d; go("bookings");
+        },function(e){ fail(e); });
+      }
+      if(a==="retry"){ S.phone=""; S.hist.pop(); S.step="phone"; S.err=""; return render(); }
+      if(a==="asWalkin"){ var p=S.phone; S.mode="walkin"; S.hist=["welcome"]; S.phone=p; S.step="service"; S.err=""; return render(); }
+      if(a==="arrive"||a==="useBooking"){
+        if(S.busy) return;
+        S.busy=v; S.err=""; if(a==="arrive") render();
+        var bk=((a==="arrive"?(S.lookup&&S.lookup.bookings):S.todays)||[]).filter(function(x){ return x.id===v; })[0]||{};
+        return call("/api/checkin/arrive",{id:v}).then(function(r){
+          S.busy=false;
+          if(!r.ok){ S.err=(r.d&&r.d.error)||"We couldn't check you in. Please try again."; return render(); }
+          S.result={technician:bk.technician||"", walkin:false}; S.mode=""; go("done");
+        },function(e){ fail(e); });
+      }
+      if(a==="cat"){ S.cat=v; return render(); }
+      if(a==="svc"){ S.svc=svcById(v); if(S.svc) go("tech"); return; }
+      if(a==="tech"){ S.tech=v; return go("phone"); } // a phone carried over from "Check in as walk-in" is already filled in
+      if(a==="nameNext"){
+        var n=el("nameIn").value.trim(), em=el("emailIn").value.trim();
+        S.name=n; S.email=em;
+        if(!n){ S.err="Please enter a first name."; render(); el("nameIn").focus(); return; }
+        if(em && !validEmail(em)){ S.err="Please check the email address, or leave it empty."; render(); el("emailIn").focus(); return; }
+        if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        return go("confirm");
+      }
+      if(a==="submit"||a==="bookNext"){
+        if(S.busy) return;
+        var body={service:S.svc.id, technician:S.tech, phone:fmtPhone(S.phone), name:S.name, email:S.email};
+        if(a==="bookNext"){ body.technician=S.next.technician?S.next.technician.id:"any"; body.date=S.next.date; body.start=S.next.start; }
+        S.busy=true; S.err=""; render();
+        return call("/api/checkin/walkin",body).then(function(r){
+          S.busy=false;
+          if(r.status===409 && r.d && r.d.fully_booked){ S.next=r.d.next||null; return go("full"); }
+          if(!r.ok){ S.err=(r.d&&r.d.error)||"We couldn't check you in. Please try again."; return render(); }
+          var d=r.d;
+          S.result={technician:d.technician?d.technician.name:"", walkin:!!d.walk_in, wait:d.wait, later:!d.walk_in, emailed:d.emailed,
+            when:(S.next&&a==="bookNext"?S.next.dateLabel.replace(/, \d{4}$/,""):"")+" at "+d.startLabel};
+          today=null; todayAt=0; // waits changed
+          S.mode=""; go("done");
+        },function(e){ fail(e); });
+      }
+    }
+    stage.addEventListener("click",function(e){
+      var b=e.target.closest("[data-act]"); if(!b||b.disabled) return;
+      e.preventDefault(); act(b.getAttribute("data-act"), b.getAttribute("data-v"));
+    });
+    el("restart").onclick=function(){ reset(); };
+    el("back").onclick=function(){ back(); };
+    // A hardware keyboard works on the number pad too.
+    document.addEventListener("keydown",function(e){
+      if(S.step!=="phone"||e.metaKey||e.ctrlKey||e.altKey) return;
+      if(document.activeElement&&document.activeElement.id==="phoneIn"&&S.kbd) return; // the input handles it
+      if(/^\d$/.test(e.key)){ e.preventDefault(); act("key",e.key); }
+      else if(e.key==="Backspace"){ e.preventDefault(); act("del"); }
+      else if(e.key==="Enter"){ e.preventDefault(); act("phoneNext"); }
+    });
+
+    // ---- idle: 60s without a touch on any step clears everything and goes back to step 1 ----
+    ["pointerdown","keydown","input","touchstart"].forEach(function(t){ document.addEventListener(t,function(){ lastTouch=Date.now(); },{passive:true,capture:true}); });
+    setInterval(function(){
+      if(Date.now()-lastTouch<IDLE_MS) return;
+      lastTouch=Date.now();
+      if(S.step==="signin"||S.step==="loading"||S.step==="offline") return;
+      if(S.step!=="welcome"||S.phone||S.svc||S.name) reset();
+    },1000);
+
+    // ---- start: a staff session is required (owner decision: staff-operated at the desk) ----
+    function boot(){
+      S=fresh(); render();
+      fetch(API+"/api/auth/me",{credentials:"include"}).then(function(r){
+        if(r.status===401||r.status===403) return signin(false);
+        if(!r.ok) throw 0;
+        return r.json().then(function(m){
+          if(m.must_reset) return signin(false);
+          me=m; S.step="welcome"; render();
+        });
+      }).catch(function(){ S.step="offline"; render(); });
+    }
+    window.__checkin={state:function(){ return S; }, idleMs:function(ms){ IDLE_MS=ms; }, doneMs:function(ms){ DONE_MS=ms; }};
+    boot();
+  })();
+  </script>
+</body>
+</html>
