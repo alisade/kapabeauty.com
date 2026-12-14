@@ -981,7 +981,7 @@
         '<div class="block"><h4>Loyalty</h4>'+loyal+((d.promo_codes_used||[]).length?('<p class="muted">Promo codes used: '+d.promo_codes_used.map(esc).join(", ")+'</p>'):'')+'</div>'+
         '<div class="block chist"><h4>Booking history</h4>'+(d.bookings.length?'':'<p class="muted">No bookings yet (VIP list signup).</p>')+'</div>'+
         // T12: a client can ask us to delete what we hold about them (CCPA).
-        '<div class="block"><h4>Delete client</h4><p class="muted">Only when the client asks us to delete their information. Their name, phone, email, tags and notes are removed, upcoming bookings are cancelled (no email is sent, so tell them yourself), and they never get promotions again. Past visits stay, without their name, so the totals still add up.</p>'+
+        '<div class="block"><h4>Delete client</h4><p class="muted">Only when the client asks us to delete their information. Their name, phone, email, tags and notes are removed, upcoming bookings are cancelled (no email is sent, so tell them yourself), and they never get promotions again. Past visits stay, without their name, so the totals still add up. Anyone else booked under this record without an email of their own (for example family on a shared phone) is removed with them.</p>'+
           '<div class="rowbtns"><button class="btn danger c-del" type="button">Delete client</button><span class="c-dmsg" role="status"></span></div></div>';
       var q=function(s){ return card.querySelector(s); };
       q("#cNotes").value=c.notes||"";
@@ -1028,7 +1028,9 @@
       if(!confirm("Delete "+(who?who+"'s":"this client's")+" details? This cannot be undone.\n\n"+
         "Their name, phone, email, tags and notes are removed and they leave the client list. "+
         (up.length?(up.length+" upcoming booking"+(up.length===1?" is":"s are")+" cancelled (no email is sent). "):"")+
-        "Past visits stay without their name. They will not get promotions again.")) return;
+        "Past visits stay without their name. They will not get promotions again.\n\n"+
+        "Bookings of other people under this record without their own email (for example family on a shared phone) are removed too. "+
+        "Their email is also taken off any other client record that has it.")) return;
       var want=who||"DELETE";
       var typed=prompt("Type "+want+" to confirm:");
       if(typed===null) return;
