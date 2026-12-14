@@ -8,6 +8,8 @@
 //   2. Flags non-ASCII "smart" punctuation in layouts/ (code + template markup),
 //      per the ASCII-only house rule. Scoped to layouts/ so legitimate Unicode in
 //      content prose / data is not touched.
+//   3. /login/?next= stays on this site (scripts/test-next-path.mjs).
+//   4. The idle sign-out logic, with bounded requests (scripts/test-idle-timeout.mjs, T25).
 //
 // Run locally:  node scripts/check-build.mjs   (after `hugo --gc --minify`)
 // Exit non-zero on any problem so CI fails before deploy.
@@ -98,8 +100,15 @@ for (const f of checkNextPath(root)) {
   console.error(`login next redirect: ${f}`);
 }
 
+// ---- 4. idle sign-out logic: warning, sign-out, tabs, bounded requests (T25) ----
+const { checkIdleTimeout } = await import("./test-idle-timeout.mjs");
+for (const f of await checkIdleTimeout(root)) {
+  problems++;
+  console.error(`idle timeout: ${f}`);
+}
+
 if (problems) {
   console.error(`\ncheck-build: ${problems} problem(s) found.`);
   process.exit(1);
 }
-console.log("check-build: OK (inline JS syntax, ASCII punctuation, login next redirect).");
+console.log("check-build: OK (inline JS syntax, ASCII punctuation, login next redirect, idle timeout).");

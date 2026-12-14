@@ -21,10 +21,12 @@
 <script>
 (function(){
   // o: {api, onSignedOut(note, reply)}. start() once signed in, stop() when signed out.
-  // window.__lbIdleTest {warnMs, pingGapMs, tickMs} shortens the timings for the page tests.
+  // window.__lbIdleTest {warnMs, pingGapMs, tickMs, checkGapMs} shortens the timings for the page
+  // tests. scripts/test-idle-timeout.mjs runs this script with stubs (run by check-build.mjs).
+  // A server without /api/auth/ping (older Worker: 404) leaves the clock unset: no warning, no checks.
   window.LBIdle=function(o){
     var T=window.__lbIdleTest||{};
-    var WARN=T.warnMs||120000, GAP=T.pingGapMs||60000, TICK=T.tickMs||1000, RETRY=10000, GRACE=30000;
+    var WARN=T.warnMs||120000, GAP=T.pingGapMs||60000, TICK=T.tickMs||1000, CHECK_GAP=T.checkGapMs||5000, RETRY=10000, GRACE=30000;
     var KEY="lb_idle", mem={}, on=false, started=0, timer=null, trail=null, pending=0, checking=false, nextCheck=0, mark=0, limit=0;
     var el=function(id){ return document.getElementById(id); };
     function read(){ try{ var v=JSON.parse(localStorage.getItem(KEY)||"null"); if(v&&typeof v==="object") return v; }catch(e){} return mem; }
@@ -77,15 +79,20 @@
     function fmt(ms){ var s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
     function showWarn(left){ el("idleLeft").textContent=fmt(left); el("idleWarn").classList.remove("hide"); }
     function hideWarn(){ el("idleWarn").classList.add("hide"); }
-    // At the limit: ask the server (a status check, never a refresh) before signing out.
+    // At the limit, or after a Sign out in another tab: ask the server (a status check, never a
+    // refresh). Never more than one check per CHECK_GAP, whatever calls it.
     function recheck(){
       var now=Date.now();
       if(checking||now<nextCheck) return;
-      checking=true;
+      checking=true; nextCheck=now+CHECK_GAP;
       req("GET").then(function(r){
         checking=false; if(!on) return;
         if(r.status===401) return out(r.d);
-        if(r.status===200) return apply(r.d);
+        if(r.status===200){
+          started=Date.now(); // still signed in: any Sign out marker from another tab is now old news
+          if(!(r.d.idle_left_ms>0)) return out({reason:"idle",idle_minutes:r.d.idle_minutes}); // at the limit (the server keeps a little slack)
+          return apply(r.d);
+        }
         nextCheck=Date.now()+RETRY;
       },function(){
         checking=false; nextCheck=Date.now()+RETRY;
@@ -104,6 +111,7 @@
     function start(){
       if(on) return;
       on=true; started=Date.now(); pending=0; checking=false; nextCheck=0;
+      var s=read(); if(s.deadline&&s.deadline<started) write({deadline:0}); // left over from an earlier sign-in
       ping(); // loading the page or signing in is activity
       timer=setInterval(tick,TICK);
     }
