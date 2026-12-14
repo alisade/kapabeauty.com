@@ -68,6 +68,7 @@
   </main>
 
 {{ partial "staff-booking.html" . }}
+{{ partial "idle-timeout.html" . }}
   <script>
   (function(){
     var API="{{ $s.bookingApiURL }}".replace(/\/+$/,"");
@@ -75,6 +76,14 @@
     var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     var DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     var me=null, view="day", cursor=null, adminTech="";
+    // T25: idle sign-out (partials/idle-timeout.html). At the limit, or when the server refuses the
+    // session, go to the sign-in page, which says why (?idle=N).
+    function toSignin(d){
+      var q=(d&&d.reason==="idle"&&d.idle_minutes)?("?idle="+encodeURIComponent(d.idle_minutes)+"&next=%2Fstaff%2F"):"";
+      location.href="/login/"+q;
+    }
+    function gone(r){ IDLE.stop(); r.clone().json().catch(function(){ return {}; }).then(toSignin); }
+    var IDLE=window.LBIdle({api:API, onSignedOut:function(note, d){ toSignin(d); }});
 
     // T31: "today", "now" and lateness in the studio's time zone (the timezone setting), as the
     // server computes them, never the device clock's zone.
@@ -109,9 +118,9 @@
       var r=range();
       el("rangeLbl").textContent=rangeLabel();
       if(!quiet){ el("list").innerHTML='<div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; el("glance").innerHTML=""; msg(""); }
-      var q="from="+r.from+"&to="+r.to+(adminTech?("&technician="+encodeURIComponent(adminTech)):"");
+      var q="from="+r.from+"&to="+r.to+(adminTech?("&technician="+encodeURIComponent(adminTech)):"")+(quiet?"&passive=1":""); // T25: the 30-second refresh is not activity
       fetch(API+"/api/schedule?"+q,{credentials:"include"})
-        .then(function(res){ if(res.status===401){ location.href="/login/"; throw 0; } if(!res.ok) throw new Error("Could not load your schedule."); return res.json(); })
+        .then(function(res){ if(res.status===401){ gone(res); throw 0; } if(!res.ok) throw new Error("Could not load your schedule."); return res.json(); })
         .then(function(d){ render(d, r); })
         .catch(function(e){ if(e) msg(e.message||"Could not load.", true); el("list").innerHTML=""; });
     }
@@ -191,7 +200,7 @@
     function startVisit(b, btn){
       btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
       fetch(API+"/api/checkin/start",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.id})})
-        .then(function(r){ if(r.status===401){ location.href="/login/"; throw 0; } return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||"Could not start it."); }); })
+        .then(function(r){ if(r.status===401){ gone(r); throw 0; } return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||"Could not start it."); }); })
         .then(function(){ load(true); })
         .catch(function(e){ btn.disabled=false; btn.textContent="Start"; if(e) msg(e.message||"Could not start it.", true); });
     }
@@ -207,11 +216,11 @@
 
     // ---- boot: verify session ----
     fetch(API+"/api/auth/me",{credentials:"include"})
-      .then(function(res){ if(!res.ok) throw 0; return res.json(); })
+      .then(function(res){ if(res.status===401){ gone(res); throw 1; } if(!res.ok) throw 0; return res.json(); })
       .then(function(m){
-        me=m; cursor=todayStr();
+        me=m; cursor=todayStr(); IDLE.start();
         el("controls").classList.remove("hide");
-        SB=window.LBStaffBooking({api:API, fetch:function(u,o){ return fetch(u,o).then(function(r){ if(r.status===401) location.href="/login/"; return r; }); },
+        SB=window.LBStaffBooking({api:API, fetch:function(u,o){ return fetch(u,o).then(function(r){ if(r.status===401) gone(r); return r; }); },
           esc:esc, role:m.role, techId:m.technician_id, onDone:sbDone});
         if(m.role==="admin"){
           el("title").firstChild.textContent="Schedule "; el("toAdmin").classList.remove("hide");
@@ -227,7 +236,7 @@
           });
         } else { load(); }
       })
-      .catch(function(){ location.href="/login/"; });
+      .catch(function(e){ if(e!==1) location.href="/login/"; });
 
     function setView(v){
       view=v;
@@ -241,7 +250,7 @@
     el("todayBtn").onclick=function(){ cursor=todayStr(); load(); };
     el("newBkBtn").onclick=function(){ if(SB) SB.newForm(el("sbPanel"), adminTech); };
     // Wait for the reply before leaving, so the session is really ended.
-    el("signout").onclick=function(){ var go=function(){ location.href="/login/"; }; fetch(API+"/api/auth/logout",{method:"POST",credentials:"include"}).then(go,go); };
+    el("signout").onclick=function(){ var go=function(){ location.href="/login/"; }; IDLE.signedOut(); fetch(API+"/api/auth/logout",{method:"POST",credentials:"include"}).then(go,go); };
   })();
   </script>
 </body>

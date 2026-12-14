@@ -232,6 +232,11 @@
   (function(){
     var API="{{ $s.bookingApiURL }}".replace(/\/+$/,"");
     var IDLE_MS=60000, DONE_MS=6000, CACHE_MS=60000;
+    // T25: this screen is exempt from the staff idle sign-out while it is open. Every call says
+    // desk=1, and a keep-alive tells the server the screen is still up (the server keeps the
+    // session for check-in only; the admin and staff pages still need a fresh sign-in).
+    var KEEPALIVE_MS=5*60000;
+    function deskUrl(path){ return API+path+(path.indexOf("?")<0?"?":"&")+"desk=1"; }
     var el=function(id){return document.getElementById(id)};
     var stage=el("stage");
     var me=null, today=null, todayAt=0, todayReq=null, lastTouch=Date.now(), doneTimer=null;
@@ -273,7 +278,7 @@
     // ---- API: the staff session cookie; a 401 at any point shows the sign-in screen ----
     function call(path, body){
       var o=body?{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{credentials:"include"};
-      return fetch(API+path,o).then(function(r){
+      return fetch(deskUrl(path),o).then(function(r){
         return r.json().catch(function(){ return {}; }).then(function(d){
           if(r.status===401){ signin(true); throw {silent:true}; }
           return {ok:r.ok,status:r.status,d:d};
@@ -327,7 +332,7 @@
       signin:function(){
         return '<p class="eyebrow">Front desk</p><h1 class="q">'+(S.expired?"Your sign-in has expired":"Check-in")+'</h1>'+
           '<p class="sub">'+(S.expired?"Please sign in again to keep checking clients in.":"Sign in with your staff account to start checking clients in.")+'</p>'+
-          '<div class="actions"><a class="kb primary" href="/login/?next=%2Fcheckin%2F">Sign in</a></div>';
+          '<div class="actions"><a class="kb primary" href="/login/?next=%2Fcheckin%2F%3Fsignin%3D1">Sign in</a></div>';
       },
       welcome:function(){
         var st=today&&today.studio, top=today?(today.dateLabel.replace(/, \d{4}$/,"")+(st?" &middot; "+esc(st.status):"")):"";
@@ -567,9 +572,14 @@
     },1000);
 
     // ---- start: a staff session is required (owner decision: staff-operated at the desk) ----
+    // Back from the sign-in page (?signin=1): this screen takes the new sign-in (T25: the desk
+    // keeps its own session otherwise, whoever signs in on the admin page in this browser).
+    var adopt=/[?&]signin=1(&|$)/.test(location.search);
+    if(adopt) history.replaceState(null,"",location.pathname+location.hash);
     function boot(){
       S=fresh(); render();
-      fetch(API+"/api/auth/me",{credentials:"include"}).then(function(r){
+      fetch(deskUrl("/api/auth/me"+(adopt?"?adopt=1":"")),{credentials:"include"}).then(function(r){
+        adopt=false;
         if(r.status===401||r.status===403) return signin(false);
         if(!r.ok) throw 0;
         return r.json().then(function(m){
@@ -578,7 +588,16 @@
         });
       }).catch(function(){ S.step="offline"; render(); });
     }
-    window.__checkin={state:function(){ return S; }, idleMs:function(ms){ IDLE_MS=ms; }, doneMs:function(ms){ DONE_MS=ms; }};
+    // T25: keep-alive while the screen is open and visible (and right away when it comes back,
+    // e.g. after the iPad wakes). A 401 shows the sign-in screen as any call does.
+    function keepAlive(){
+      if(!me||document.hidden||S.step==="signin"||S.step==="loading"||S.step==="offline") return;
+      fetch(deskUrl("/api/auth/ping"),{method:"POST",credentials:"include"}).then(function(r){ if(r.status===401&&me){ me=null; signin(true); } },function(){});
+    }
+    var keepTimer=setInterval(keepAlive,KEEPALIVE_MS);
+    document.addEventListener("visibilitychange",function(){ if(!document.hidden) keepAlive(); });
+    window.__checkin={state:function(){ return S; }, idleMs:function(ms){ IDLE_MS=ms; }, doneMs:function(ms){ DONE_MS=ms; },
+      keepAliveMs:function(ms){ clearInterval(keepTimer); KEEPALIVE_MS=ms; keepTimer=setInterval(keepAlive,ms); }};
     boot();
   })();
   </script>

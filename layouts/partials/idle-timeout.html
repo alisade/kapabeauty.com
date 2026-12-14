@@ -1,0 +1,124 @@
+{{- /* T25: idle sign-out for the signed-in team pages (admin /login and technician /staff).
+       The server is the real control: it refuses a session unused for longer than the role's
+       limit (admins 30 min, technicians 60 min). This file is the comfort part: it tells the
+       server about activity (at most once a minute, shared by every open tab), warns 2 minutes
+       before the limit with a "Stay signed in" button, and at the limit asks the server once
+       more before showing the sign-in screen. The /checkin desk screen does not use it.
+       Tabs agree through localStorage (the "storage" event plus a 1-second check). */ -}}
+<div id="idleWarn" class="idle-warn hide" role="alert" aria-live="assertive">
+  <div class="idle-card">
+    <p class="idle-t">Still there?</p>
+    <p class="idle-d">You will be signed out in <b id="idleLeft">2:00</b> for security.</p>
+    <button type="button" class="btn" id="idleStay">Stay signed in</button>
+  </div>
+</div>
+<style>
+  .idle-warn{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;padding:16px;pointer-events:none}
+  .idle-card{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-width:640px;width:100%;padding:16px 20px;background:var(--card);border:1px solid var(--warn-line);border-left:5px solid var(--warn);border-radius:var(--radius);box-shadow:0 10px 32px rgba(20,18,16,.18)}
+  .idle-t{font-family:var(--serif);font-size:18px;font-weight:700;flex:1 0 100%}
+  .idle-d{flex:1 1 260px;font-size:14.5px}.idle-d b{font-variant-numeric:tabular-nums}
+</style>
+<script>
+(function(){
+  // o: {api, onSignedOut(note, reply)}. start() once signed in, stop() when signed out.
+  // window.__lbIdleTest {warnMs, pingGapMs, tickMs} shortens the timings for the page tests.
+  window.LBIdle=function(o){
+    var T=window.__lbIdleTest||{};
+    var WARN=T.warnMs||120000, GAP=T.pingGapMs||60000, TICK=T.tickMs||1000, RETRY=10000, GRACE=30000;
+    var KEY="lb_idle", mem={}, on=false, started=0, timer=null, trail=null, pending=0, checking=false, nextCheck=0, mark=0, limit=0;
+    var el=function(id){ return document.getElementById(id); };
+    function read(){ try{ var v=JSON.parse(localStorage.getItem(KEY)||"null"); if(v&&typeof v==="object") return v; }catch(e){} return mem; }
+    function write(p){ var v=read(); for(var k in p) v[k]=p[k]; mem=v; try{ localStorage.setItem(KEY,JSON.stringify(v)); }catch(e){} return v; }
+    function req(method){
+      return fetch(o.api+"/api/auth/ping",{method:method,credentials:"include"}).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){ return {status:r.status,d:d}; });
+      });
+    }
+    function message(d){
+      var m=(d&&d.idle_minutes)||limit, why=d&&d.reason;
+      if(why==="idle"&&m) return "You were signed out after "+m+" minutes without activity.";
+      if(why==="signed_out") return "You signed out. Please sign in again.";
+      return "Your sign-in has expired. Please sign in again.";
+    }
+    // The server's reply sets the deadline every tab works to.
+    function apply(d){
+      if(d.idle_minutes) limit=d.idle_minutes;
+      if(typeof d.idle_left_ms==="number") write({deadline:Date.now()+d.idle_left_ms});
+      tick();
+    }
+    function out(d){ if(!on) return; stop(); o.onSignedOut(message(d), d||{}); }
+    // Activity reached the server (also from another tab: pingAt is shared).
+    function ping(){
+      pending=0; write({pingAt:Date.now()});
+      return req("POST").then(function(r){ if(!on) return; if(r.status===401) out(r.d); else if(r.status===200) apply(r.d); }, function(){});
+    }
+    function warning(){ var s=read(); return s.deadline && s.deadline-Date.now()<=WARN; }
+    // Pointer, key, scroll, touch, focus. At most one ping a minute across tabs; activity in the
+    // last minute is sent when the minute is up (so the server never lags by more than that).
+    function activity(){
+      if(!on) return;
+      var now=Date.now();
+      if(now-mark<1000) return; // pointermove and scroll fire constantly
+      mark=now;
+      if(warning()) return;     // during the warning only "Stay signed in" counts
+      if(!pending) pending=now;
+      var last=read().pingAt||0;
+      if(now-last>=GAP){ ping(); return; }
+      if(!trail) trail=setTimeout(trailing, last+GAP-now);
+    }
+    function trailing(){
+      trail=null;
+      if(!on||!pending) return;
+      var last=read().pingAt||0, now=Date.now();
+      if(last>=pending){ pending=0; return; }          // another tab's ping came after it
+      if(now-last>=GAP){ if(!warning()) ping(); else pending=0; return; }
+      trail=setTimeout(trailing, last+GAP-now);
+    }
+    function fmt(ms){ var s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+    function showWarn(left){ el("idleLeft").textContent=fmt(left); el("idleWarn").classList.remove("hide"); }
+    function hideWarn(){ el("idleWarn").classList.add("hide"); }
+    // At the limit: ask the server (a status check, never a refresh) before signing out.
+    function recheck(){
+      var now=Date.now();
+      if(checking||now<nextCheck) return;
+      checking=true;
+      req("GET").then(function(r){
+        checking=false; if(!on) return;
+        if(r.status===401) return out(r.d);
+        if(r.status===200) return apply(r.d);
+        nextCheck=Date.now()+RETRY;
+      },function(){
+        checking=false; nextCheck=Date.now()+RETRY;
+        // Offline: do not leave the page open long past the limit.
+        var s=read(); if(on&&s.deadline&&Date.now()-s.deadline>GRACE) out({reason:"idle"});
+      });
+    }
+    function tick(){
+      if(!on) return;
+      var s=read(), left=(s.deadline||Infinity)-Date.now();
+      if(s.out&&s.out>started){ hideWarn(); recheck(); return; } // signed out in another tab
+      if(left>WARN){ hideWarn(); return; }
+      if(left>0){ showWarn(left); return; }
+      showWarn(0); recheck();
+    }
+    function start(){
+      if(on) return;
+      on=true; started=Date.now(); pending=0; checking=false; nextCheck=0;
+      ping(); // loading the page or signing in is activity
+      timer=setInterval(tick,TICK);
+    }
+    function stop(){ on=false; clearInterval(timer); clearTimeout(trail); timer=trail=null; hideWarn(); }
+    el("idleStay").addEventListener("click",function(){ if(on) ping().then(function(){ hideWarn(); tick(); }); });
+    ["pointerdown","pointermove","keydown","wheel","touchstart","focusin"].forEach(function(t){ document.addEventListener(t,activity,{passive:true,capture:true}); });
+    window.addEventListener("scroll",activity,{passive:true,capture:true});
+    window.addEventListener("focus",activity);
+    window.addEventListener("storage",function(e){ if(e.key===KEY) tick(); });
+    document.addEventListener("visibilitychange",function(){ if(!document.hidden) tick(); });
+    return {
+      start:start, stop:stop, message:message,
+      // A deliberate Sign out: the other tabs check with the server and follow.
+      signedOut:function(){ stop(); write({out:Date.now(),deadline:0}); }
+    };
+  };
+})();
+</script>
