@@ -43,35 +43,55 @@
   <main class="wrap">
     <div class="head">
       <h1>Privacy Policy</h1>
-      <div class="updated">Last updated: July 15, 2026</div>
+      <div class="updated">Last updated: December 13, 2026</div>
     </div>
     <div class="card">
       <p>This Privacy Policy explains how <strong>La Belle Nail Studio &amp; Spa</strong>
         ("we," "us," or "our") collects, uses, and shares personal information when you
-        book an appointment, join one of our email lists, or otherwise interact with us.
+        book an appointment, visit the studio, buy a gift card, join one of our email
+        lists, or otherwise interact with us.
         We are located at {{ $s.address }}.</p>
 
       <h2>Information we collect</h2>
       <ul>
-        <li><strong>Appointment details</strong> you provide when booking: your name,
-          phone number, email address, the service and time you choose, and any notes
-          you add.</li>
+        <li><strong>Appointment details</strong> you provide when booking online, by
+          phone, or at the front desk: your name, phone number, email address, the
+          service and time you choose, and any notes you add.</li>
+        <li><strong>Your client record</strong>: we keep one record per client with your
+          visit history - the services you had and when, who did them, the amounts
+          charged or due, any promo code or gift card used, and loyalty visits.</li>
+        <li><strong>Check-in at the front desk</strong>: when you arrive for an
+          appointment, or walk in without one, we record your arrival time and when
+          your service started. For a walk-in we take the same details as for a
+          booking.</li>
+        <li><strong>Staff notes</strong>: our team may add notes about a visit or your
+          preferences (for example, a nail shape you like). Our technicians see these
+          notes when they look after you.</li>
+        <li><strong>Internal tags</strong>: we may tag a client record (for example,
+          "regular") to help run the studio. Only our administrators see tags.</li>
         <li><strong>Email sign-ups</strong>: your email address (and your name, if you
           give it) when you join a list such as our Founding Members list.</li>
+        <li><strong>Gift cards</strong>: when a gift card is bought, the buyer's and the
+          recipient's names and email addresses and any message.</li>
         <li><strong>Technical information</strong> needed to run the site securely, such
           as your IP address, used for spam prevention and to keep the booking system
           working.</li>
       </ul>
-      <p>We do <strong>not</strong> collect or store your payment card details ourselves.
-        When online payments become available, they will be handled by our payment
-        processor (Stripe), who receives your card information directly and securely.</p>
+      <p>Appointments are paid at the studio. We do <strong>not</strong> take card
+        details for appointments, and we never see or store your card number. Online
+        gift card purchases are processed by our payment processor (Stripe), who
+        receives your card information directly and securely.</p>
 
       <h2>How we use your information</h2>
       <ul>
-        <li>To schedule, confirm, remind you about, and manage your appointments.</li>
-        <li>To respond to your questions and provide our services.</li>
-        <li>To send you marketing emails <em>only if</em> you have opted in (for example,
-          by joining our Founding Members list). You can unsubscribe at any time.</li>
+        <li>To schedule, confirm, remind you about, and manage your appointments, and to
+          check you in when you arrive.</li>
+        <li>To respond to your questions and provide our services, including the way you
+          like them done.</li>
+        <li>To run our loyalty rewards and gift cards, and to ask how your visit went.</li>
+        <li>To email occasional offers to clients who have booked with us and to people
+          who joined one of our email lists. Every one of these emails has an
+          unsubscribe link, and you can unsubscribe at any time.</li>
         <li>To protect the site and our customers from spam, fraud, and abuse.</li>
         <li>To comply with our legal obligations.</li>
       </ul>
@@ -80,23 +100,36 @@
       <p>We do <strong>not sell</strong> your personal information. We share it only with
         service providers that help us operate, and only as needed:</p>
       <ul>
-        <li><strong>Cloudflare</strong> - website hosting, security, and spam protection
-          (including the "I'm human" check on our forms).</li>
-        <li><strong>Resend</strong> - sending appointment and marketing emails.</li>
-        <li><strong>Stripe</strong> - payment processing, once online payments launch.</li>
+        <li><strong>Cloudflare</strong> - website and booking system hosting, data
+          storage, security, and spam protection (including the "I'm human" check on our
+          forms).</li>
+        <li><strong>Resend</strong> - sending appointment, gift card, and marketing
+          emails.</li>
+        <li><strong>Stripe</strong> - payment processing for online gift card
+          purchases.</li>
+        <li><strong>Google</strong> - sign-in for our staff only. Our web pages also load
+          their fonts from Google Fonts, so your browser connects to Google's servers,
+          which see your IP address.</li>
       </ul>
       <p>These providers process data on our behalf under their own terms and privacy
         policies. We may also disclose information if required by law.</p>
 
       <h2>Marketing emails</h2>
-      <p>If you joined an email list, you can opt out any time using the unsubscribe link
-        in our emails, or by contacting us at <a href="mailto:{{ $s.email }}">{{ $s.email }}</a>.
-        We record when you consented so we can honor your preferences.</p>
+      <p>If you book with us, we may email you occasional offers. If you joined an email
+        list, we email you about it. You can unsubscribe any time using the link in any
+        of these emails, or by contacting us at <a href="mailto:{{ $s.email }}">{{ $s.email }}</a>.
+        We record when you signed up and keep a record of unsubscribes, so we can honor
+        your choice. Emails about your appointments and gift cards are still sent.</p>
 
       <h2>How long we keep it</h2>
-      <p>We keep appointment and contact information for as long as needed to provide our
-        services and meet legal or business requirements, after which we delete or
-        anonymize it. You may ask us to delete your information sooner (see below).</p>
+      <p>We keep your information while you are our client, until you ask us to delete
+        it. We do not delete it automatically after a set time.</p>
+      <p>When you ask us to delete your information, we remove your name, phone number,
+        email address, and our notes and tags about you, and cancel any upcoming
+        appointments. We keep anonymous records of past visits (the service, date, and
+        amount) for our accounts, and a one-way coded copy of your email address, which
+        cannot be turned back into your address, only so that we never email you offers
+        again. Payment records held by Stripe are kept under Stripe's own policy.</p>
 
       <h2>Your privacy rights (California)</h2>
       <p>If you are a California resident, you may have the right to:</p>
@@ -106,9 +139,11 @@
         <li>Opt out of the "sale" or "sharing" of your personal information - we do not
           sell or share it for cross-context behavioral advertising.</li>
       </ul>
-      <p>To exercise any of these rights, contact us at
-        <a href="mailto:{{ $s.email }}">{{ $s.email }}</a> or {{ $s.phone }}. We will not
-        discriminate against you for exercising your rights.</p>
+      <p>To ask what we hold about you, or to ask us to delete it, contact us at
+        <a href="mailto:{{ $s.email }}">{{ $s.email }}</a> or {{ $s.phone }}. We may ask
+        you to confirm the phone number or email address you booked with, so we know the
+        request is yours. We will respond within 45 days. We will not discriminate
+        against you for exercising your rights.</p>
 
       <h2>Cookies and tracking</h2>
       <p>We use a small cookie only to keep staff and administrators signed in to the

@@ -979,7 +979,10 @@
         '<div class="block"><h4><label for="cNotes">Notes</label></h4><p class="muted">Technicians see these on their schedule. Keep them factual and polite: a client can ask what we hold about them.</p>'+
           '<textarea id="cNotes" class="ctext" maxlength="2000"></textarea><div class="rowbtns"><button class="btn sm c-save" type="button">Save notes</button><span class="c-nmsg"></span></div></div>'+
         '<div class="block"><h4>Loyalty</h4>'+loyal+((d.promo_codes_used||[]).length?('<p class="muted">Promo codes used: '+d.promo_codes_used.map(esc).join(", ")+'</p>'):'')+'</div>'+
-        '<div class="block chist"><h4>Booking history</h4>'+(d.bookings.length?'':'<p class="muted">No bookings yet (VIP list signup).</p>')+'</div>';
+        '<div class="block chist"><h4>Booking history</h4>'+(d.bookings.length?'':'<p class="muted">No bookings yet (VIP list signup).</p>')+'</div>'+
+        // T12: a client can ask us to delete what we hold about them (CCPA).
+        '<div class="block"><h4>Delete client</h4><p class="muted">Only when the client asks us to delete their information. Their name, phone, email, tags and notes are removed, upcoming bookings are cancelled (no email is sent, so tell them yourself), and they never get promotions again. Past visits stay, without their name, so the totals still add up.</p>'+
+          '<div class="rowbtns"><button class="btn danger c-del" type="button">Delete client</button><span class="c-dmsg" role="status"></span></div></div>';
       var q=function(s){ return card.querySelector(s); };
       q("#cNotes").value=c.notes||"";
       q(".c-back").onclick=function(){ loadClients(); };
@@ -1005,6 +1008,7 @@
       paintTags(false);
       q(".c-save").onclick=function(){ postAdmin("/api/admin/clients/update",{id:c.id,notes:q("#cNotes").value},q(".c-save"),q(".c-nmsg"),function(r){ q("#cNotes").value=r.notes||""; }); };
       q(".c-merge").onclick=function(){ mergeBox(c, q(".c-mergebox"), q(".c-merge")); };
+      q(".c-del").onclick=function(){ deleteClient(c, d.bookings, q(".c-del"), q(".c-dmsg")); };
       var hist=q(".chist");
       d.bookings.forEach(function(b){
         var row=document.createElement("div"); row.className="sub";
@@ -1015,6 +1019,30 @@
         hist.appendChild(row);
       });
       list.appendChild(card);
+    }
+    // T12: delete a client's details on request. Two steps: a confirm, then the name typed exactly
+    // (DELETE when there is no name); the server checks the typed name again.
+    function deleteClient(c, bookings, btn, msg){
+      var who=(c.name||"").trim(), label=who||"this client";
+      var up=(bookings||[]).filter(function(b){ return (b.status==="confirmed"&&!b.completed_at&&!b.no_show_at&&isUpcoming(b))||b.status==="hold"; });
+      if(!confirm("Delete "+(who?who+"'s":"this client's")+" details? This cannot be undone.\n\n"+
+        "Their name, phone, email, tags and notes are removed and they leave the client list. "+
+        (up.length?(up.length+" upcoming booking"+(up.length===1?" is":"s are")+" cancelled (no email is sent). "):"")+
+        "Past visits stay without their name. They will not get promotions again.")) return;
+      var want=who||"DELETE";
+      var typed=prompt("Type "+want+" to confirm:");
+      if(typed===null) return;
+      if(typed.trim().toLowerCase()!==want.toLowerCase()){ setRowMsg(msg,"Not deleted: type "+want+" exactly.",true); return; }
+      var orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      postJSON("/api/admin/clients/delete",{id:c.id,confirm_name:typed}).then(function(res){
+        btn.disabled=false; btn.innerHTML=orig;
+        if(!res.ok){ setRowMsg(msg,res.status===401?"Your sign-in has expired. Please sign in again.":((res.d&&res.d.error)||"Could not delete."),true); return; }
+        var cx=(res.d&&res.d.cancelled)||[];
+        if(cx.length) alert("Cancelled "+cx.length+" upcoming booking"+(cx.length===1?"":"s")+". No email was sent, so let "+label+" know:\n\n"+
+          cx.map(function(u){ return "- "+u.date+" "+u.startLabel+"  "+u.service+(u.reference?"  "+u.reference:""); }).join("\n"));
+        var p=loadClients(); var done="Deleted "+(who?who+"'s":"the client's")+" details.";
+        if(p&&p.then) p.then(function(){ if(!el("msg").classList.contains("err")) setMsg(done); }); else setMsg(done);
+      }).catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(msg,"Network error",true); });
     }
     // Merge: find the other record of the same person and fold it into this one.
     function mergeBox(c, box, toggle){
