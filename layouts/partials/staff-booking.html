@@ -27,6 +27,28 @@
   .sb-btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
   .sb-msg{font-size:13.5px;font-weight:500}.sb-msg.err{color:var(--err)}.sb-msg.ok{color:var(--ok)}
   .sb-done{padding:12px 16px;margin:0 0 18px;border:1px solid var(--ok-line);border-radius:var(--r-in);background:#F1F6F2;color:var(--ok);font-weight:500}
+  /* Touch screens (the desk iPad, phones): finger-sized fields, times and buttons. */
+  @media (pointer:coarse){
+    .sb-card{padding:24px 24px}
+    .sb-card h3{font-size:23px;margin-bottom:18px}
+    .sb-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 20px}
+    .sb-f label,.sb-lbl{font-size:16px;margin-bottom:8px}
+    .sb-f input,.sb-f select{min-height:56px;font-size:18px;padding:0 14px}
+    .sb-f select{-webkit-appearance:none;appearance:none;height:56px;padding-right:44px;border:1px solid var(--edge);border-radius:var(--r-in);color:var(--ink);
+      background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23665A4E' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center}
+    .sb-f textarea{min-height:96px;font-size:18px;padding:12px 14px}
+    .sb-f .fixed{min-height:56px;font-size:18px}
+    .sb-hint{font-size:14px}
+    .sb-times{gap:10px;min-height:52px}
+    .sb-slot{min-height:52px;padding:0 20px;font-size:17px}
+    .sb-sec{margin-top:18px}
+    .sb-check{min-height:48px;font-size:17px}
+    .sb-check input{width:24px;height:24px}
+    .sb-other-box input{min-height:52px;font-size:18px}
+    .sb-warn,.sb-msg{font-size:15px}
+    .sb-btns{gap:14px;margin-top:20px}
+    .sb-btns .btn{min-height:56px;padding:0 30px;font-size:17px}
+  }
 </style>
 <script>
 (function(){
