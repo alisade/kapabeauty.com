@@ -1543,7 +1543,7 @@
         '<div class="a-temp"></div>';
       var q=function(sel){return c.querySelector(sel)};
       if(newLogin){
-        q(".a-temp").innerHTML='<div class="temp" role="status"><div><b>'+esc(newLogin.login)+' was added.</b><br>They can sign in with Google, or with this temporary password: <code>'+esc(newLogin.pass)+'</code></div><button type="button" class="btn ghost sm">Done</button></div>';
+        q(".a-temp").innerHTML='<div class="temp" role="status"><div><b>'+esc(newLogin.login)+' was added.</b><br>They can sign in with Google, or with this temporary password: <code>'+esc(newLogin.pass)+'</code><br>Their first Google sign-in replaces this password; they can set their own later with Forgot password.</div><button type="button" class="btn ghost sm">Done</button></div>';
         q(".a-temp .btn").onclick=function(){ newLogin=null; q(".a-temp").innerHTML=""; };
       }
       function syncRole(){ q(".a-namewrap").style.visibility = q(".a-role").value==="technician" ? "" : "hidden"; }
@@ -1851,7 +1851,10 @@
       if(r.ok) return r.json();
       return r.json().catch(function(){ return {}; }).then(function(d){ if(d.reason) idleNote=IDLE.message(d); return null; });
     }).then(function(me){
-      if(me && !me.must_reset && (me.role==="admin"||me.role==="technician") && window.nextPath()) location.href=window.nextPath(); // T31
+      // A session that still owes a password change signs in again (the change form needs the
+      // password), instead of skipping the change on the schedule or dashboard.
+      if(me && me.must_reset) signedOut(idleNote);
+      else if(me && (me.role==="admin"||me.role==="technician") && window.nextPath()) location.href=window.nextPath(); // T31
       else if(me && me.role==="admin") window.openDashboard();
       else if(me && me.role==="technician") location.href="/staff/";
       else signedOut(idleNote);
