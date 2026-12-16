@@ -331,7 +331,7 @@
       offline:function(){ return '<h1 class="q">We can\'t reach the booking system</h1><p class="sub">Check the internet connection, then try again.</p><div class="actions"><button class="kb primary" data-act="boot">Try again</button></div>'; },
       signin:function(){
         return '<p class="eyebrow">Front desk</p><h1 class="q">'+(S.expired?"Your sign-in has expired":"Check-in")+'</h1>'+
-          '<p class="sub">'+(S.expired?"Please sign in again to keep checking clients in.":"Sign in with your staff account to start checking clients in.")+'</p>'+
+          '<p class="sub">'+(S.expired?"Please sign in again to keep checking clients in.":"Sign in with your staff Google account to start checking clients in.")+'</p>'+
           '<div class="actions"><a class="kb primary" href="/login/?next=%2Fcheckin%2F%3Fsignin%3D1">Sign in</a></div>';
       },
       welcome:function(){
@@ -583,7 +583,6 @@
         if(r.status===401||r.status===403) return signin(false);
         if(!r.ok) throw 0;
         return r.json().then(function(m){
-          if(m.must_reset) return signin(false);
           me=m; S.step="welcome"; render();
         });
       }).catch(function(){ S.step="offline"; render(); });

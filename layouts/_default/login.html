@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Team sign in - {{ $s.name }}</title>
   <meta name="robots" content="noindex, nofollow">
-  {{ with $s.bookingTurnstileSiteKey }}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>{{ end }}
   {{ with $s.googleClientID }}<script src="https://accounts.google.com/gsi/client?hl=en" async defer onload="window.onGoogleLoad&&onGoogleLoad()"></script>{{ end }}
 {{ partial "team-head.html" . }}
   <style>
@@ -40,24 +39,10 @@
     #signin .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 4px 20px rgba(20,18,16,.06);padding:22px 20px}
     #signin .h{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:4px}
     #signin .lede{color:var(--muted);font-size:13.5px;margin-bottom:16px}
-    #signin label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 5px}
-    #signin input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:16px;background:#fff;color:var(--ink);margin-bottom:13px}
-    #signin input:focus{outline:none;border-color:var(--accent)}
-    #signin .cf{margin:2px 0 13px}
-    #signin .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-    #signin .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 20px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:11px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
-    #signin .btn:hover{opacity:.93}#signin .btn[disabled]{opacity:.55;cursor:not-allowed}
+    #signin .help{color:var(--muted);font-size:12.5px;text-align:center;margin-top:14px}
     #signin .msg{font-size:14px;text-align:center;padding:8px 0 0}#signin .msg.err{color:var(--err)}#signin .msg.ok{color:var(--ok)}
-    #signin .linkrow{text-align:center;margin-top:14px}
-    #signin .linkrow a{color:var(--muted);font-size:13px;text-decoration:none;cursor:pointer}#signin .linkrow a:hover{color:var(--accent)}
     #signin .foot{text-align:center;margin-top:18px}#signin .foot a{color:var(--muted);font-size:13px;text-decoration:none}#signin .foot a:hover{color:var(--accent)}
-    #signin .tick{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;margin:2px auto 14px}
-    #signin .center{text-align:center}
-    #signin .btn{border-radius:999px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transition:background .2s,color .2s,border-color .2s}
-    #signin .btn:hover:not([disabled]){opacity:1;background:var(--ink)}
     #signin .gwrap{margin-bottom:4px}#signin .gbtn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
-    #signin .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:14px 0}
-    #signin .or::before,#signin .or::after{content:"";flex:1;height:1px;background:var(--line)}
 
     /* sections + forms */
     .setup-sec{margin-top:18px;padding:22px 24px}
@@ -82,7 +67,7 @@
     .sub .em .a-newemail{width:min(320px,100%);font-weight:400}
     .upper{text-transform:uppercase}.upper::placeholder{text-transform:none}
     .temp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding:14px 18px;border:1px solid var(--ok-line);border-radius:var(--r-in);background:#F1F6F2}
-    .temp code{font-size:15px;font-weight:600;user-select:all}.temp .btn{margin-left:auto}
+    .temp .btn{margin-left:auto}
 
     /* service rows open to edit */
     .svcrow{border-top:1px solid var(--line)}
@@ -199,76 +184,17 @@
       <div class="tagline">Team sign in</div>
     </header>
 
-    <!-- login -->
+    <!-- sign in: Google only (T34) -->
     <div class="card" id="loginCard">
       <div class="h">Sign in</div>
-      <div class="lede">For studio staff and administrators.</div>
+      <div class="lede">For studio staff and administrators. Use the Google account for your login email.</div>
       {{ with $s.googleClientID }}<div class="gwrap hide" id="gWrap">
         <div class="gbtn" id="gBtn"></div>
         <div id="gMsg" class="msg err hide" role="alert"></div>
-        <div class="or">or use your password</div>
       </div>{{ end }}
-      <form id="loginForm" novalidate>
-        <label for="login">Email</label>
-        <input type="email" id="login" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <label for="password">Password</label>
-        <input type="password" id="password" autocomplete="current-password" required>
-        {{ with $s.bookingTurnstileSiteKey }}<div class="cf"><div id="ts-login"></div></div>{{ end }}
-        <button class="btn" id="loginBtn" type="submit">Sign in</button>
-        <div id="loginMsg" class="msg err hide"></div>
-      </form>
-      <div class="linkrow"><a id="toForgot">Forgot password?</a></div>
-    </div>
-
-    <!-- forgot password -->
-    <div class="card hide" id="forgotCard">
-      <div class="h">Reset your password</div>
-      <div class="lede">Enter your login and we'll email you a reset link.</div>
-      <form id="forgotForm" novalidate>
-        <label for="fLogin">Email</label>
-        <input type="email" id="fLogin" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <div class="hp" aria-hidden="true"><label>Company<input type="text" id="fCompany" tabindex="-1" autocomplete="off"></label></div>
-        {{ with $s.bookingTurnstileSiteKey }}<div class="cf"><div id="ts-forgot"></div></div>{{ end }}
-        <button class="btn" id="forgotBtn" type="submit">Send reset link</button>
-        <div id="forgotMsg" class="msg err hide"></div>
-      </form>
-      <div class="linkrow"><a id="toLogin">&larr; Back to sign in</a></div>
-    </div>
-
-    <!-- forgot: sent -->
-    <div class="card center hide" id="forgotSent">
-      <div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
-      <div class="h">Check your email</div>
-      <p class="lede" style="margin-top:6px">If an account matches that login, we've sent a password-reset link. It expires shortly, so use it soon.</p>
-      <div class="linkrow"><a id="toLogin2">&larr; Back to sign in</a></div>
-    </div>
-
-    <!-- reset via emailed link (?reset=token) -->
-    <div class="card hide" id="resetLinkCard">
-      <div class="h">Set a new password</div>
-      <div class="lede">Choose a new password for your account.</div>
-      <form id="resetLinkForm" novalidate>
-        <label for="rlp">New password</label>
-        <input type="password" id="rlp" autocomplete="new-password" required>
-        <label for="rlp2">Confirm new password</label>
-        <input type="password" id="rlp2" autocomplete="new-password" required>
-        <button class="btn" id="resetLinkBtn" type="submit">Save password</button>
-        <div id="resetLinkMsg" class="msg err hide"></div>
-      </form>
-    </div>
-
-    <!-- forced password reset (after first login) -->
-    <div class="card hide" id="resetCard">
-      <div class="h">Set a new password</div>
-      <div class="lede">Choose a new password to finish signing in.</div>
-      <form id="resetForm" novalidate>
-        <label for="np">New password</label>
-        <input type="password" id="np" autocomplete="new-password" required>
-        <label for="np2">Confirm new password</label>
-        <input type="password" id="np2" autocomplete="new-password" required>
-        <button class="btn" id="resetBtn" type="submit">Save and continue</button>
-        <div id="resetMsg" class="msg err hide"></div>
-      </form>
+      <div id="gWait" class="msg" role="status">{{ if $s.googleClientID }}Loading Google sign-in...{{ else }}Sign-in is not available right now.{{ end }}</div>
+      <div id="loginMsg" class="msg err hide" role="alert"></div>
+      <p class="help">No Google account for that email? Create one at accounts.google.com with "use my current email address instead", or ask an administrator.</p>
     </div>
 
     <div class="foot"><a href="/">&larr; Back to site</a></div>
@@ -363,27 +289,14 @@
   <script>
   (function(){
     var API="{{ $s.bookingApiURL }}".replace(/\/+$/,"");
-    var SITEKEY="{{ $s.bookingTurnstileSiteKey }}";
     var el=function(id){return document.getElementById(id)};
-    var pendingPassword="";
-    var resetLinkToken=(new URLSearchParams(location.search)).get("reset")||"";
-    var tsLogin=null, tsForgot=null;
-
-    window.onTurnstileLoad=function(){
-      if(!SITEKEY||!window.turnstile||el("signin").classList.contains("hide")) return;
-      if(el("ts-login")&&tsLogin==null) tsLogin=turnstile.render("#ts-login",{sitekey:SITEKEY});
-    };
-    function tsToken(id){ return (SITEKEY&&window.turnstile&&id!=null)?turnstile.getResponse(id):""; }
-    function tsReset(id){ if(SITEKEY&&window.turnstile&&id!=null){ try{turnstile.reset(id);}catch(e){} } }
 
     function err(box,t){ box.textContent=t; box.className="msg err"; }
     function clr(box){ box.className="msg err hide"; }
-    var CARDS=["loginCard","forgotCard","forgotSent","resetLinkCard","resetCard"];
-    function show(card){ CARDS.forEach(function(c){ el(c).classList.toggle("hide", c!==card); }); }
 
     // Admins get the dashboard on this same page; technicians go to their schedule.
     // T31: ?next=/checkin/ returns to that page instead (same-site paths only, never another site).
-    function routeAfterAuth(role){ el("password").value=""; pendingPassword=""; var n=window.nextPath(); if(n){ location.href=n; return; } if(role==="admin") window.openDashboard(); else location.href="/staff/"; }
+    function routeAfterAuth(role){ var n=window.nextPath(); if(n){ location.href=n; return; } if(role==="admin") window.openDashboard(); else location.href="/staff/"; }
     // Checked on the parsed URL, not the text: "/.//evil.com" and "/a/..//evil.com" normalize to
     // "//evil.com", which a browser treats as another site. scripts/test-next-path.mjs covers it.
     window.nextPath=function(){
@@ -394,7 +307,7 @@
       return u.href;
     };
 
-    // ---- Google sign-in (accounts an admin has already added) ----
+    // ---- Google sign-in (accounts an admin has already added; T34: the only way in) ----
     var GOOGLE_ID="{{ $s.googleClientID }}", gBusy=false;
     function googleSignIn(resp){
       if(gBusy) return;
@@ -408,100 +321,27 @@
         })
         .catch(function(){ gBusy=false; err(el("gMsg"),"Network error. Please try again."); });
     }
-    // The button stays hidden if Google's script is blocked; the password form still works.
+    // Until Google's script loads, a short note shows instead of the button; if it never loads
+    // (offline, or a content blocker), the note says what to check.
+    var gWaitTimer=null;
     window.onGoogleLoad=function(){
       if(!GOOGLE_ID||!el("gWrap")||el("signin").classList.contains("hide")||el("gBtn").firstChild||!window.google||!google.accounts) return;
+      clearTimeout(gWaitTimer); el("gWait").classList.add("hide");
       el("gWrap").classList.remove("hide");
       google.accounts.id.initialize({client_id:GOOGLE_ID,callback:googleSignIn,auto_select:false});
       google.accounts.id.renderButton(el("gBtn"),{theme:"outline",size:"large",shape:"pill",text:"signin_with",logo_alignment:"center",width:Math.min(360,el("gBtn").clientWidth||300)});
     };
-    // Called when there is no session. The widgets need a visible container, so they render here.
+    // Called when there is no session. The Google button needs a visible container, so it renders here.
     window.showSignin=function(note){
       el("signin").classList.remove("hide");
-      if(!resetLinkToken) show("loginCard");
       if(el("gMsg")) clr(el("gMsg"));
       clr(el("loginMsg")); if(note) err(el("loginMsg"),note);
-      onTurnstileLoad(); onGoogleLoad();
+      if(GOOGLE_ID && !el("gBtn").firstChild){
+        clearTimeout(gWaitTimer);
+        gWaitTimer=setTimeout(function(){ if(!el("gBtn").firstChild) el("gWait").textContent="Google sign-in did not load. Check your connection, allow accounts.google.com if a content blocker is on, and reload the page."; }, 10000);
+      }
+      onGoogleLoad();
     };
-
-    // If arrived via an emailed reset link, show that flow first.
-    if(resetLinkToken){ show("resetLinkCard"); }
-
-    // ---- login ----
-    el("loginForm").addEventListener("submit",function(e){
-      e.preventDefault(); clr(el("loginMsg"));
-      var login=el("login").value.trim(), password=el("password").value;
-      if(!login||!password){ err(el("loginMsg"),"Enter your login and password."); return; }
-      var btn=el("loginBtn"), o=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
-      fetch(API+"/api/auth/login",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:login,password:password,turnstileToken:tsToken(tsLogin)})})
-        .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
-        .then(function(res){
-          btn.disabled=false; btn.innerHTML=o; tsReset(tsLogin);
-          if(!res.ok){ err(el("loginMsg"), res.d.error||"Sign in failed."); return; }
-          window.__session={role:res.d.role}; pendingPassword=password;
-          if(res.d.must_reset){ show("resetCard"); } else { routeAfterAuth(res.d.role); }
-        })
-        .catch(function(){ btn.disabled=false; btn.innerHTML=o; tsReset(tsLogin); err(el("loginMsg"),"Network error. Please try again."); });
-    });
-
-    // ---- forgot ----
-    el("toForgot").onclick=function(){
-      show("forgotCard");
-      if(SITEKEY&&window.turnstile&&tsForgot==null) tsForgot=turnstile.render("#ts-forgot",{sitekey:SITEKEY});
-    };
-    el("toLogin").onclick=function(){ show("loginCard"); };
-    el("toLogin2").onclick=function(){ show("loginCard"); };
-    el("forgotForm").addEventListener("submit",function(e){
-      e.preventDefault(); clr(el("forgotMsg"));
-      var login=el("fLogin").value.trim();
-      if(!login){ err(el("forgotMsg"),"Enter your login."); return; }
-      var btn=el("forgotBtn"), o=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
-      fetch(API+"/api/auth/forgot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:login,company:el("fCompany").value,turnstileToken:tsToken(tsForgot)})})
-        .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
-        .then(function(res){
-          btn.disabled=false; btn.innerHTML=o; tsReset(tsForgot);
-          if(!res.ok){ err(el("forgotMsg"), res.d.error||"Could not send the reset link."); return; }
-          show("forgotSent");
-        })
-        .catch(function(){ btn.disabled=false; btn.innerHTML=o; tsReset(tsForgot); err(el("forgotMsg"),"Network error. Please try again."); });
-    });
-
-    // ---- reset via emailed link ----
-    el("resetLinkForm").addEventListener("submit",function(e){
-      e.preventDefault(); clr(el("resetLinkMsg"));
-      var np=el("rlp").value, np2=el("rlp2").value;
-      if(np.length<8){ err(el("resetLinkMsg"),"New password must be at least 8 characters."); return; }
-      if(np!==np2){ err(el("resetLinkMsg"),"Passwords do not match."); return; }
-      var btn=el("resetLinkBtn"), o=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
-      fetch(API+"/api/auth/reset",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:resetLinkToken,next:np})})
-        .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
-        .then(function(res){
-          btn.disabled=false; btn.innerHTML=o;
-          if(!res.ok){ err(el("resetLinkMsg"), res.d.error||"Could not set password."); return; }
-          // Clear the ?reset= token from the URL, then send them to sign in fresh.
-          history.replaceState(null,"",location.pathname);
-          resetLinkToken=""; show("loginCard");
-          clr(el("loginMsg")); el("loginMsg").textContent="Password updated -- please sign in."; el("loginMsg").className="msg ok";
-        })
-        .catch(function(){ btn.disabled=false; btn.innerHTML=o; err(el("resetLinkMsg"),"Network error. Please try again."); });
-    });
-
-    // ---- forced reset (after first login, session cookie set) ----
-    el("resetForm").addEventListener("submit",function(e){
-      e.preventDefault(); clr(el("resetMsg"));
-      var np=el("np").value, np2=el("np2").value;
-      if(np.length<8){ err(el("resetMsg"),"New password must be at least 8 characters."); return; }
-      if(np!==np2){ err(el("resetMsg"),"Passwords do not match."); return; }
-      var btn=el("resetBtn"), o=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
-      fetch(API+"/api/auth/password",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({current:pendingPassword,next:np})})
-        .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
-        .then(function(res){
-          btn.disabled=false; btn.innerHTML=o;
-          if(!res.ok){ err(el("resetMsg"), res.d.error||"Could not set password."); return; }
-          routeAfterAuth(window.__session.role);
-        })
-        .catch(function(){ btn.disabled=false; btn.innerHTML=o; err(el("resetMsg"),"Network error. Please try again."); });
-    });
   })();
   </script>
 
@@ -1537,24 +1377,23 @@
           '<div class="fld"><label>Role</label><select class="a-role"><option value="technician">Technician</option><option value="admin">Admin</option></select></div>'+
           '<div class="fld a-namewrap"><label>Name</label><input class="a-name" placeholder="Name customers see"></div>'+
           '<div class="fld wide"><label>Email (their login)</label><input class="a-login" type="email" autocapitalize="none" placeholder="name@email.com"></div>'+
-          '<div class="fld wide"><label>Temporary password (optional)</label><input class="a-pass" placeholder="Leave blank to create one"></div>'+
         '</div>'+
         '<div class="rowbtns"><button class="btn a-create">Add person</button><span class="a-msg"></span></div>'+
         '<div class="a-temp"></div>';
       var q=function(sel){return c.querySelector(sel)};
       if(newLogin){
-        q(".a-temp").innerHTML='<div class="temp" role="status"><div><b>'+esc(newLogin.login)+' was added.</b><br>They can sign in with Google, or with this temporary password: <code>'+esc(newLogin.pass)+'</code><br>Their first Google sign-in replaces this password; they can set their own later with Forgot password.</div><button type="button" class="btn ghost sm">Done</button></div>';
+        q(".a-temp").innerHTML='<div class="temp" role="status"><div><b>'+esc(newLogin.login)+' was added.</b><br>They sign in with Google using this email.</div><button type="button" class="btn ghost sm">Done</button></div>';
         q(".a-temp .btn").onclick=function(){ newLogin=null; q(".a-temp").innerHTML=""; };
       }
       function syncRole(){ q(".a-namewrap").style.visibility = q(".a-role").value==="technician" ? "" : "hidden"; }
       q(".a-role").onchange=syncRole; syncRole();
       function afterCreate(res){
-        q(".a-login").value=""; q(".a-name").value=""; q(".a-pass").value="";
-        newLogin=(res&&res.tempPassword)?{login:res.login,pass:res.tempPassword}:null; // shown by renderAccounts after the reload
+        q(".a-login").value=""; q(".a-name").value="";
+        newLogin=(res&&res.login)?{login:res.login}:null; // shown by renderAccounts after the reload
         loadAccounts();
       }
       q(".a-create").onclick=function(){
-        var role=q(".a-role").value, login=q(".a-login").value.trim(), name=q(".a-name").value.trim(), pass=q(".a-pass").value||undefined;
+        var role=q(".a-role").value, login=q(".a-login").value.trim(), name=q(".a-name").value.trim();
         if(!login){ setRowMsg(q(".a-msg"),"Email required",true); return; }
         if(role==="technician" && !name){ setRowMsg(q(".a-msg"),"Name required",true); return; }
         // T23: an email already used by a login -- say whose, instead of creating a technician that cannot get it.
@@ -1565,14 +1404,14 @@
           return;
         }
         var btn=q(".a-create");
-        if(role==="admin"){ postAdmin("/api/admin/accounts",{login:login,role:"admin",password:pass},btn,q(".a-msg"),afterCreate); return; }
+        if(role==="admin"){ postAdmin("/api/admin/accounts",{login:login,role:"admin"},btn,q(".a-msg"),afterCreate); return; }
         // technician: create the technician record, then their login -- one flow
         var orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
         authFetch(api()+"/api/admin/technician",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name,sort:techs.length+1})})
           .then(function(r){ return r.json(); })
           .then(function(td){
             if(!td||!td.id) throw new Error("Could not create technician");
-            return authFetch(api()+"/api/admin/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:login,role:"technician",technician_id:td.id,password:pass})}).then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d:d}; }); });
+            return authFetch(api()+"/api/admin/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:login,role:"technician",technician_id:td.id})}).then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d:d}; }); });
           })
           .then(function(res){
             btn.disabled=false; btn.innerHTML=orig;
@@ -1616,23 +1455,25 @@
     }
     function acctBadges(a){
       if(!a) return '';
-      var locked=a.locked_until && (new Date(a.locked_until).getTime()>Date.now());
-      return (a.must_reset?'<span class="badge warn">temporary password</span>':'')+
-        (locked?'<span class="badge off">locked</span>':'')+
-        (a.active?'':(a.paused_by_tech?'<span class="badge off">paused while deactivated</span>':'<span class="badge off">inactive login</span>'));
+      return (a.active?'':(a.paused_by_tech?'<span class="badge off">paused while deactivated</span>':'<span class="badge off">inactive login</span>'));
     }
     // Admin -> compact row. Technician -> full card (details + services/hours/time-off + login controls).
     function personRow(a, t){ return t ? techPersonCard(a, t) : adminRow(a); }
-    // T23: turn a removed login back on (fresh temporary password). Email editing: see T24 below.
+    // T23: turn a removed login back on (T34: they sign in with Google). Email editing: see T24 below.
     function reactivateLogin(a, btn, msg){
-      if(!confirm("Turn "+a.login+"'s login back on? They get a new temporary password and choose their own at sign-in."))return;
-      postAdmin("/api/admin/accounts/reactivate",{id:a.id},btn,msg,function(res){ if(res&&res.tempPassword) alert("Login is back on for "+a.login+"\n\nTemp password: "+res.tempPassword+"\n\nShare it securely. They set their own on first sign-in."); loadAccounts(); });
+      if(!confirm("Turn "+a.login+"'s login back on? They sign in with Google using this email."))return;
+      postAdmin("/api/admin/accounts/reactivate",{id:a.id},btn,msg,function(){ loadAccounts(); });
+    }
+    // T34: Reset Google link. The next Google sign-in with this email links that Google account.
+    function resetGoogleLink(a, btn, msg){
+      if(!confirm("Reset the Google link for "+a.login+"?\n\nThey are signed out everywhere. Their next Google sign-in with this email links the Google account they use then."))return;
+      postAdmin("/api/admin/accounts/reset",{id:a.id},btn,msg,function(){ loadAccounts(); });
     }
     // T24: the login email is edited in the form. Shared by the technician card and the admin rows.
     function normEmail(v){ return String(v||"").trim().toLowerCase(); }
     function confirmEmailChange(a, next){
       var self=a.id===SELF;
-      return confirm("Change the login email from "+a.login+" to "+next+"?\n\n"+(self?"You will":"They will")+" sign in with the new address from now on, by password or with the Google account that uses it. "+
+      return confirm("Change the login email from "+a.login+" to "+next+"?\n\n"+(self?"You will":"They will")+" sign in with the new address from now on, with the Google account that uses it. "+
         (self?"You stay signed in here; other devices are signed out.":"They are signed out everywhere."));
     }
     function saveLoginEmail(a, next){ // resolves {ok, error}
@@ -1644,7 +1485,7 @@
       var row=document.createElement("div"); row.className="sub admin"+(a.active?"":" unsub");
       row.innerHTML='<div class="em"><span class="a-view">'+esc(a.login)+' '+acctBadges(a)+' <button type="button" class="btn ghost sm a-edit">Edit email</button></span>'+
           '<span class="a-editbox" hidden><input class="a-newemail" type="email" autocapitalize="none" aria-label="Login email" value="'+esc(a.login)+'"> <button type="button" class="btn sm a-esave">Save</button> <button type="button" class="btn ghost sm a-ecancel">Cancel</button></span></div>'+
-        '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset password</button><button class="btn danger a-deact">Remove login</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg" role="status"></span></div>';
+        '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset Google link</button><button class="btn danger a-deact">Remove login</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg" role="status"></span></div>';
       var q=function(s){return row.querySelector(s)};
       if(q(".a-react")) q(".a-react").onclick=function(){ reactivateLogin(a, q(".a-react"), q(".a-rmsg")); };
       function editMode(on){ q(".a-view").hidden=on; q(".a-editbox").hidden=!on; if(on){ q(".a-newemail").value=a.login; q(".a-newemail").focus(); q(".a-newemail").select(); } else { setRowMsg(q(".a-rmsg"),"",false); q(".a-edit").focus(); } }
@@ -1658,7 +1499,7 @@
         saveLoginEmail(a, next).then(function(res){ btn.disabled=false; if(!res.ok){ setRowMsg(q(".a-rmsg"),res.error,true); q(".a-newemail").focus(); return; } loadAccounts(); });
       };
       q(".a-newemail").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); q(".a-esave").click(); } else if(e.key==="Escape"){ e.preventDefault(); editMode(false); } };
-      if(q(".a-reset")) q(".a-reset").onclick=function(){ if(!confirm("Reset password for "+a.login+"?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".a-reset"),q(".a-rmsg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
+      if(q(".a-reset")) q(".a-reset").onclick=function(){ resetGoogleLink(a, q(".a-reset"), q(".a-rmsg")); };
       if(q(".a-deact")) q(".a-deact").onclick=function(){ if(!confirm("Remove "+a.login+"'s admin login? They are signed out and can't sign in until it is turned back on."))return; postAdmin("/api/admin/accounts/deactivate",{id:a.id},q(".a-deact"),q(".a-rmsg"),function(){ loadAccounts(); }); };
       return row;
     }
@@ -1674,9 +1515,9 @@
           (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
         '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn ghost sm t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<button class="btn danger t-offboard">Offboard tech</button><span class="t-msg" role="status"></span></div>'+
-        '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule.</p><div class="login">'+(a
+        '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule. They sign in with Google using this email.</p><div class="login">'+(a
           ? '<span class="id">'+esc(a.login)+'</span>'+acctBadges(a)+(a.active
-              ? '<button class="btn ghost sm p-reset">Reset password</button>'
+              ? '<button class="btn ghost sm p-reset">Reset Google link</button>'
               : (a.paused_by_tech||!t.active?'':'<button class="btn ghost sm p-react">Turn login back on</button>'))
           : '<span class="muted">No login yet.</span>'+(t.active?'<button class="btn ghost sm p-addlogin">Add login</button>':''))+'</div></div>'+
         '<div class="block"><h4>Services</h4><p class="muted">Leave all unchecked if they do every service. Changes save right away.</p><div class="t-svcs"></div></div>'+
@@ -1734,9 +1575,9 @@
           })
           .catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(q(".t-msg"),"Network error",true); });
       };
-      if(q(".p-reset")) q(".p-reset").onclick=function(){ if(!confirm("Reset "+a.login+"'s password?"))return; postAdmin("/api/admin/accounts/reset",{id:a.id},q(".p-reset"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Temp password for "+a.login+":\n\n"+res.tempPassword+"\n\nShare it securely."); loadAccounts(); }); };
+      if(q(".p-reset")) q(".p-reset").onclick=function(){ resetGoogleLink(a, q(".p-reset"), q(".t-msg")); };
       if(q(".p-react")) q(".p-react").onclick=function(){ reactivateLogin(a, q(".p-react"), q(".t-msg")); };
-      if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login:"); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.tempPassword) alert("Login created for "+t.name+"\n\nEmail: "+res.login+"\nTemp password: "+res.tempPassword+"\n\nThey set their own on first sign-in."); loadAccounts(); }); };
+      if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login:"); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.login) alert("Login added for "+t.name+".\n\nThey sign in with Google using "+res.login+"."); loadAccounts(); }); };
       var svcWrap=q(".t-svcs");
       ALLSERVICES.forEach(function(s){ var checked=(t.service_ids||[]).indexOf(s.id)>=0; var lbl=document.createElement("label"); lbl.className="cl"; lbl.innerHTML='<input type="checkbox" value="'+esc(s.id)+'"'+(checked?' checked':'')+'> '+esc(s.label); svcWrap.appendChild(lbl); });
       svcWrap.addEventListener("change",function(){ var ids=[]; svcWrap.querySelectorAll("input:checked").forEach(function(x){ ids.push(x.value); }); postAdmin("/api/admin/technician/services",{id:t.id,service_ids:ids},q(".t-save"),q(".t-msg"),null); });
@@ -1837,8 +1678,7 @@
     tieLabels();
     new MutationObserver(tieLabels).observe(el("list"),{childList:true,subtree:true});
 
-    // On load: continue an existing session, otherwise show the sign-in form.
-    // A password-reset link always gets the form.
+    // On load: continue an existing session, otherwise show the sign-in card.
     // T25: signed out for inactivity on the schedule page (?idle=60), or the server says so here.
     var idleQ=(new URLSearchParams(location.search)).get("idle")||"", idleNote="";
     if(/^\d{1,3}$/.test(idleQ)){
@@ -1846,15 +1686,11 @@
       var cleanQ=new URLSearchParams(location.search); cleanQ.delete("idle");
       history.replaceState(null,"",location.pathname+(cleanQ.toString()?"?"+cleanQ:"")+location.hash);
     }
-    if(new URLSearchParams(location.search).get("reset")) signedOut();
-    else fetch(api()+"/api/auth/me",{credentials:"include"}).then(function(r){
+    fetch(api()+"/api/auth/me",{credentials:"include"}).then(function(r){
       if(r.ok) return r.json();
       return r.json().catch(function(){ return {}; }).then(function(d){ if(d.reason) idleNote=IDLE.message(d); return null; });
     }).then(function(me){
-      // A session that still owes a password change signs in again (the change form needs the
-      // password), instead of skipping the change on the schedule or dashboard.
-      if(me && me.must_reset) signedOut(idleNote);
-      else if(me && (me.role==="admin"||me.role==="technician") && window.nextPath()) location.href=window.nextPath(); // T31
+      if(me && (me.role==="admin"||me.role==="technician") && window.nextPath()) location.href=window.nextPath(); // T31
       else if(me && me.role==="admin") window.openDashboard();
       else if(me && me.role==="technician") location.href="/staff/";
       else signedOut(idleNote);
