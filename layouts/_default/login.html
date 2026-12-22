@@ -1407,7 +1407,7 @@
         '<div class="fgrid duo">'+
           '<div class="fld"><label>Role</label><select class="a-role"><option value="technician">Technician</option><option value="admin">Admin</option></select></div>'+
           '<div class="fld a-namewrap"><label>Name</label><input class="a-name" placeholder="Name customers see"></div>'+
-          '<div class="fld wide"><label>Email (their login)</label><input class="a-login" type="email" autocapitalize="none" placeholder="name@email.com"></div>'+
+          '<div class="fld wide"><label>Email (their login)</label><input class="a-login" type="email" autocapitalize="none" placeholder="name@wearelabelle.com"><p class="muted hint" style="margin-top:6px">'+esc(LOGIN_HINT)+'</p></div>'+
         '</div>'+
         '<div class="rowbtns"><button class="btn a-create">Add person</button><span class="a-msg"></span></div>'+
         '<div class="a-temp"></div>';
@@ -1484,9 +1484,11 @@
       sec.appendChild(nav); sec.appendChild(detail); list.appendChild(sec);
       selectChip(acctSel);
     }
+    // T37: logins are studio Google Workspace accounts; the server names the domains in its errors.
+    var LOGIN_HINT="Use their studio Google account: logins must be on @labellenailstudio.com or @wearelabelle.com.";
     function acctBadges(a){
       if(!a) return '';
-      return (a.active?'':(a.paused_by_tech?'<span class="badge off">paused while deactivated</span>':'<span class="badge off">inactive login</span>'));
+      return (a.backup?'<span class="badge accent" title="The one login allowed outside the studio domains">Backup login (personal Gmail)</span> ':'')+(a.active?'':(a.paused_by_tech?'<span class="badge off">paused while deactivated</span>':'<span class="badge off">inactive login</span>'));
     }
     // Admin -> compact row. Technician -> full card (details + services/hours/time-off + login controls).
     function personRow(a, t){ return t ? techPersonCard(a, t) : adminRow(a); }
@@ -1515,7 +1517,7 @@
     function adminRow(a){
       var row=document.createElement("div"); row.className="sub admin"+(a.active?"":" unsub");
       row.innerHTML='<div class="em"><span class="a-view">'+esc(a.login)+' '+acctBadges(a)+' <button type="button" class="btn ghost sm a-edit">Edit email</button></span>'+
-          '<span class="a-editbox" hidden><input class="a-newemail" type="email" autocapitalize="none" aria-label="Login email" value="'+esc(a.login)+'"> <button type="button" class="btn sm a-esave">Save</button> <button type="button" class="btn ghost sm a-ecancel">Cancel</button></span></div>'+
+          '<span class="a-editbox" hidden><input class="a-newemail" type="email" autocapitalize="none" aria-label="Login email" value="'+esc(a.login)+'"> <button type="button" class="btn sm a-esave">Save</button> <button type="button" class="btn ghost sm a-ecancel">Cancel</button><span class="muted hint" style="display:block;margin-top:4px">'+esc(LOGIN_HINT)+'</span></span></div>'+
         '<div class="rowbtns">'+(a.active?'':'<button class="btn ghost sm a-react">Turn login back on</button>')+(a.active&&a.id!==SELF?'<button class="btn ghost sm a-reset">Reset Google link</button><button class="btn danger a-deact">Remove login</button>':'')+(a.id===SELF?'<span class="muted">(you)</span>':'')+'<span class="a-rmsg" role="status"></span></div>';
       var q=function(s){return row.querySelector(s)};
       if(q(".a-react")) q(".a-react").onclick=function(){ reactivateLogin(a, q(".a-react"), q(".a-rmsg")); };
@@ -1545,7 +1547,7 @@
           '<div class="fld wide"><label>Photo URL (optional)</label><input class="t-photo" value="'+esc(t.photo_url||"")+'"></div>'+
           '<div class="fld wide"><label>Employment</label><select class="t-emp"><option value="">Not set</option><option value="hourly"'+(t.employment_type==="hourly"?' selected':'')+'>W-2 hourly (non-exempt)</option><option value="salaried"'+(t.employment_type==="salaried"?' selected':'')+'>W-2 salaried (exempt)</option>'+(t.employment_type&&t.employment_type!=="hourly"&&t.employment_type!=="salaried"?'<option value="'+esc(t.employment_type)+'" selected>(unknown: '+esc(t.employment_type)+')</option>':'')+'</select>'+
             '<p class="muted" style="margin-top:6px">Only hourly employees clock in at the studio iPad; salaried exempt employees are not on the clock. Please confirm each person\'s classification with the accountant.</p></div>'+
-          (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
+          (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><p class="muted hint" style="margin-top:6px">'+esc(LOGIN_HINT)+'</p><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
         '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn ghost sm t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<button class="btn danger t-offboard">Offboard tech</button><span class="t-msg" role="status"></span></div>'+
         '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule. They sign in with Google using this email.</p><div class="login">'+(a
@@ -1614,7 +1616,7 @@
       };
       if(q(".p-reset")) q(".p-reset").onclick=function(){ resetGoogleLink(a, q(".p-reset"), q(".t-msg")); };
       if(q(".p-react")) q(".p-react").onclick=function(){ reactivateLogin(a, q(".p-react"), q(".t-msg")); };
-      if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login:"); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.login) alert("Login added for "+t.name+".\n\nThey sign in with Google using "+res.login+"."); loadAccounts(); }); };
+      if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login.\n\n"+LOGIN_HINT); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.login) alert("Login added for "+t.name+".\n\nThey sign in with Google using "+res.login+"."); loadAccounts(); }); };
       var svcWrap=q(".t-svcs");
       ALLSERVICES.forEach(function(s){ var checked=(t.service_ids||[]).indexOf(s.id)>=0; var lbl=document.createElement("label"); lbl.className="cl"; lbl.innerHTML='<input type="checkbox" value="'+esc(s.id)+'"'+(checked?' checked':'')+'> '+esc(s.label); svcWrap.appendChild(lbl); });
       svcWrap.addEventListener("change",function(){ var ids=[]; svcWrap.querySelectorAll("input:checked").forEach(function(x){ ids.push(x.value); }); postAdmin("/api/admin/technician/services",{id:t.id,service_ids:ids},q(".t-save"),q(".t-msg"),null); });
