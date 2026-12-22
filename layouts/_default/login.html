@@ -1543,8 +1543,8 @@
           '<div class="fld"><label>List order</label><input class="t-sort" type="number" value="'+(t.sort||0)+'"></div>'+
           '<div class="fld wide"><label>Short bio</label><input class="t-bio" value="'+esc(t.bio||"")+'"></div>'+
           '<div class="fld wide"><label>Photo URL (optional)</label><input class="t-photo" value="'+esc(t.photo_url||"")+'"></div>'+
-          '<div class="fld wide"><label>Employment</label><select class="t-emp"><option value="">Not set</option><option value="w2"'+(t.employment_type==="w2"?' selected':'')+'>W-2 employee (clocks in and out)</option><option value="contractor"'+(t.employment_type==="contractor"?' selected':'')+'>Contractor (1099, not on the clock)</option></select>'+
-            '<p class="muted" style="margin-top:6px">Only W-2 employees clock in at the studio iPad. Please confirm each person\'s classification with the accountant.</p></div>'+
+          '<div class="fld wide"><label>Employment</label><select class="t-emp"><option value="">Not set</option><option value="hourly"'+(t.employment_type==="hourly"?' selected':'')+'>W-2 hourly (non-exempt)</option><option value="salaried"'+(t.employment_type==="salaried"?' selected':'')+'>W-2 salaried (exempt)</option></select>'+
+            '<p class="muted" style="margin-top:6px">Only hourly employees clock in at the studio iPad; salaried exempt employees are not on the clock. Please confirm each person\'s classification with the accountant.</p></div>'+
           (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
         '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn ghost sm t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<button class="btn danger t-offboard">Offboard tech</button><span class="t-msg" role="status"></span></div>'+
@@ -1690,16 +1690,16 @@
       tsData=d; tsDevices=devices||[]; tsPeriod=d.period.id; el("tsLabel").textContent=d.period.label;
       var list=el("list"); list.innerHTML="";
       var kinds=d.kinds||{}, kindOpts=function(sel){ return Object.keys(kinds).map(function(k){ return '<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(kinds[k])+'</option>'; }).join(""); };
-      var w2=d.employees||[]; // active W-2 employees (with or without punches this period)
+      var onClock=d.employees||[]; // active hourly employees (with or without punches this period)
       // Admin punch: no phone, a dead battery, or a missing clock out. A reason is required.
       if(tsPunchOpen){
         var c=document.createElement("div"); c.className="card setup-sec";
         c.innerHTML='<h3>Clock someone in or out</h3><p class="muted" style="margin:-8px 0 14px">For someone without their phone, or to add a missing punch. Saved as an admin entry with your reason.</p>'+
-          '<div class="fgrid"><div class="fld"><label>Technician</label><select class="ap-tech">'+w2.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("")+'</select></div>'+
+          '<div class="fgrid"><div class="fld"><label>Technician</label><select class="ap-tech">'+onClock.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("")+'</select></div>'+
           '<div class="fld"><label>What</label><select class="ap-kind">'+kindOpts("in")+'</select></div>'+
           '<div class="fld"><label>When <span class="muted">(empty = now)</span></label><input type="datetime-local" class="ap-at"></div>'+
           '<div class="fld wide"><label>Reason</label><input class="ap-reason" maxlength="300" placeholder="Phone battery died"></div></div>'+
-          '<div class="rowbtns"><button class="btn ap-save" type="button"'+(w2.length?'':' disabled')+'>Save</button><span class="ap-msg" role="status">'+(w2.length?'':'No W-2 employees yet. Set the employment type on the Team tab.')+'</span></div>';
+          '<div class="rowbtns"><button class="btn ap-save" type="button"'+(onClock.length?'':' disabled')+'>Save</button><span class="ap-msg" role="status">'+(onClock.length?'':'No hourly employees yet. Set the employment type on the Team tab.')+'</span></div>';
         var q=function(x){ return c.querySelector(x); };
         q(".ap-save").onclick=function(){
           var reason=q(".ap-reason").value.trim(); if(reason.length<3){ setRowMsg(q(".ap-msg"),"Please give a reason.",true); return; }
@@ -1717,12 +1717,12 @@
       }
       if(!(d.technicians||[]).length){
         var e=document.createElement("div"); e.className="card empty"; e.style.marginTop="18px";
-        e.innerHTML=w2.length?'<b>No hours in this pay period</b>Nobody has clocked in between these dates.':'<b>No W-2 employees on the clock</b>Set each technician\'s employment type on the Team tab. Contractors are not clocked.';
+        e.innerHTML=onClock.length?'<b>No hours in this pay period</b>Nobody has clocked in between these dates.':'<b>No hourly employees on the clock</b>Set each technician\'s employment type on the Team tab. Salaried exempt employees are not clocked.';
         list.appendChild(e);
       }
       (d.technicians||[]).forEach(function(t){
         var card=document.createElement("div"); card.className="card ts-tech";
-        var h='<div class="ts-head"><h3>'+esc(t.name)+'</h3><span class="tot">'+esc(t.total_label)+' ('+esc(t.total_hours)+' h)</span>'+(t.employment_type!=="w2"?'<span class="badge">'+(t.employment_type==="contractor"?"now a contractor":"type not set")+'</span>':'')+tsFlags(t.flags)+'</div>';
+        var h='<div class="ts-head"><h3>'+esc(t.name)+'</h3><span class="tot">'+esc(t.total_label)+' ('+esc(t.total_hours)+' h)</span>'+(t.employment_type!=="hourly"?'<span class="badge">'+(t.employment_type==="salaried"?"now salaried":"type not set")+'</span>':'')+tsFlags(t.flags)+'</div>';
         if(!t.days.length) h+='<div class="ts-day"><span class="muted">No punches this pay period.</span></div>';
         t.days.forEach(function(day){
           h+='<div class="ts-day"><div class="dt">'+esc(fmtDay(day.date).replace(/, \d{4}$/,""))+'</div><div class="sh">'+day.shifts.map(function(s){
