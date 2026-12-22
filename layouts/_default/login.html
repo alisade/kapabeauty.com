@@ -59,6 +59,7 @@
     .ts-flags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
     .ts-edit{grid-column:1 / -1;padding:14px 16px;margin-top:6px;border-radius:var(--r-in);background:var(--well)}
     .ts-edit .fgrid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+    .dv-by{margin-top:4px;font-size:14px}
     .ts-list li{list-style:none;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}.ts-list li:first-child{border-top:0}
     details.ts-hist summary{cursor:pointer;font-weight:600;padding:16px 22px;font-family:var(--serif);font-size:17px}
     details.ts-hist ul{padding:0 22px 16px}
@@ -1679,7 +1680,7 @@
         .then(function(b){ btn.disabled=false; btn.innerHTML=orig; var u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download="timesheet-"+tsData.period.id+".csv"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u); })
         .catch(function(){ btn.disabled=false; btn.innerHTML=orig; setMsg("Could not download the CSV.", true); });
     }
-    function tsPunchBtn(p){ return p?'<button type="button" class="pt'+(p.source==="admin"?' adm':'')+'" data-pid="'+esc(p.id)+'" title="'+esc((tsData.kinds||{})[p.kind]||p.kind)+(p.admin_reason?" - "+p.admin_reason:"")+'. Tap to change.">'+esc(p.time)+'</button>':'<span class="muted">?</span>'; }
+    function tsPunchBtn(p){ return p?'<button type="button" class="pt'+(p.source==="admin"?' adm':'')+'" data-pid="'+esc(p.id)+'" title="'+esc(((tsData.kinds||{})[p.kind]||p.kind)+(p.admin_reason?" - "+p.admin_reason:"")+". Tap to change.")+'">'+esc(p.time)+'</button>':'<span class="muted">?</span>'; }
     function tsFind(id){
       var hit=null;
       (tsData.technicians||[]).forEach(function(t){ t.days.forEach(function(d){ d.shifts.forEach(function(s){ [s.in,s.out].concat.apply([s.in,s.out], s.meals.map(function(m){ return [m.start,m.end]; })).forEach(function(p){ if(p&&p.id===id) hit={p:p,t:t}; }); }); }); });
@@ -1688,8 +1689,8 @@
     function renderTimesheets(d, devices){
       tsData=d; tsDevices=devices||[]; tsPeriod=d.period.id; el("tsLabel").textContent=d.period.label;
       var list=el("list"); list.innerHTML="";
-      var kinds=d.kinds||{}, kindOpts=function(sel){ return Object.keys(kinds).map(function(k){ return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(kinds[k])+'</option>'; }).join(""); };
-      var w2=(d.technicians||[]).filter(function(t){ return t.employment_type==="w2"&&t.active; });
+      var kinds=d.kinds||{}, kindOpts=function(sel){ return Object.keys(kinds).map(function(k){ return '<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(kinds[k])+'</option>'; }).join(""); };
+      var w2=d.employees||[]; // active W-2 employees (with or without punches this period)
       // Admin punch: no phone, a dead battery, or a missing clock out. A reason is required.
       if(tsPunchOpen){
         var c=document.createElement("div"); c.className="card setup-sec";
@@ -1716,7 +1717,7 @@
       }
       if(!(d.technicians||[]).length){
         var e=document.createElement("div"); e.className="card empty"; e.style.marginTop="18px";
-        e.innerHTML='<b>No W-2 employees on the clock</b>Set each technician\'s employment type on the Team tab. Contractors are not clocked.';
+        e.innerHTML=w2.length?'<b>No hours in this pay period</b>Nobody has clocked in between these dates.':'<b>No W-2 employees on the clock</b>Set each technician\'s employment type on the Team tab. Contractors are not clocked.';
         list.appendChild(e);
       }
       (d.technicians||[]).forEach(function(t){
@@ -1725,7 +1726,7 @@
         if(!t.days.length) h+='<div class="ts-day"><span class="muted">No punches this pay period.</span></div>';
         t.days.forEach(function(day){
           h+='<div class="ts-day"><div class="dt">'+esc(fmtDay(day.date).replace(/, \d{4}$/,""))+'</div><div class="sh">'+day.shifts.map(function(s){
-            var meals=s.meals.map(function(m){ return 'meal '+(m.start?tsPunchBtn(m.start):'?')+' - '+(m.end?tsPunchBtn(m.end):'?')+' ('+m.minutes+' min)'; }).join(", ");
+            var meals=s.meals.map(function(m){ return 'meal '+(m.start?tsPunchBtn(m.start):'?')+' - '+(m.end?tsPunchBtn(m.end):'?')+' ('+esc(m.minutes)+' min'+(m.paid?', paid':'')+')'; }).join(", ");
             return '<div class="ts-sh">'+tsPunchBtn(s.in)+' - '+(s.out?tsPunchBtn(s.out):'<span class="muted">'+(s.state==="in_progress"?"on the clock":"no clock out")+'</span>')+
               (s.minutes!=null?' <span class="muted">('+tsHm(s.minutes)+')</span>':'')+(meals?'<div class="ml">'+meals+'</div>':'')+'</div>';
           }).join("")+tsFlags(day.flags)+'</div><div class="wk">'+(day.minutes?tsHm(day.minutes):"")+'</div>'+
@@ -1747,14 +1748,16 @@
       var dv=document.createElement("div"); dv.className="card setup-sec";
       dv.innerHTML='<h3>Studio clock devices</h3><p class="muted" style="margin:-8px 0 12px">To add one: open the check-in screen on the iPad signed in as an admin, then tap "Enroll this device as the studio clock". Revoking stops its codes at once.</p>'+
         (tsDevices.length?'<ul class="ts-list">'+tsDevices.map(function(x){ return '<li><b>'+esc(x.name)+'</b>'+(x.this_device?' <span class="badge">this browser</span>':'')+(x.revoked_at?' <span class="badge off">revoked</span>':' <span class="badge ok">active</span>')+
-          '<br><span class="muted">Enrolled by '+esc(x.created_by||"?")+' on '+esc(shortDay(x.created_at))+(x.last_used_at?', last used '+esc(new Date(x.last_used_at).toLocaleString()):'')+'</span>'+
+          '<div class="dv-by">Enrolled by <b>'+esc(x.created_by||"unknown")+'</b>'+(x.created_by_technician?' ('+esc(x.created_by_technician)+')':'')+' on <b>'+esc(new Date(x.created_at).toLocaleString())+'</b></div>'+
+          (x.created_by_technician?'<div class="muted">Punches by '+esc(x.created_by_technician)+' on this device are marked in the report.</div>':'')+
+          '<span class="muted">'+(x.last_used_at?'Last used '+esc(new Date(x.last_used_at).toLocaleString()):'Not used yet')+'</span>'+
           (x.revoked_at?'':' <button class="btn danger" type="button" data-dev="'+esc(x.id)+'">Revoke</button> <span class="dv-msg" role="status"></span>')+'</li>'; }).join("")+'</ul>':'<p class="muted">No devices enrolled yet.</p>');
       dv.querySelectorAll("[data-dev]").forEach(function(b){ b.onclick=function(){
         if(!confirm("Revoke this device? Its clock-in codes stop working right away.")) return;
         postAdmin("/api/admin/devices/revoke",{id:b.getAttribute("data-dev")},b,b.nextElementSibling,function(){ loadTimesheets(); });
       }; });
       list.appendChild(dv);
-      if(tsEditing){ var again=list.querySelector('.pt[data-pid="'+tsEditing+'"]'); if(again) again.click(); }
+      if(tsEditing){ var again=list.querySelector('.pt[data-pid="'+CSS.escape(tsEditing)+'"]'); if(again) again.click(); }
     }
     // Change or remove one punch. A reason is required; the original is kept in the history.
     function tsEdit(id, box){
@@ -1762,15 +1765,25 @@
       if(!box.classList.contains("hide")&&box.getAttribute("data-pid")===id){ box.classList.add("hide"); tsEditing=""; return; }
       tsEditing=id; box.setAttribute("data-pid",id); box.classList.remove("hide");
       var p=hit.p, kinds=tsData.kinds||{};
-      box.innerHTML='<div class="fgrid"><div class="fld"><label>What</label><select class="te-kind">'+Object.keys(kinds).map(function(k){ return '<option value="'+k+'"'+(k===p.kind?' selected':'')+'>'+esc(kinds[k])+'</option>'; }).join("")+'</select></div>'+
+      box.innerHTML='<div class="fgrid"><div class="fld"><label>What</label><select class="te-kind">'+Object.keys(kinds).map(function(k){ return '<option value="'+esc(k)+'"'+(k===p.kind?' selected':'')+'>'+esc(kinds[k])+'</option>'; }).join("")+'</select></div>'+
         '<div class="fld"><label>When</label><input type="datetime-local" class="te-at" value="'+esc(p.date+"T"+tsHHMM(p.minutes))+'"></div>'+
+        (p.flags&&p.flags.length?'<div class="fld wide">'+tsFlags(p.flags)+'</div>':'')+
         '<div class="fld wide"><label>Reason for the change</label><input class="te-reason" maxlength="300" placeholder="Forgot to clock out, left at 6:15"></div></div>'+
         (p.admin_reason?'<p class="muted" style="margin-top:8px">Admin entry: '+esc(p.admin_reason)+'</p>':'')+
         '<div class="rowbtns"><button class="btn sm te-save" type="button">Save change</button><button class="btn danger te-del" type="button">Remove punch</button><button class="btn ghost sm te-x" type="button">Cancel</button><span class="te-msg" role="status"></span></div>';
       var q=function(x){ return box.querySelector(x); };
       var reason=function(){ var r=q(".te-reason").value.trim(); if(r.length<3){ setRowMsg(q(".te-msg"),"Please give a reason.",true); q(".te-reason").focus(); return null; } return r; };
       q(".te-x").onclick=function(){ box.classList.add("hide"); tsEditing=""; };
-      q(".te-save").onclick=function(){ var r=reason(); if(!r) return; postAdmin("/api/admin/timesheets/edit",{punch_id:id,kind:q(".te-kind").value,at:q(".te-at").value,reason:r},q(".te-save"),q(".te-msg"),function(){ tsEditing=""; loadTimesheets(); }); };
+      // Send only what changed: an unchanged time is not sent, so it keeps its seconds.
+      var at0=q(".te-at").value;
+      q(".te-save").onclick=function(){
+        var body={punch_id:id}, k=q(".te-kind").value, a=q(".te-at").value;
+        if(k!==p.kind) body.kind=k;
+        if(a!==at0) body.at=a;
+        if(!body.kind&&!body.at){ setRowMsg(q(".te-msg"),"Nothing changed.",true); return; }
+        var r=reason(); if(!r) return; body.reason=r;
+        postAdmin("/api/admin/timesheets/edit",body,q(".te-save"),q(".te-msg"),function(){ tsEditing=""; loadTimesheets(); });
+      };
       q(".te-del").onclick=function(){ var r=reason(); if(!r) return; if(!confirm("Remove this punch? It stays in the history.")) return;
         postAdmin("/api/admin/timesheets/edit",{punch_id:id,remove:true,reason:r},q(".te-del"),q(".te-msg"),function(){ tsEditing=""; loadTimesheets(); }); };
       q(".te-reason").focus();

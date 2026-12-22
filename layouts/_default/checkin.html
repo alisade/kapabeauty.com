@@ -160,6 +160,8 @@
     .clock .qr{width:208px;height:208px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;padding:4px;color:var(--muted);font-size:16px;font-weight:600;text-align:center}
     .clock .qr svg{width:100%;height:100%;display:block}
     .clock .qr.off{background:var(--well);border-style:dashed}
+    .clock.outonly .qr{width:150px;height:150px}
+    .clock.outonly h2{font-size:clamp(22px,2.4vw,27px)}
     .clock .eyebrow{text-align:left;margin-bottom:6px}
     .clock h2{font-family:var(--serif);font-size:clamp(24px,2.8vw,32px);font-weight:700;line-height:1.15}
     .clock .cs{color:var(--muted);font-size:18px;margin-top:6px}
@@ -197,6 +199,7 @@
       .has-clock .choice{margin-top:16px}
       .has-clock .clock{margin-top:14px;padding:12px 18px 12px 12px}
       .has-clock .clock .qr{width:164px;height:164px}
+      .has-clock .clock.outonly .qr{width:130px;height:130px}
       .has-clock .staffline{margin-top:10px}
     }
     /* phones */
@@ -612,8 +615,9 @@
 
     // ---- T35: the studio clock ----
     // An enrolled iPad (its own long-lived device cookie, set by "Enroll this device") shows a QR
-    // code that changes every 20 seconds, only inside the clock-in window (30 min before opening
-    // to 1 h after closing). Staff scan it with their phone camera and tap on /punch, signed in
+    // code that changes every 20 seconds. While a clock-in window is open (the studio's, or a W-2
+    // technician's own schedule: 30 min before to 1 h after) it is "Clock in or out"; outside
+    // every window it is smaller, "Clock out only" (the server refuses clock-ins). Staff scan it with their phone camera and tap on /punch, signed in
     // with their own Google account. The code is made by the server; it is never shown once it
     // could be stale: a new one is fetched at each window, on a tap that wakes the screen and when
     // the page becomes visible again. After DIM_MS without a touch the screen dims and the code
@@ -639,7 +643,7 @@
           if(top&&clk.seen!==null&&top.at>clk.seen) showToast(top.text); // a punch since the last look: "Ana clocked in 10:02 AM"
           clk.seen=top?top.at:(clk.seen||"");
           renderClock();
-          boardSoon(d.code?Math.min((d.next_in_ms||20000)+250, BOARD_MAX_MS):30000);
+          boardSoon(Math.min((d.next_in_ms||20000)+250, BOARD_MAX_MS));
         });
       }).catch(function(){ clk.err="Reconnecting..."; if(clk.d) clk.d.code=null; renderClock(); boardSoon(5000); });
     }
@@ -652,11 +656,12 @@
           '<span class="em">'+esc(clk.enrollMsg)+(clk.needSignin?' <a href="/login/?next=%2Fcheckin%2F%3Fsignin%3D1">Sign in again</a>':'')+'</span></div>':'';
         return;
       }
-      var d=clk.d, live=!!d.code&&!dimmed&&Date.now()-clk.at<CODE_STALE_MS;
+      // Outside every clock-in window the code is still shown, smaller: "Clock out only".
+      var d=clk.d, live=!!d.code&&!dimmed&&Date.now()-clk.at<CODE_STALE_MS, outOnly=d.mode==="out_only";
       var ppl=(d.people||[]).map(function(p){ return '<span class="pp '+esc(p.state)+'">'+esc(first(p.name))+': '+esc(p.label)+'</span>'; }).join("");
-      box.innerHTML='<div class="clock"><div class="qr'+(live?'':' off')+'">'+(live?qrSvg(location.origin+"/punch/?c="+encodeURIComponent(d.code)):'<span>'+esc(d.open?(clk.err||"Getting a fresh code..."):"Clock closed")+'</span>')+'</div>'+
-        '<div class="ct"><p class="eyebrow">Team clock</p><h2>'+(d.open?"Clock in or out":esc(d.message||"The clock is closed."))+'</h2>'+
-        '<p class="cs">'+(d.open?"Scan the code with your phone camera, then tap on your phone.":"Forgot to clock out? Tell the owner.")+'</p>'+
+      box.innerHTML='<div class="clock'+(outOnly?' outonly':'')+'"><div class="qr'+(live?'':' off')+'">'+(live?qrSvg(location.origin+"/punch/?c="+encodeURIComponent(d.code)):'<span>'+esc(clk.err||"Getting a fresh code...")+'</span>')+'</div>'+
+        '<div class="ct"><p class="eyebrow">Team clock</p><h2>'+(outOnly?"Clock out only":"Clock in or out")+'</h2>'+
+        '<p class="cs">'+(outOnly?esc(d.message||"")+" You can still clock out or end a meal break.":"Scan the code with your phone camera, then tap on your phone.")+'</p>'+
         (ppl?'<div class="ppl">'+ppl+'</div>':'')+'</div></div>';
     }
     function showToast(text){

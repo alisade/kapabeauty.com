@@ -271,12 +271,12 @@
         return '<div class="hday"><div class="dh"><span>'+esc(fmtDay(day.date))+'</span><span>'+(day.minutes?hm(day.minutes):"")+'</span></div>'+
           day.shifts.map(function(s){
             var t=(s.in?s.in.time:"?")+" - "+(s.out?s.out.time:(s.state==="in_progress"?"now":"no clock out"));
-            var meals=s.meals.map(function(m){ return "Meal "+(m.start?m.start.time:"?")+" - "+(m.end?m.end.time:"?")+" ("+m.minutes+" min)"; }).join(", ");
+            var meals=s.meals.map(function(m){ return "Meal "+(m.start?m.start.time:"?")+" - "+(m.end?m.end.time:"?")+" ("+m.minutes+" min"+(m.paid?", paid: under 30 min":"")+")"; }).join(", ");
             return '<div class="sh">'+esc(t)+(s.minutes!=null?' <span class="muted">('+hm(s.minutes)+')</span>':'')+(meals?'<div class="ml">'+esc(meals)+'</div>':'')+'</div>';
           }).join("")+flagBadges(day.flags,d)+'</div>';
       }).join(""):'<div class="empty"><b>No shifts yet</b>Clock in by scanning the code on the studio iPad.</div>')+'</div>';
       // Correction requests: only admins edit; this sends them a note.
-      var today=d.today, opts=""; for(var ds=d.period.end; ds>=d.period.start; ds=addDays(ds,-1)) if(ds<=today) opts+='<option value="'+ds+'">'+esc(fmtDay(ds))+'</option>';
+      var today=d.today, opts=""; for(var ds=d.period.end; ds>=d.period.start; ds=addDays(ds,-1)) if(ds<=today) opts+='<option value="'+esc(ds)+'">'+esc(fmtDay(ds))+'</option>';
       h+='<div class="card hreq" style="margin-top:14px"><h3>Something wrong?</h3><p class="muted">Only the owner can change your hours. Tell them what to fix.</p>'+
         (opts?'<select id="hDate" aria-label="Day">'+opts+'</select><textarea id="hText" maxlength="500" placeholder="For example: I clocked out at 6:45 but left at 6:15."></textarea><div class="row"><button class="btn sm" id="hSend" type="button">Send to the owner</button><span id="hSent" class="muted" role="status"></span></div>':'')+
         ((d.requests||[]).length?'<ul style="margin-top:12px">'+d.requests.map(function(r){ return '<li><b>'+esc(fmtDay(r.date))+'</b>: '+esc(r.message)+' <span class="badge'+(r.resolved_at?' ok':'')+'">'+(r.resolved_at?"Done":"Sent")+'</span></li>'; }).join("")+'</ul>':'')+'</div>';

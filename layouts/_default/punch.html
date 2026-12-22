@@ -53,8 +53,11 @@
     var box=el("box");
     // The code from the iPad's QR. Taken off the address bar right away, so the link is not kept
     // in the history or shared; it only works for about a minute anyway.
-    var code=(new URLSearchParams(location.search)).get("c")||"";
-    if(code) history.replaceState(null,"",location.pathname);
+    // h: a hold for a code, kept across a sign-in (the code itself expires in about a minute).
+    var qs=new URLSearchParams(location.search), code=qs.get("c")||"", hold=code?"":(qs.get("h")||"");
+    if(code||hold) history.replaceState(null,"",location.pathname);
+    function proof(){ return code?{c:code}:hold?{hold:hold}:{}; }
+    function proofQs(){ return code?"?c="+encodeURIComponent(code):hold?"?h="+encodeURIComponent(hold):""; }
     var st=null, busy=false, started=false;
     var IDLE=window.LBIdle({api:API, onSignedOut:function(){ signin(); }});
     function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -79,18 +82,25 @@
     function message(title, text, kind){
       box.innerHTML='<p class="eyebrow">Team clock</p><h1 class="hi">'+esc(title)+'</h1>'+(text?'<div class="note '+(kind||"")+'">'+esc(text)+'</div>':'')+links();
     }
-    // Not signed in: through Google sign-in and back here, with the code.
+    // Not signed in (or signed out after being idle): through Google sign-in and back here. A
+    // scanned code is swapped for a 5-minute hold first, so the punch still works after sign-in.
+    function toLogin(h){ location.replace("/login/?next="+encodeURIComponent("/punch/"+(h?"?h="+encodeURIComponent(h):""))); }
     function signin(){
       IDLE.stop();
-      var next="/punch/"+(code?"?c="+encodeURIComponent(code):"");
-      var href="/login/?next="+encodeURIComponent(next);
-      if(code){ location.replace(href); return; }
+      if(hold) return toLogin(hold);
+      if(code){
+        box.innerHTML='<p class="eyebrow">Team clock</p><h1 class="hi">One moment</h1><div class="note">Taking you to sign in.</div>';
+        fetch(API+"/api/punch/hold",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:code})})
+          .then(function(r){ return r.ok?r.json():{}; },function(){ return {}; })
+          .then(function(d){ toLogin(d&&d.hold); }); // no hold (the code expired): sign in, then scan again
+        return;
+      }
       box.innerHTML='<p class="eyebrow">Team clock</p><h1 class="hi">Sign in to clock in</h1><div class="note">Use your studio Google account. You only need to do this once on this phone.</div>'+
-        '<div class="acts"><a class="btn big" href="'+esc(href)+'">Sign in</a></div>';
+        '<div class="acts"><a class="btn big" href="/login/?next=%2Fpunch%2F">Sign in</a></div>';
     }
     function start(){ if(!started){ started=true; IDLE.start(); } }
     function load(){
-      fetch(API+"/api/punch/status"+(code?"?c="+encodeURIComponent(code):""),{credentials:"include",cache:"no-store"}).then(function(r){
+      fetch(API+"/api/punch/status"+proofQs(),{credentials:"include",cache:"no-store"}).then(function(r){
         return r.json().catch(function(){ return {}; }).then(function(d){
           if(r.status===401) return signin();
           start();
@@ -104,17 +114,17 @@
     function punch(kind){
       if(busy) return;
       busy=true; show(st);
-      fetch(API+"/api/punch",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:code,kind:kind})}).then(function(r){
+      fetch(API+"/api/punch",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign(proof(),{kind:kind}))}).then(function(r){
         return r.json().catch(function(){ return {}; }).then(function(d){
           busy=false;
           if(r.status===401) return signin();
           if(r.status===201){
             box.innerHTML='<div class="tick">'+TICK+'</div><p class="done-t">'+esc(d.first_name||"You")+', you '+esc(d.done)+'</p><p class="done-s">at '+esc(d.label)+'</p>'+
               (d.warnings||[]).map(function(w){ return '<div class="note warn">'+esc(w)+'</div>'; }).join("")+links();
-            code=""; // used: the next punch needs a new scan
+            code=""; hold=""; // used: the next punch needs a new scan
             return;
           }
-          if(d.reason==="code") return show(Object.assign({},st,{actions:[]}), d.error, "err");
+          if(d.reason==="code"||d.reason==="used") return show(Object.assign({},st,{actions:[]}), d.error, "err");
           if(d.state) return show(d, d.error, "err");
           show(st, d.error||"That did not go through. Scan the code again.", "err");
         });
