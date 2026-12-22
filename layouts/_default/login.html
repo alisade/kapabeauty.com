@@ -46,6 +46,23 @@
     #signin .gwrap{margin-bottom:4px}#signin .gbtn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
 
     /* sections + forms */
+    /* T35: timesheets */
+    .ts-tech{margin-top:18px;overflow:hidden}
+    .ts-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:18px 22px 12px}
+    .ts-head h3{font-family:var(--serif);font-size:19px;font-weight:700;margin:0}
+    .ts-head .tot{font-weight:600}
+    .ts-day{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:4px 16px;padding:12px 22px;border-top:1px solid var(--line);align-items:start}
+    .ts-day .dt{font-weight:600}.ts-day .wk{text-align:right;font-weight:600}
+    .ts-sh{margin-bottom:4px}.ts-sh .ml{color:var(--muted);font-size:12.5px}
+    .pt{border:0;background:none;padding:2px 4px;margin:0 -4px;border-radius:6px;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+    .pt:hover{background:var(--tint)}.pt.adm{color:var(--warn)}
+    .ts-flags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+    .ts-edit{grid-column:1 / -1;padding:14px 16px;margin-top:6px;border-radius:var(--r-in);background:var(--well)}
+    .ts-edit .fgrid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+    .ts-list li{list-style:none;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}.ts-list li:first-child{border-top:0}
+    details.ts-hist summary{cursor:pointer;font-weight:600;padding:16px 22px;font-family:var(--serif);font-size:17px}
+    details.ts-hist ul{padding:0 22px 16px}
+    @media (max-width:640px){.ts-day{grid-template-columns:minmax(0,1fr) auto;padding:12px 16px}.ts-day .sh{grid-column:1 / -1;grid-row:2}.ts-head{padding:16px 16px 10px}}
     .setup-sec{margin-top:18px;padding:22px 24px}
     .setup-sec.flush{padding:0;overflow:hidden}
     .sec-head{padding:22px 24px 12px}
@@ -221,6 +238,7 @@
       <button class="tab" id="tabClients">Clients</button>
       <button class="tab" id="tabSetup">Services &amp; hours</button>
       <button class="tab" id="tabAccounts">Team</button>
+      <button class="tab" id="tabTimes">Timesheets</button>
       <button class="tab" id="tabPromos">Promo codes</button>
       <button class="tab" id="tabGifts">Gift cards</button>
       <button class="tab" id="tabSignups">Signups</button>
@@ -265,6 +283,15 @@
     <!-- accounts toolbar -->
     <div class="toolbar hide" id="acctToolbar">
       <span class="muted">Technicians customers can book, and who can sign in.</span>
+    </div>
+
+    <!-- T35: timesheets toolbar -->
+    <div class="toolbar hide" id="timesToolbar">
+      <button class="btn ghost sm" id="tsPrev" type="button" aria-label="Previous pay period"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <b id="tsLabel" aria-live="polite"></b>
+      <button class="btn ghost sm" id="tsNext" type="button" aria-label="Next pay period"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+      <button class="btn ghost" id="tsCsv" type="button">Download CSV</button>
+      <button class="btn" id="tsPunchBtn" type="button" aria-expanded="false">Clock someone in or out</button>
     </div>
 
     <!-- promos toolbar -->
@@ -698,7 +725,7 @@
     var curTab="bookings";
     function showTab(which){
       var prevTab=curTab; curTab=which;
-      var T={bookings:"tabBookings",clients:"tabClients",signups:"tabSignups",setup:"tabSetup",accounts:"tabAccounts",promos:"tabPromos",gifts:"tabGifts"};
+      var T={bookings:"tabBookings",clients:"tabClients",signups:"tabSignups",setup:"tabSetup",accounts:"tabAccounts",times:"tabTimes",promos:"tabPromos",gifts:"tabGifts"};
       Object.keys(T).forEach(function(k){ var t=el(T[k]), on=k===which; t.classList.toggle("tab-on", on); if(on){ t.setAttribute("aria-current","page"); t.scrollIntoView({block:"nearest",inline:"center"}); } else t.removeAttribute("aria-current"); });
       el("pageTitle").textContent=el(T[which]).textContent;
       el("toolbar").classList.toggle("hide", which!=="bookings");
@@ -708,6 +735,7 @@
       el("subToolbar").classList.toggle("hide", which!=="signups");
       el("setupToolbar").classList.toggle("hide", which!=="setup");
       el("acctToolbar").classList.toggle("hide", which!=="accounts");
+      el("timesToolbar").classList.toggle("hide", which!=="times"); // T35
       el("promoToolbar").classList.toggle("hide", which!=="promos");
       el("giftToolbar").classList.toggle("hide", which!=="gifts");
       el("list").innerHTML=""; setMsg("");
@@ -717,6 +745,7 @@
       else if(which==="setup") loadSetup();
       else if(which==="promos") loadPromos();
       else if(which==="gifts") loadGiftcards();
+      else if(which==="times") loadTimesheets();
       else loadAccounts();
     }
 
@@ -1513,6 +1542,8 @@
           '<div class="fld"><label>List order</label><input class="t-sort" type="number" value="'+(t.sort||0)+'"></div>'+
           '<div class="fld wide"><label>Short bio</label><input class="t-bio" value="'+esc(t.bio||"")+'"></div>'+
           '<div class="fld wide"><label>Photo URL (optional)</label><input class="t-photo" value="'+esc(t.photo_url||"")+'"></div>'+
+          '<div class="fld wide"><label>Employment</label><select class="t-emp"><option value="">Not set</option><option value="w2"'+(t.employment_type==="w2"?' selected':'')+'>W-2 employee (clocks in and out)</option><option value="contractor"'+(t.employment_type==="contractor"?' selected':'')+'>Contractor (1099, not on the clock)</option></select>'+
+            '<p class="muted" style="margin-top:6px">Only W-2 employees clock in at the studio iPad. Please confirm each person\'s classification with the accountant.</p></div>'+
           (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
         '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn ghost sm t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<button class="btn danger t-offboard">Offboard tech</button><span class="t-msg" role="status"></span></div>'+
@@ -1536,7 +1567,7 @@
         if(emailChanged && !confirmEmailChange(a, next)) return;
         emailMsg("");
         var save=q(".t-save");
-        postAdmin("/api/admin/technician",{id:t.id,name:q(".t-name").value.trim(),bio:q(".t-bio").value.trim()||undefined,photo_url:q(".t-photo").value.trim()||undefined,sort:parseInt(q(".t-sort").value,10)||0,active:!!t.active},save,q(".t-msg"),
+        postAdmin("/api/admin/technician",{id:t.id,name:q(".t-name").value.trim(),bio:q(".t-bio").value.trim()||undefined,photo_url:q(".t-photo").value.trim()||undefined,sort:parseInt(q(".t-sort").value,10)||0,active:!!t.active,employment_type:q(".t-emp").value},save,q(".t-msg"),
           emailChanged ? function(){
             save.disabled=true; setRowMsg(q(".t-msg"),"Saving email...",false);
             saveLoginEmail(a, next).then(function(res){
@@ -1628,6 +1659,122 @@
       row.querySelector(".o-del").onclick=function(){ postAdmin("/api/admin/technician/timeoff/delete",{timeoff_id:o.id},row.querySelector(".o-del"),null,function(){ loadAccounts(); }); };
       return row;
     }
+    // ---- T35: Timesheets (semi-monthly), the studio clock devices, admin punches and edits ----
+    // Edits never overwrite: the server voids the punch and adds its replacement, with the reason.
+    var tsPeriod="", tsData=null, tsDevices=[], tsPunchOpen=false, tsEditing="";
+    function tsHm(m){ return Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); }
+    function tsHHMM(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
+    function tsFlags(fs){ var d=tsData||{}, info=d.info_flags||[]; return (fs||[]).length?'<div class="ts-flags">'+fs.map(function(f){ return '<span class="badge'+(info.indexOf(f)>=0?'':(f==="missing_out"||f==="no_clock_in"?' off':' warn'))+'">'+esc((d.flag_labels||{})[f]||f)+'</span>'; }).join("")+'</div>':''; }
+    function loadTimesheets(){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      Promise.all([getJSON("/api/admin/timesheets"+(tsPeriod?"?period="+encodeURIComponent(tsPeriod):"")), getJSON("/api/admin/devices").catch(function(){ return {devices:[]}; })])
+        .then(function(res){ renderTimesheets(res[0], res[1].devices||[]); })
+        .catch(function(e){ setMsg(e.message||"Could not load.", true); el("list").innerHTML=""; });
+    }
+    function tsCsv(){
+      if(!authed()||!tsData) return;
+      var btn=el("tsCsv"), orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      authFetch(api()+"/api/admin/timesheets?format=csv&period="+encodeURIComponent(tsData.period.id)).then(function(r){ if(!r.ok) throw new Error("failed"); return r.blob(); })
+        .then(function(b){ btn.disabled=false; btn.innerHTML=orig; var u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download="timesheet-"+tsData.period.id+".csv"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u); })
+        .catch(function(){ btn.disabled=false; btn.innerHTML=orig; setMsg("Could not download the CSV.", true); });
+    }
+    function tsPunchBtn(p){ return p?'<button type="button" class="pt'+(p.source==="admin"?' adm':'')+'" data-pid="'+esc(p.id)+'" title="'+esc((tsData.kinds||{})[p.kind]||p.kind)+(p.admin_reason?" - "+p.admin_reason:"")+'. Tap to change.">'+esc(p.time)+'</button>':'<span class="muted">?</span>'; }
+    function tsFind(id){
+      var hit=null;
+      (tsData.technicians||[]).forEach(function(t){ t.days.forEach(function(d){ d.shifts.forEach(function(s){ [s.in,s.out].concat.apply([s.in,s.out], s.meals.map(function(m){ return [m.start,m.end]; })).forEach(function(p){ if(p&&p.id===id) hit={p:p,t:t}; }); }); }); });
+      return hit;
+    }
+    function renderTimesheets(d, devices){
+      tsData=d; tsDevices=devices||[]; tsPeriod=d.period.id; el("tsLabel").textContent=d.period.label;
+      var list=el("list"); list.innerHTML="";
+      var kinds=d.kinds||{}, kindOpts=function(sel){ return Object.keys(kinds).map(function(k){ return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(kinds[k])+'</option>'; }).join(""); };
+      var w2=(d.technicians||[]).filter(function(t){ return t.employment_type==="w2"&&t.active; });
+      // Admin punch: no phone, a dead battery, or a missing clock out. A reason is required.
+      if(tsPunchOpen){
+        var c=document.createElement("div"); c.className="card setup-sec";
+        c.innerHTML='<h3>Clock someone in or out</h3><p class="muted" style="margin:-8px 0 14px">For someone without their phone, or to add a missing punch. Saved as an admin entry with your reason.</p>'+
+          '<div class="fgrid"><div class="fld"><label>Technician</label><select class="ap-tech">'+w2.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("")+'</select></div>'+
+          '<div class="fld"><label>What</label><select class="ap-kind">'+kindOpts("in")+'</select></div>'+
+          '<div class="fld"><label>When <span class="muted">(empty = now)</span></label><input type="datetime-local" class="ap-at"></div>'+
+          '<div class="fld wide"><label>Reason</label><input class="ap-reason" maxlength="300" placeholder="Phone battery died"></div></div>'+
+          '<div class="rowbtns"><button class="btn ap-save" type="button"'+(w2.length?'':' disabled')+'>Save</button><span class="ap-msg" role="status">'+(w2.length?'':'No W-2 employees yet. Set the employment type on the Team tab.')+'</span></div>';
+        var q=function(x){ return c.querySelector(x); };
+        q(".ap-save").onclick=function(){
+          var reason=q(".ap-reason").value.trim(); if(reason.length<3){ setRowMsg(q(".ap-msg"),"Please give a reason.",true); return; }
+          postAdmin("/api/admin/punch",{technician_id:q(".ap-tech").value,kind:q(".ap-kind").value,at:q(".ap-at").value||undefined,reason:reason},q(".ap-save"),q(".ap-msg"),function(){ loadTimesheets(); });
+        };
+        list.appendChild(c);
+      }
+      // Correction requests from /staff that are still open.
+      var open=(d.requests||[]).filter(function(r){ return !r.resolved_at; });
+      if(open.length){
+        var rq=document.createElement("div"); rq.className="card setup-sec";
+        rq.innerHTML='<h3>Correction requests</h3><ul class="ts-list">'+open.map(function(r){ return '<li><b>'+esc(r.name||"")+'</b>, '+esc(shortDay(r.date))+': '+esc(r.message)+' <button class="btn ghost sm" type="button" data-rq="'+esc(r.id)+'">Mark done</button> <span class="rq-msg" role="status"></span></li>'; }).join("")+'</ul>';
+        rq.querySelectorAll("[data-rq]").forEach(function(b){ b.onclick=function(){ postAdmin("/api/admin/timesheets/request/resolve",{id:b.getAttribute("data-rq")},b,b.nextElementSibling,function(){ loadTimesheets(); }); }; });
+        list.appendChild(rq);
+      }
+      if(!(d.technicians||[]).length){
+        var e=document.createElement("div"); e.className="card empty"; e.style.marginTop="18px";
+        e.innerHTML='<b>No W-2 employees on the clock</b>Set each technician\'s employment type on the Team tab. Contractors are not clocked.';
+        list.appendChild(e);
+      }
+      (d.technicians||[]).forEach(function(t){
+        var card=document.createElement("div"); card.className="card ts-tech";
+        var h='<div class="ts-head"><h3>'+esc(t.name)+'</h3><span class="tot">'+esc(t.total_label)+' ('+esc(t.total_hours)+' h)</span>'+(t.employment_type!=="w2"?'<span class="badge">'+(t.employment_type==="contractor"?"now a contractor":"type not set")+'</span>':'')+tsFlags(t.flags)+'</div>';
+        if(!t.days.length) h+='<div class="ts-day"><span class="muted">No punches this pay period.</span></div>';
+        t.days.forEach(function(day){
+          h+='<div class="ts-day"><div class="dt">'+esc(fmtDay(day.date).replace(/, \d{4}$/,""))+'</div><div class="sh">'+day.shifts.map(function(s){
+            var meals=s.meals.map(function(m){ return 'meal '+(m.start?tsPunchBtn(m.start):'?')+' - '+(m.end?tsPunchBtn(m.end):'?')+' ('+m.minutes+' min)'; }).join(", ");
+            return '<div class="ts-sh">'+tsPunchBtn(s.in)+' - '+(s.out?tsPunchBtn(s.out):'<span class="muted">'+(s.state==="in_progress"?"on the clock":"no clock out")+'</span>')+
+              (s.minutes!=null?' <span class="muted">('+tsHm(s.minutes)+')</span>':'')+(meals?'<div class="ml">'+meals+'</div>':'')+'</div>';
+          }).join("")+tsFlags(day.flags)+'</div><div class="wk">'+(day.minutes?tsHm(day.minutes):"")+'</div>'+
+          '<div class="ts-edit hide" data-day="'+esc(t.id+"|"+day.date)+'"></div></div>';
+        });
+        card.innerHTML=h;
+        card.querySelectorAll(".pt").forEach(function(b){ b.onclick=function(){ tsEdit(b.getAttribute("data-pid"), b.closest(".ts-day").querySelector(".ts-edit")); }; });
+        list.appendChild(card);
+      });
+      // History: every admin entry and edit in this period (who, when, old, new, why).
+      var hist=document.createElement("details"); hist.className="card ts-hist"; hist.style.marginTop="18px";
+      hist.innerHTML='<summary>Changes this pay period ('+(d.edits||[]).length+')</summary>'+((d.edits||[]).length?'<ul class="ts-list">'+d.edits.map(function(x){
+        var what=!x.before?("Added "+esc((kinds[x.after&&x.after.kind])||"")+" at "+esc(x.after?x.after.label:"")):!x.after?("Removed "+esc(kinds[x.before.kind]||"")+" at "+esc(x.before.label)):
+          (esc(kinds[x.before.kind]||"")+" "+esc(x.before.label)+", changed to "+esc(kinds[x.after.kind]||"")+" "+esc(x.after.label));
+        return '<li><b>'+esc(x.technician_name||"")+'</b>: '+what+'<br><span class="muted">'+esc(x.by||"")+', '+esc(new Date(x.at).toLocaleString())+'. Reason: '+esc(x.reason)+'</span></li>';
+      }).join("")+'</ul>':'<p class="muted" style="padding:0 22px 16px">No changes.</p>');
+      list.appendChild(hist);
+      // The studio clock devices.
+      var dv=document.createElement("div"); dv.className="card setup-sec";
+      dv.innerHTML='<h3>Studio clock devices</h3><p class="muted" style="margin:-8px 0 12px">To add one: open the check-in screen on the iPad signed in as an admin, then tap "Enroll this device as the studio clock". Revoking stops its codes at once.</p>'+
+        (tsDevices.length?'<ul class="ts-list">'+tsDevices.map(function(x){ return '<li><b>'+esc(x.name)+'</b>'+(x.this_device?' <span class="badge">this browser</span>':'')+(x.revoked_at?' <span class="badge off">revoked</span>':' <span class="badge ok">active</span>')+
+          '<br><span class="muted">Enrolled by '+esc(x.created_by||"?")+' on '+esc(shortDay(x.created_at))+(x.last_used_at?', last used '+esc(new Date(x.last_used_at).toLocaleString()):'')+'</span>'+
+          (x.revoked_at?'':' <button class="btn danger" type="button" data-dev="'+esc(x.id)+'">Revoke</button> <span class="dv-msg" role="status"></span>')+'</li>'; }).join("")+'</ul>':'<p class="muted">No devices enrolled yet.</p>');
+      dv.querySelectorAll("[data-dev]").forEach(function(b){ b.onclick=function(){
+        if(!confirm("Revoke this device? Its clock-in codes stop working right away.")) return;
+        postAdmin("/api/admin/devices/revoke",{id:b.getAttribute("data-dev")},b,b.nextElementSibling,function(){ loadTimesheets(); });
+      }; });
+      list.appendChild(dv);
+      if(tsEditing){ var again=list.querySelector('.pt[data-pid="'+tsEditing+'"]'); if(again) again.click(); }
+    }
+    // Change or remove one punch. A reason is required; the original is kept in the history.
+    function tsEdit(id, box){
+      var hit=tsFind(id); if(!hit||!box) return;
+      if(!box.classList.contains("hide")&&box.getAttribute("data-pid")===id){ box.classList.add("hide"); tsEditing=""; return; }
+      tsEditing=id; box.setAttribute("data-pid",id); box.classList.remove("hide");
+      var p=hit.p, kinds=tsData.kinds||{};
+      box.innerHTML='<div class="fgrid"><div class="fld"><label>What</label><select class="te-kind">'+Object.keys(kinds).map(function(k){ return '<option value="'+k+'"'+(k===p.kind?' selected':'')+'>'+esc(kinds[k])+'</option>'; }).join("")+'</select></div>'+
+        '<div class="fld"><label>When</label><input type="datetime-local" class="te-at" value="'+esc(p.date+"T"+tsHHMM(p.minutes))+'"></div>'+
+        '<div class="fld wide"><label>Reason for the change</label><input class="te-reason" maxlength="300" placeholder="Forgot to clock out, left at 6:15"></div></div>'+
+        (p.admin_reason?'<p class="muted" style="margin-top:8px">Admin entry: '+esc(p.admin_reason)+'</p>':'')+
+        '<div class="rowbtns"><button class="btn sm te-save" type="button">Save change</button><button class="btn danger te-del" type="button">Remove punch</button><button class="btn ghost sm te-x" type="button">Cancel</button><span class="te-msg" role="status"></span></div>';
+      var q=function(x){ return box.querySelector(x); };
+      var reason=function(){ var r=q(".te-reason").value.trim(); if(r.length<3){ setRowMsg(q(".te-msg"),"Please give a reason.",true); q(".te-reason").focus(); return null; } return r; };
+      q(".te-x").onclick=function(){ box.classList.add("hide"); tsEditing=""; };
+      q(".te-save").onclick=function(){ var r=reason(); if(!r) return; postAdmin("/api/admin/timesheets/edit",{punch_id:id,kind:q(".te-kind").value,at:q(".te-at").value,reason:r},q(".te-save"),q(".te-msg"),function(){ tsEditing=""; loadTimesheets(); }); };
+      q(".te-del").onclick=function(){ var r=reason(); if(!r) return; if(!confirm("Remove this punch? It stays in the history.")) return;
+        postAdmin("/api/admin/timesheets/edit",{punch_id:id,remove:true,reason:r},q(".te-del"),q(".te-msg"),function(){ tsEditing=""; loadTimesheets(); }); };
+      q(".te-reason").focus();
+    }
     el("tabBookings").onclick=function(){ showTab("bookings"); };
     el("tabSignups").onclick=function(){ showTab("signups"); };
     el("tabClients").onclick=function(){ showTab("clients"); };
@@ -1637,11 +1784,17 @@
     el("tabAccounts").onclick=function(){ showTab("accounts"); };
     el("tabPromos").onclick=function(){ showTab("promos"); };
     el("tabGifts").onclick=function(){ showTab("gifts"); };
+    el("tabTimes").onclick=function(){ showTab("times"); }; // T35
+    el("tsPrev").onclick=function(){ if(tsData){ tsPeriod=tsData.period.prev; tsEditing=""; loadTimesheets(); } };
+    el("tsNext").onclick=function(){ if(tsData){ tsPeriod=tsData.period.next; tsEditing=""; loadTimesheets(); } };
+    el("tsCsv").onclick=function(){ tsCsv(); };
+    el("tsPunchBtn").onclick=function(){ tsPunchOpen=!tsPunchOpen; el("tsPunchBtn").setAttribute("aria-expanded",String(tsPunchOpen)); if(tsData) renderTimesheets(tsData, tsDevices); };
     el("subCsv").onclick=function(){ downloadCsv(); };
     el("refreshBtn").onclick=function(){
       if(curTab==="bookings") reloadBookings();
       else if(curTab==="clients"){ if(clientView) openClient(clientView); else loadClients(); loadCampaignLog(); }
       else if(curTab==="signups") loadSubs();
+      else if(curTab==="times") loadTimesheets();
       else if(curTab==="setup") loadSetup();
       else if(curTab==="promos") loadPromos();
       else if(curTab==="gifts") loadGiftcards();

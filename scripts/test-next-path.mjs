@@ -17,6 +17,7 @@ export const CASES = [
   ["%2Fcheckin%2F", ORIGIN + "/checkin/"],          // encoded by the check-in page's own link
   ["%2Fcheckin%2F%3Fsignin%3D1", ORIGIN + "/checkin/?signin=1"], // T25: the link now, so the desk takes the new sign-in
   ["/staff/?day=1", ORIGIN + "/staff/?day=1"],
+  ["%2Fpunch%2F%3Fc%3De309ffc7a4f2.1hismm.0-MCBN-9Rc2YTxFa5JS-KQ", ORIGIN + "/punch/?c=e309ffc7a4f2.1hismm.0-MCBN-9Rc2YTxFa5JS-KQ"], // T35: a scan while signed out
   ["//evil.com", ""],
   ["%2F%2Fevil.com", ""],                           // decodes to //evil.com
   ["/%2F/evil.com", ""],                            // decodes to ///evil.com

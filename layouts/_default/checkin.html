@@ -155,6 +155,24 @@
     .bottom .hint{color:var(--muted);font-size:15px;text-align:right}
     .hidev{visibility:hidden}
 
+    /* T35: the studio clock. The enrolled iPad shows a QR code staff scan with their phone. */
+    .clock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 26px;align-items:center;max-width:1040px;margin:24px auto 0;padding:16px 22px 16px 16px;border-radius:24px;border:2px solid var(--line);background:var(--card);box-shadow:0 10px 30px rgba(20,18,16,.06)}
+    .clock .qr{width:208px;height:208px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;padding:4px;color:var(--muted);font-size:16px;font-weight:600;text-align:center}
+    .clock .qr svg{width:100%;height:100%;display:block}
+    .clock .qr.off{background:var(--well);border-style:dashed}
+    .clock .eyebrow{text-align:left;margin-bottom:6px}
+    .clock h2{font-family:var(--serif);font-size:clamp(24px,2.8vw,32px);font-weight:700;line-height:1.15}
+    .clock .cs{color:var(--muted);font-size:18px;margin-top:6px}
+    .ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .pp{font-size:16px;font-weight:600;padding:6px 14px;border-radius:999px;background:var(--well);color:var(--muted)}
+    .pp.in{background:#E8F1EC;color:var(--ok)}.pp.meal{background:#FBF3DF;color:var(--warn)}
+    .enroll{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:18px}
+    .enroll .em{color:var(--muted);font-size:16px}.enroll .em a{color:var(--accent);font-weight:600}
+    .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:40;transform:translateX(-50%);max-width:90vw;padding:14px 26px;border-radius:999px;background:var(--ok);color:#fff;font-size:20px;font-weight:600;box-shadow:0 12px 30px rgba(20,18,16,.25);animation:rise .28s ease-out}
+    .dim{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#141210;color:#F6F1EB;text-align:center;cursor:pointer;-webkit-user-select:none;user-select:none}
+    .dim b{font-family:var(--serif);font-size:clamp(30px,4.4vw,46px);font-weight:700;opacity:.82}
+    .dim span{font-size:19px;opacity:.55}
+    .dim img{width:72px;height:72px;border-radius:50%;opacity:.5}
     /* landscape iPad and wider: the number pad beside the question */
     @media (min-width:900px) and (min-aspect-ratio:1/1){
       .ph{grid-template-columns:minmax(0,1fr) 400px;max-width:1000px;align-items:center;column-gap:56px;justify-items:stretch}
@@ -171,6 +189,15 @@
     @media (max-height:860px){
       .big{min-height:250px}
       .choice{margin-top:26px}
+    }
+    /* T35: with the team clock on screen, a landscape iPad keeps both choices and the code in view */
+    @media (max-height:900px) and (min-width:641px){
+      .has-clock .big{min-height:150px;padding:18px 22px;gap:8px}
+      .has-clock .big .ico{width:58px;height:58px}.has-clock .big .ico svg{width:28px;height:28px}
+      .has-clock .choice{margin-top:16px}
+      .has-clock .clock{margin-top:14px;padding:12px 18px 12px 12px}
+      .has-clock .clock .qr{width:164px;height:164px}
+      .has-clock .staffline{margin-top:10px}
     }
     /* phones */
     @media (max-width:640px){
@@ -209,8 +236,11 @@
       .tick{width:88px;height:88px}
       .prog .pm{display:none}
       .nexttime{font-size:27px}
+      .clock{grid-template-columns:1fr;justify-items:center;text-align:center;padding:16px}
+      .clock .eyebrow{text-align:center}.ppl{justify-content:center}
+      .clock .qr{width:180px;height:180px}
     }
-    @media (prefers-reduced-motion:reduce){.step,.tick{animation:none}.bar i{animation-duration:0s!important}}
+    @media (prefers-reduced-motion:reduce){.step,.tick,.toast{animation:none}.bar i{animation-duration:0s!important}}
   </style>
 </head>
 <body>
@@ -227,6 +257,11 @@
       <span class="hint" id="hint"></span>
     </footer>
   </div>
+  <!-- T35: after 90 s without a touch the clock iPad dims and hides its code; a tap brings a fresh one. -->
+  <div class="dim hide" id="dim" role="button" tabindex="0" aria-label="Tap to clock in or check in">{{ if $s.avatar }}<img src="{{ $s.avatar }}" alt="">{{ end }}<b>Tap to clock in or check in</b><span>La Belle Nail Studio</span></div>
+  <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/qrcodegen.js"></script>
 
   <script>
   (function(){
@@ -322,6 +357,7 @@
       var after=AFTER[S.step]; if(after) after();
       var q=stage.querySelector("[data-focus]")||stage.querySelector(".q");
       if(q){ if(q.classList.contains("q")) q.setAttribute("tabindex","-1"); try{ q.focus({preventScroll:true}); }catch(e){} }
+      renderClock();
     }
     function alertBox(){ return '<div class="alert" role="alert">'+esc(S.err)+'</div>'; }
     function busyBtn(label){ return S.busy?'<span class="spin" aria-hidden="true"></span> One moment':label; }
@@ -332,7 +368,7 @@
       signin:function(){
         return '<p class="eyebrow">Front desk</p><h1 class="q">'+(S.expired?"Your sign-in has expired":"Check-in")+'</h1>'+
           '<p class="sub">'+(S.expired?"Please sign in again to keep checking clients in.":"Sign in with your staff Google account to start checking clients in.")+'</p>'+
-          '<div class="actions"><a class="kb primary" href="/login/?next=%2Fcheckin%2F%3Fsignin%3D1">Sign in</a></div>';
+          '<div class="actions"><a class="kb primary" href="/login/?next=%2Fcheckin%2F%3Fsignin%3D1">Sign in</a></div><div id="clock"></div>';
       },
       welcome:function(){
         var st=today&&today.studio, top=today?(today.dateLabel.replace(/, \d{4}$/,"")+(st?" &middot; "+esc(st.status):"")):"";
@@ -342,7 +378,8 @@
             '<button class="big" data-act="booked"><span class="ico">'+ICON.cal+'</span><span class="tx"><span class="t">I have an appointment</span><span class="s">Check in with your phone number</span></span></button>'+
             '<button class="big walk" data-act="walkin"><span class="ico">'+ICON.walk+'</span><span class="tx"><span class="t">Walk-in</span><span class="s">No appointment? We\'ll find the first free time</span></span></button>'+
           '</div>'+alertBox()+
-          (me?'<p class="staffline">Signed in as '+esc(me.login)+' <a href="'+(me.role==="admin"?"/login/#queue":"/staff/")+'">Today\'s queue</a></p>':'');
+          (me?'<p class="staffline">Signed in as '+esc(me.login)+' <a href="'+(me.role==="admin"?"/login/#queue":"/staff/")+'">Today\'s queue</a></p>':'')+
+          '<div id="clock"></div>';
       },
       phone:function(){
         var d=S.phone, ok=d.length===10;
@@ -549,7 +586,9 @@
     }
     stage.addEventListener("click",function(e){
       var b=e.target.closest("[data-act]"); if(!b||b.disabled) return;
-      e.preventDefault(); act(b.getAttribute("data-act"), b.getAttribute("data-v"));
+      e.preventDefault();
+      if(b.getAttribute("data-act")==="enroll") return enroll(); // T35
+      act(b.getAttribute("data-act"), b.getAttribute("data-v"));
     });
     el("restart").onclick=function(){ reset(); };
     el("back").onclick=function(){ back(); };
@@ -570,6 +609,95 @@
       if(S.step==="signin"||S.step==="loading"||S.step==="offline") return;
       if(S.step!=="welcome"||S.phone||S.svc||S.name) reset();
     },1000);
+
+    // ---- T35: the studio clock ----
+    // An enrolled iPad (its own long-lived device cookie, set by "Enroll this device") shows a QR
+    // code that changes every 20 seconds, only inside the clock-in window (30 min before opening
+    // to 1 h after closing). Staff scan it with their phone camera and tap on /punch, signed in
+    // with their own Google account. The code is made by the server; it is never shown once it
+    // could be stale: a new one is fetched at each window, on a tap that wakes the screen and when
+    // the page becomes visible again. After DIM_MS without a touch the screen dims and the code
+    // goes away. A Screen Wake Lock keeps the iPad awake while the page is open.
+    var DIM_MS=90000, BOARD_MAX_MS=10000, CODE_STALE_MS=40000, TOAST_MS=9000;
+    var clk={enrolled:null, d:null, at:0, timer:null, busy:false, err:"", seen:null, revoked:false, enrollMsg:"", needSignin:false};
+    var dimmed=false, lastTap=Date.now(), lock=null, toastTimer=null;
+    function qrSvg(text){
+      var q=window.qrcodegen.QrCode.encodeText(text, window.qrcodegen.QrCode.Ecc.MEDIUM), b=4, n=q.size+2*b, p="";
+      for(var y=0;y<q.size;y++) for(var x=0;x<q.size;x++) if(q.getModule(x,y)) p+="M"+(x+b)+" "+(y+b)+"h1v1h-1z";
+      return '<svg viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges" role="img" aria-label="Clock-in code"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+p+'" fill="#141210"/></svg>';
+    }
+    function boardSoon(ms){ clearTimeout(clk.timer); clk.timer=setTimeout(fetchBoard, ms); }
+    function fetchBoard(){
+      clearTimeout(clk.timer);
+      if(dimmed||document.hidden) return;
+      fetch(API+"/api/punch/board",{credentials:"include",cache:"no-store"}).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if(r.status===401||r.status===403){ clk.enrolled=false; clk.revoked=!!d.revoked; clk.d=null; renderClock(); return boardSoon(5*60000); }
+          if(!r.ok) throw 0;
+          clk.enrolled=true; clk.d=d; clk.at=Date.now(); clk.err="";
+          var top=d.recent&&d.recent[0];
+          if(top&&clk.seen!==null&&top.at>clk.seen) showToast(top.text); // a punch since the last look: "Ana clocked in 10:02 AM"
+          clk.seen=top?top.at:(clk.seen||"");
+          renderClock();
+          boardSoon(d.code?Math.min((d.next_in_ms||20000)+250, BOARD_MAX_MS):30000);
+        });
+      }).catch(function(){ clk.err="Reconnecting..."; if(clk.d) clk.d.code=null; renderClock(); boardSoon(5000); });
+    }
+    function renderClock(){
+      document.body.classList.toggle("has-clock", clk.enrolled===true);
+      var box=el("clock"); if(!box) return;
+      if(clk.enrolled!==true){
+        box.innerHTML=(me&&me.role==="admin"&&clk.enrolled===false)?'<div class="enroll">'+(clk.revoked?'<span class="em">This iPad was removed as the studio clock.</span>':'')+
+          '<button class="kb" data-act="enroll"'+(clk.busy?' disabled':'')+'>'+(clk.busy?'<span class="spin" aria-hidden="true"></span> One moment':'Enroll this device as the studio clock')+'</button>'+
+          '<span class="em">'+esc(clk.enrollMsg)+(clk.needSignin?' <a href="/login/?next=%2Fcheckin%2F%3Fsignin%3D1">Sign in again</a>':'')+'</span></div>':'';
+        return;
+      }
+      var d=clk.d, live=!!d.code&&!dimmed&&Date.now()-clk.at<CODE_STALE_MS;
+      var ppl=(d.people||[]).map(function(p){ return '<span class="pp '+esc(p.state)+'">'+esc(first(p.name))+': '+esc(p.label)+'</span>'; }).join("");
+      box.innerHTML='<div class="clock"><div class="qr'+(live?'':' off')+'">'+(live?qrSvg(location.origin+"/punch/?c="+encodeURIComponent(d.code)):'<span>'+esc(d.open?(clk.err||"Getting a fresh code..."):"Clock closed")+'</span>')+'</div>'+
+        '<div class="ct"><p class="eyebrow">Team clock</p><h2>'+(d.open?"Clock in or out":esc(d.message||"The clock is closed."))+'</h2>'+
+        '<p class="cs">'+(d.open?"Scan the code with your phone camera, then tap on your phone.":"Forgot to clock out? Tell the owner.")+'</p>'+
+        (ppl?'<div class="ppl">'+ppl+'</div>':'')+'</div></div>';
+    }
+    function showToast(text){
+      var t=el("toast"); t.textContent=text; t.classList.remove("hide");
+      clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.add("hide"); }, TOAST_MS);
+    }
+    function enroll(){
+      if(clk.busy) return;
+      var name=prompt("A name for this device (shown on the admin page):","Front desk iPad");
+      if(name===null) return;
+      clk.busy=true; clk.enrollMsg=""; clk.needSignin=false; renderClock();
+      fetch(API+"/api/admin/devices/enroll",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name})}).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          clk.busy=false;
+          if(r.status===201){ clk.enrollMsg=""; clk.revoked=false; clk.seen=null; return fetchBoard(); }
+          clk.needSignin=r.status===401||r.status===403;
+          clk.enrollMsg=clk.needSignin?"To enroll, sign in again as an admin.":(d.error||"Could not enroll this device.");
+          renderClock();
+        });
+      },function(){ clk.busy=false; clk.enrollMsg="We can't reach the booking system."; renderClock(); });
+    }
+    // Dim after DIM_MS without a touch (the clock iPad only); one tap shows a fresh code.
+    function dim(){ if(dimmed) return; dimmed=true; clearTimeout(clk.timer); if(clk.d) clk.d.code=null; renderClock(); el("dim").classList.remove("hide"); }
+    function undim(){ lastTap=Date.now(); if(!dimmed) return; dimmed=false; el("dim").classList.add("hide"); renderClock(); fetchBoard(); wake(); }
+    el("dim").addEventListener("click",function(e){ e.preventDefault(); undim(); });
+    el("dim").addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); undim(); } });
+    ["pointerdown","keydown","touchstart"].forEach(function(t){ document.addEventListener(t,function(){ lastTap=Date.now(); if(!lock) wake(); },{passive:true,capture:true}); });
+    setInterval(function(){
+      if(!dimmed&&clk.enrolled===true&&Date.now()-lastTap>=DIM_MS) dim();
+      else if(!dimmed&&clk.d&&clk.d.code&&Date.now()-clk.at>=CODE_STALE_MS) renderClock(); // never leave an old code up
+    },1000);
+    // Screen Wake Lock (Safari 16.4+): released when the page is hidden, so take it again on return.
+    function wake(){
+      if(!navigator.wakeLock||document.hidden||lock) return;
+      navigator.wakeLock.request("screen").then(function(l){ lock=l; l.addEventListener("release",function(){ lock=null; }); },function(){});
+    }
+    document.addEventListener("visibilitychange",function(){
+      if(document.hidden){ clearTimeout(clk.timer); if(clk.d) clk.d.code=null; renderClock(); return; }
+      lastTap=Date.now(); if(dimmed){ dimmed=false; el("dim").classList.add("hide"); }
+      fetchBoard(); wake();
+    });
 
     // ---- start: a staff session is required (owner decision: staff-operated at the desk) ----
     // Back from the sign-in page (?signin=1): this screen takes the new sign-in (T25: the desk
@@ -596,8 +724,10 @@
     var keepTimer=setInterval(keepAlive,KEEPALIVE_MS);
     document.addEventListener("visibilitychange",function(){ if(!document.hidden) keepAlive(); });
     window.__checkin={state:function(){ return S; }, idleMs:function(ms){ IDLE_MS=ms; }, doneMs:function(ms){ DONE_MS=ms; },
+      dimMs:function(ms){ DIM_MS=ms; }, clock:function(){ return clk; }, dimmed:function(){ return dimmed; },
       keepAliveMs:function(ms){ clearInterval(keepTimer); KEEPALIVE_MS=ms; keepTimer=setInterval(keepAlive,ms); }};
     boot();
+    fetchBoard(); wake(); // T35: the clock needs only the device cookie, not the desk sign-in
   })();
   </script>
 </body>

@@ -10,6 +10,8 @@
 //      content prose / data is not touched.
 //   3. /login/?next= stays on this site (scripts/test-next-path.mjs).
 //   4. The idle sign-out logic, with bounded requests (scripts/test-idle-timeout.mjs, T25).
+//   5. The vendored QR encoder (static/js/qrcodegen.js, T35) is in the build, keeps its MIT
+//      license header, and still encodes a punch link.
 //
 // Run locally:  node scripts/check-build.mjs   (after `hugo --gc --minify`)
 // Exit non-zero on any problem so CI fails before deploy.
@@ -107,8 +109,31 @@ for (const f of await checkIdleTimeout(root)) {
   console.error(`idle timeout: ${f}`);
 }
 
+// ---- 5. vendored QR encoder for the studio clock (T35) ----
+try {
+  const src = readFileSync(join(publicDir, "js", "qrcodegen.js"), "utf8");
+  if (!/Copyright \(c\) Project Nayuki/.test(src) || !/MIT License/.test(src)) {
+    problems++;
+    console.error("qrcodegen: the MIT license header is missing from js/qrcodegen.js");
+  }
+  const sandbox = { window: {} };
+  vm.runInNewContext(src, sandbox);
+  const q = sandbox.window.qrcodegen.QrCode.encodeText(
+    "https://kapabeauty.com/punch/?c=e309ffc7a4f2.1hismm.0-MCBN-9Rc2YTxFa5JS-KQ",
+    sandbox.window.qrcodegen.QrCode.Ecc.MEDIUM,
+  );
+  // version 5 (37 x 37) at ECC M; the three finder patterns are dark in their corners
+  if (q.size < 21 || !q.getModule(0, 0) || !q.getModule(q.size - 1, 0) || !q.getModule(0, q.size - 1)) {
+    problems++;
+    console.error(`qrcodegen: unexpected output (size ${q.size})`);
+  }
+} catch (e) {
+  problems++;
+  console.error(`qrcodegen: ${e.message}`);
+}
+
 if (problems) {
   console.error(`\ncheck-build: ${problems} problem(s) found.`);
   process.exit(1);
 }
-console.log("check-build: OK (inline JS syntax, ASCII punctuation, login next redirect, idle timeout).");
+console.log("check-build: OK (inline JS syntax, ASCII punctuation, login next redirect, idle timeout, QR encoder).");

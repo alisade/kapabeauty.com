@@ -29,6 +29,17 @@
     .bk.late .arr{color:var(--err)}
     .badge.here{background:var(--ok);border-color:var(--ok);color:#fff}
     .bk .cnotes{white-space:pre-line;border-left:3px solid var(--accent)}.bk .cnotes b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:normal}
+    /* T35: My hours (read-only; corrections go to an admin) */
+    .hsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:18px 20px}
+    .hsum b{font-family:var(--serif);font-size:26px}
+    .hday{padding:14px 20px;border-top:1px solid var(--line)}.hday:first-child{border-top:0}
+    .hday .dh{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+    .hday .sh{margin-top:6px;font-size:14px}.hday .ml{color:var(--muted);font-size:13px}
+    .flags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+    .hreq{padding:18px 20px}.hreq h3{font-family:var(--serif);font-size:18px;margin-bottom:8px}
+    .hreq textarea{width:100%;min-height:76px;border:1px solid var(--edge);border-radius:var(--r-in);padding:10px 12px;font:inherit;font-size:15px;margin-top:8px}
+    .hreq .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+    .hreq li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.hreq li:first-child{border-top:0}
     @media (max-width:640px){.picker,.picker select{width:100%}.step{width:100%;margin:0;justify-content:space-between}.controls{justify-content:space-between}.seg button{min-height:40px}.step button{width:44px;height:44px}}
   </style>
 </head>
@@ -53,6 +64,7 @@
       <div class="seg" role="group" aria-label="View"><button id="segDay" class="on" aria-pressed="true">Day</button><button id="segWeek" aria-pressed="false">Week</button></div>
       <button class="btn ghost sm" id="todayBtn">Today</button>
       <button class="btn sm" id="newBkBtn" type="button">New booking</button>
+      <a class="btn ghost sm hide" href="#hours" id="toHours">My hours</a>
       <div class="step">
         <button id="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
         <span class="rangelbl" id="rangeLbl" aria-live="polite"></span>
@@ -65,6 +77,20 @@
     <div id="glance"></div>
     <div id="msg" class="msg"></div>
     <div id="list"><div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+
+    <!-- T35: My hours. This pay period's shifts, meal breaks, totals and flags (read-only, from anywhere). -->
+    <section id="hoursView" class="hide">
+      <div class="controls">
+        <a class="btn ghost sm" href="#">Back to my schedule</a>
+        <div class="step">
+          <button id="hPrev" aria-label="Previous pay period"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <span class="rangelbl" id="hLbl" aria-live="polite"></span>
+          <button id="hNext" aria-label="Next pay period"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </div>
+      <div id="hMsg" class="msg"></div>
+      <div id="hBody"></div>
+    </section>
   </main>
 
 {{ partial "staff-booking.html" . }}
@@ -214,12 +240,65 @@
     setInterval(tick, 30000);
     document.addEventListener("visibilitychange",function(){ if(!document.hidden) tick(); });
 
+    // ---- T35: My hours ----
+    var hPeriod="", hData=null;
+    function hoursOn(){ return location.hash==="#hours" && me && me.technician_id; }
+    function route(){
+      var on=!!hoursOn();
+      el("hoursView").classList.toggle("hide", !on);
+      ["controls","glance","msg","list","sbPanel"].forEach(function(id){ if(on) el(id).classList.add("hide"); });
+      if(!on){ el("controls").classList.remove("hide"); ["glance","msg","list"].forEach(function(id){ el(id).classList.remove("hide"); }); }
+      el("title").firstChild.textContent=on?"My hours ":(me&&me.role==="admin"?"Schedule ":"My schedule ");
+      if(on) loadHours();
+    }
+    window.addEventListener("hashchange", function(){ if(me) route(); });
+    function hm(m){ return Math.floor(m/60)+":"+pad(m%60); }
+    function flagBadges(fs, d){ var info=(d.info_flags||[]); return (fs||[]).length?'<div class="flags">'+fs.map(function(f){ return '<span class="badge'+(info.indexOf(f)>=0?'':' warn')+'">'+esc((d.flag_labels||{})[f]||f)+'</span>'; }).join("")+'</div>':''; }
+    function loadHours(){
+      el("hMsg").textContent=""; el("hBody").innerHTML='<div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div></div>';
+      fetch(API+"/api/staff/hours"+(hPeriod?"?period="+encodeURIComponent(hPeriod):""),{credentials:"include"})
+        .then(function(r){ if(r.status===401){ gone(r); throw 0; } return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||"Could not load your hours."); return d; }); })
+        .then(renderHours)
+        .catch(function(e){ el("hBody").innerHTML=""; if(e){ el("hMsg").textContent=e.message||"Could not load."; el("hMsg").className="msg err"; } });
+    }
+    function renderHours(d){
+      hData=d; hPeriod=d.period.id; el("hLbl").textContent=d.period.label;
+      var b=el("hBody"), sh=d.sheet, h="";
+      if(!sh){ b.innerHTML='<div class="card empty"><b>No hours to show</b>'+esc(d.message||"")+'</div>'; return; }
+      h+='<div class="card hsum"><span class="muted">Worked this pay period</span><b>'+esc(sh.total_label)+'</b><span class="muted">'+esc(sh.total_hours)+' hours</span>'+flagBadges(sh.flags,d)+'</div>';
+      var days=sh.days.slice().reverse();
+      h+='<div class="card" style="margin-top:14px">'+(days.length?days.map(function(day){
+        return '<div class="hday"><div class="dh"><span>'+esc(fmtDay(day.date))+'</span><span>'+(day.minutes?hm(day.minutes):"")+'</span></div>'+
+          day.shifts.map(function(s){
+            var t=(s.in?s.in.time:"?")+" - "+(s.out?s.out.time:(s.state==="in_progress"?"now":"no clock out"));
+            var meals=s.meals.map(function(m){ return "Meal "+(m.start?m.start.time:"?")+" - "+(m.end?m.end.time:"?")+" ("+m.minutes+" min)"; }).join(", ");
+            return '<div class="sh">'+esc(t)+(s.minutes!=null?' <span class="muted">('+hm(s.minutes)+')</span>':'')+(meals?'<div class="ml">'+esc(meals)+'</div>':'')+'</div>';
+          }).join("")+flagBadges(day.flags,d)+'</div>';
+      }).join(""):'<div class="empty"><b>No shifts yet</b>Clock in by scanning the code on the studio iPad.</div>')+'</div>';
+      // Correction requests: only admins edit; this sends them a note.
+      var today=d.today, opts=""; for(var ds=d.period.end; ds>=d.period.start; ds=addDays(ds,-1)) if(ds<=today) opts+='<option value="'+ds+'">'+esc(fmtDay(ds))+'</option>';
+      h+='<div class="card hreq" style="margin-top:14px"><h3>Something wrong?</h3><p class="muted">Only the owner can change your hours. Tell them what to fix.</p>'+
+        (opts?'<select id="hDate" aria-label="Day">'+opts+'</select><textarea id="hText" maxlength="500" placeholder="For example: I clocked out at 6:45 but left at 6:15."></textarea><div class="row"><button class="btn sm" id="hSend" type="button">Send to the owner</button><span id="hSent" class="muted" role="status"></span></div>':'')+
+        ((d.requests||[]).length?'<ul style="margin-top:12px">'+d.requests.map(function(r){ return '<li><b>'+esc(fmtDay(r.date))+'</b>: '+esc(r.message)+' <span class="badge'+(r.resolved_at?' ok':'')+'">'+(r.resolved_at?"Done":"Sent")+'</span></li>'; }).join("")+'</ul>':'')+'</div>';
+      b.innerHTML=h;
+      if(el("hSend")) el("hSend").onclick=function(){
+        var t=el("hText").value.trim(); if(t.length<3){ el("hSent").textContent="Tell us what needs fixing."; return; }
+        var btn=el("hSend"); btn.disabled=true;
+        fetch(API+"/api/staff/hours/request",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({date:el("hDate").value,message:t})})
+          .then(function(r){ if(r.status===401){ gone(r); throw 0; } return r.json().then(function(x){ if(!r.ok) throw new Error(x.error||"Could not send it."); }); })
+          .then(function(){ loadHours(); })
+          .catch(function(e){ btn.disabled=false; if(e) el("hSent").textContent=e.message; });
+      };
+    }
+    el("hPrev").onclick=function(){ if(hData){ hPeriod=hData.period.prev; loadHours(); } };
+    el("hNext").onclick=function(){ if(hData){ hPeriod=hData.period.next; loadHours(); } };
     // ---- boot: verify session ----
     fetch(API+"/api/auth/me",{credentials:"include"})
       .then(function(res){ if(res.status===401){ gone(res); throw 1; } if(!res.ok) throw 0; return res.json(); })
       .then(function(m){
         me=m; cursor=todayStr(); IDLE.start();
         el("controls").classList.remove("hide");
+        if(m.technician_id){ el("toHours").classList.remove("hide"); if(hoursOn()) route(); } // T35
         SB=window.LBStaffBooking({api:API, fetch:function(u,o){ return fetch(u,o).then(function(r){ if(r.status===401) gone(r); return r; }); },
           esc:esc, role:m.role, techId:m.technician_id, onDone:sbDone});
         if(m.role==="admin"){

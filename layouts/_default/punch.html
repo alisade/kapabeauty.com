@@ -1,0 +1,128 @@
+{{- $s := site.Data.studio -}}
+<!DOCTYPE html>
+<html lang="{{ site.LanguageCode | default "en-us" }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Clock in or out - {{ $s.name }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#F6F1EB">
+  <meta name="format-detection" content="telephone=no">
+{{ partial "team-head.html" . }}
+  <style>
+    /* T35: phone first. One status, one or two big buttons. */
+    .wrap{max-width:520px;padding-top:28px}
+    body{font-size:16px;-webkit-tap-highlight-color:transparent}
+    .pcard{padding:26px 22px;text-align:center}
+    .eyebrow{color:var(--accent);font-size:12.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
+    .hi{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.15}
+    .state{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 16px;border-radius:999px;background:var(--well);color:var(--muted);font-size:16px;font-weight:600}
+    .state.in{background:#E8F1EC;color:var(--ok)}.state.meal{background:#FBF3DF;color:var(--warn)}
+    .state i{width:10px;height:10px;border-radius:50%;background:currentColor;display:inline-block}
+    .acts{display:grid;gap:12px;margin-top:24px}
+    .big{min-height:64px;font-size:19px;border-radius:999px;width:100%}
+    .big.alt{background:transparent;color:var(--ink);border-color:var(--edge)}
+    .big.alt:hover{color:var(--accent);border-color:var(--accent);background:var(--tint)}
+    .note{margin-top:18px;padding:12px 16px;border-radius:var(--r-in);background:var(--well);font-size:15px;text-align:left}
+    .note.err{background:#FBF1EF;color:var(--err);border:1px solid var(--err-line);font-weight:500}
+    .note.warn{background:#FBF6E6;color:var(--warn);border:1px solid var(--warn-line)}
+    .note.ok{background:#EEF5F0;color:var(--ok);border:1px solid var(--ok-line);font-weight:500}
+    .tick{width:84px;height:84px;border-radius:50%;margin:4px auto 16px;display:grid;place-items:center;background:var(--ok);color:#fff;box-shadow:0 12px 28px rgba(47,107,74,.28)}
+    .done-t{font-family:var(--serif);font-size:28px;font-weight:700;line-height:1.2}
+    .done-s{font-size:17px;color:var(--muted);margin-top:6px}
+    .links{display:flex;justify-content:center;gap:6px 18px;flex-wrap:wrap;margin-top:22px;font-size:14px}
+    .links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+    .pskel{height:180px}
+  </style>
+</head>
+<body>
+  <header class="bar"><div class="bar-in">
+    <a class="brand" href="/" title="Go to the website">{{ if $s.avatar }}<img src="{{ $s.avatar }}" alt="">{{ end }}<b>La Belle</b></a>
+    <nav aria-label="Account"><a href="/staff/">My schedule</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="card pcard" id="box" aria-live="polite"><div class="skel pskel" aria-hidden="true"></div></div>
+  </main>
+
+{{ partial "idle-timeout.html" . }}
+  <script>
+  (function(){
+    var API="{{ $s.bookingApiURL }}".replace(/\/+$/,"");
+    var el=function(id){ return document.getElementById(id); };
+    var box=el("box");
+    // The code from the iPad's QR. Taken off the address bar right away, so the link is not kept
+    // in the history or shared; it only works for about a minute anyway.
+    var code=(new URLSearchParams(location.search)).get("c")||"";
+    if(code) history.replaceState(null,"",location.pathname);
+    var st=null, busy=false, started=false;
+    var IDLE=window.LBIdle({api:API, onSignedOut:function(){ signin(); }});
+    function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+    var TICK='<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    var LABEL={in:"Clock in", meal_start:"Start meal break", meal_end:"End meal break", out:"Clock out"};
+    function stateLine(d){
+      if(d.state==="in") return '<span class="state in"><i></i>Clocked in since '+esc(d.since_label)+'</span>';
+      if(d.state==="meal") return '<span class="state meal"><i></i>On a meal break since '+esc(d.since_label)+'</span>';
+      return '<span class="state"><i></i>Clocked out</span>';
+    }
+    function links(){ return '<p class="links"><a href="/staff/#hours">My hours</a><a href="/staff/">My schedule</a></p>'; }
+    function show(d, note, kind){
+      st=d;
+      // The main next step first (clock in, end the meal break, clock out); a meal break start is the quieter choice.
+      var acts=(d.actions||[]).slice().sort(function(a,b){ return (a==="meal_start")-(b==="meal_start"); }).map(function(k){
+        return '<button class="btn big'+(k==="meal_start"?' alt':'')+'" data-k="'+esc(k)+'"'+(busy?' disabled':'')+'>'+(busy?'<span class="spin" aria-hidden="true"></span>':esc(LABEL[k]||k))+'</button>'; }).join("");
+      box.innerHTML='<p class="eyebrow">Team clock</p><h1 class="hi">Hi '+esc(d.first_name||d.name||"")+'</h1>'+stateLine(d)+
+        (d.missing_out?'<div class="note warn">Your last shift has no clock out. The owner will fix it; you can clock in now.</div>':'')+
+        (acts?'<div class="acts">'+acts+'</div>':'')+
+        (note?'<div class="note '+(kind||"")+'" role="'+(kind==="err"?"alert":"status")+'">'+esc(note)+'</div>':'')+links();
+    }
+    function message(title, text, kind){
+      box.innerHTML='<p class="eyebrow">Team clock</p><h1 class="hi">'+esc(title)+'</h1>'+(text?'<div class="note '+(kind||"")+'">'+esc(text)+'</div>':'')+links();
+    }
+    // Not signed in: through Google sign-in and back here, with the code.
+    function signin(){
+      IDLE.stop();
+      var next="/punch/"+(code?"?c="+encodeURIComponent(code):"");
+      var href="/login/?next="+encodeURIComponent(next);
+      if(code){ location.replace(href); return; }
+      box.innerHTML='<p class="eyebrow">Team clock</p><h1 class="hi">Sign in to clock in</h1><div class="note">Use your studio Google account. You only need to do this once on this phone.</div>'+
+        '<div class="acts"><a class="btn big" href="'+esc(href)+'">Sign in</a></div>';
+    }
+    function start(){ if(!started){ started=true; IDLE.start(); } }
+    function load(){
+      fetch(API+"/api/punch/status"+(code?"?c="+encodeURIComponent(code):""),{credentials:"include",cache:"no-store"}).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if(r.status===401) return signin();
+          start();
+          if(r.status===403&&d.reason==="code") return d.name?show(Object.assign({},d,{actions:[]}),d.error,"err"):message("Scan again",d.error,"err");
+          if(r.status===403) return message("You are not on the clock",d.error,"warn");
+          if(!r.ok) return message("Something went wrong",d.error||"Please scan the code again.","err");
+          show(d, d.message||"");
+        });
+      },function(){ message("No connection","We can't reach the booking system. Check your internet and scan again.","err"); });
+    }
+    function punch(kind){
+      if(busy) return;
+      busy=true; show(st);
+      fetch(API+"/api/punch",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:code,kind:kind})}).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          busy=false;
+          if(r.status===401) return signin();
+          if(r.status===201){
+            box.innerHTML='<div class="tick">'+TICK+'</div><p class="done-t">'+esc(d.first_name||"You")+', you '+esc(d.done)+'</p><p class="done-s">at '+esc(d.label)+'</p>'+
+              (d.warnings||[]).map(function(w){ return '<div class="note warn">'+esc(w)+'</div>'; }).join("")+links();
+            code=""; // used: the next punch needs a new scan
+            return;
+          }
+          if(d.reason==="code") return show(Object.assign({},st,{actions:[]}), d.error, "err");
+          if(d.state) return show(d, d.error, "err");
+          show(st, d.error||"That did not go through. Scan the code again.", "err");
+        });
+      },function(){ busy=false; show(st, "No connection. Check your internet and try again.", "err"); });
+    }
+    box.addEventListener("click",function(e){ var b=e.target.closest("button[data-k]"); if(!b||b.disabled) return; e.preventDefault(); punch(b.getAttribute("data-k")); });
+    load();
+  })();
+  </script>
+</body>
+</html>
