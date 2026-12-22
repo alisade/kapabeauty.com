@@ -18,7 +18,7 @@ export const CASES = [
   ["%2Fcheckin%2F%3Fsignin%3D1", ORIGIN + "/checkin/?signin=1"], // T25: the link now, so the desk takes the new sign-in
   ["/staff/?day=1", ORIGIN + "/staff/?day=1"],
   ["%2Fpunch%2F%3Fc%3De309ffc7a4f2.1hismm.0-MCBN-9Rc2YTxFa5JS-KQ", ORIGIN + "/punch/?c=e309ffc7a4f2.1hismm.0-MCBN-9Rc2YTxFa5JS-KQ"], // T35: a scan while signed out
-  ["%2Fpunch%2F%3Fh%3De309ffc7a4f2.1hismm.tavq2g.0-MCBN-9Rc2YTxFa5JS-KQ", ORIGIN + "/punch/?h=e309ffc7a4f2.1hismm.tavq2g.0-MCBN-9Rc2YTxFa5JS-KQ"], // T35: the hold after an idle sign-out
+  ["%2Fpunch%2F%3Fheld%3D1", ORIGIN + "/punch/?held=1"], // T35: back from sign-in to finish a clock-in (the hold is a cookie)
   ["//evil.com", ""],
   ["%2F%2Fevil.com", ""],                           // decodes to //evil.com
   ["/%2F/evil.com", ""],                            // decodes to ///evil.com
