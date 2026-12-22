@@ -1543,7 +1543,7 @@
           '<div class="fld"><label>List order</label><input class="t-sort" type="number" value="'+(t.sort||0)+'"></div>'+
           '<div class="fld wide"><label>Short bio</label><input class="t-bio" value="'+esc(t.bio||"")+'"></div>'+
           '<div class="fld wide"><label>Photo URL (optional)</label><input class="t-photo" value="'+esc(t.photo_url||"")+'"></div>'+
-          '<div class="fld wide"><label>Employment</label><select class="t-emp"><option value="">Not set</option><option value="hourly"'+(t.employment_type==="hourly"?' selected':'')+'>W-2 hourly (non-exempt)</option><option value="salaried"'+(t.employment_type==="salaried"?' selected':'')+'>W-2 salaried (exempt)</option></select>'+
+          '<div class="fld wide"><label>Employment</label><select class="t-emp"><option value="">Not set</option><option value="hourly"'+(t.employment_type==="hourly"?' selected':'')+'>W-2 hourly (non-exempt)</option><option value="salaried"'+(t.employment_type==="salaried"?' selected':'')+'>W-2 salaried (exempt)</option>'+(t.employment_type&&t.employment_type!=="hourly"&&t.employment_type!=="salaried"?'<option value="'+esc(t.employment_type)+'" selected>(unknown: '+esc(t.employment_type)+')</option>':'')+'</select>'+
             '<p class="muted" style="margin-top:6px">Only hourly employees clock in at the studio iPad; salaried exempt employees are not on the clock. Please confirm each person\'s classification with the accountant.</p></div>'+
           (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
@@ -1568,15 +1568,19 @@
         if(emailChanged && !confirmEmailChange(a, next)) return;
         emailMsg("");
         var save=q(".t-save");
-        postAdmin("/api/admin/technician",{id:t.id,name:q(".t-name").value.trim(),bio:q(".t-bio").value.trim()||undefined,photo_url:q(".t-photo").value.trim()||undefined,sort:parseInt(q(".t-sort").value,10)||0,active:!!t.active,employment_type:q(".t-emp").value},save,q(".t-msg"),
-          emailChanged ? function(){
+        // T38: the employment type is sent only when the admin changed it, so a stale page or a
+        // stored value this page does not know is never cleared by saving the rest of the profile.
+        var emp=q(".t-emp").value, empSend=emp!==(t.employment_type||"")?emp:undefined;
+        var emailDone=emailChanged ? function(){
             save.disabled=true; setRowMsg(q(".t-msg"),"Saving email...",false);
             saveLoginEmail(a, next).then(function(res){
               save.disabled=false;
               if(!res.ok){ setRowMsg(q(".t-msg"),"Profile saved. The email was not changed.",true); emailMsg(res.error); q(".t-email").focus(); return; }
               loadAccounts();
             });
-          } : null,
+          } : null;
+        postAdmin("/api/admin/technician",{id:t.id,name:q(".t-name").value.trim(),bio:q(".t-bio").value.trim()||undefined,photo_url:q(".t-photo").value.trim()||undefined,sort:parseInt(q(".t-sort").value,10)||0,active:!!t.active,employment_type:empSend},save,q(".t-msg"),
+          function(d){ if(empSend!==undefined) t.employment_type=empSend||null; if(emailDone) emailDone(d); },
           // If the profile save fails, the email step never runs: say so by the field too.
           emailChanged ? function(){ emailMsg("Email not changed."); } : null);
       };
