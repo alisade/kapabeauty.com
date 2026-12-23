@@ -40,6 +40,14 @@
     .hreq textarea{width:100%;min-height:76px;border:1px solid var(--edge);border-radius:var(--r-in);padding:10px 12px;font:inherit;font-size:15px;margin-top:8px}
     .hreq .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
     .hreq li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.hreq li:first-child{border-top:0}
+    /* T36: My pay (read-only; estimated until the owner closes the period) */
+    .psum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:18px 20px}
+    .psum b{font-family:var(--serif);font-size:26px}
+    .pline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 20px;border-top:1px solid var(--line);font-size:14px}.pline:first-child{border-top:0}
+    .pline .pl{font-weight:600}.pline .pa{text-align:right;font-weight:600}.pline .pn{grid-column:1 / -1;color:var(--muted);font-size:13px}
+    .pline.nw .pl,.pline.nw .pa{color:var(--muted)}
+    .ptot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 16px;padding:16px 20px;border-top:1px solid var(--line)}
+    .ptot div{font-size:13px;color:var(--muted)}.ptot b{display:block;font-size:15px;color:var(--ink);font-weight:600}
     @media (max-width:640px){.picker,.picker select{width:100%}.step{width:100%;margin:0;justify-content:space-between}.controls{justify-content:space-between}.seg button{min-height:40px}.step button{width:44px;height:44px}}
   </style>
 </head>
@@ -65,6 +73,7 @@
       <button class="btn ghost sm" id="todayBtn">Today</button>
       <button class="btn sm" id="newBkBtn" type="button">New booking</button>
       <a class="btn ghost sm hide" href="#hours" id="toHours">My hours</a>
+      <a class="btn ghost sm hide" href="#pay" id="toPay">My pay</a>
       <div class="step">
         <button id="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
         <span class="rangelbl" id="rangeLbl" aria-live="polite"></span>
@@ -90,6 +99,19 @@
       </div>
       <div id="hMsg" class="msg"></div>
       <div id="hBody"></div>
+    </section>
+    <!-- T36: My pay. This pay period's gross pay, line by line, and tips (read-only, own pay only). -->
+    <section id="payView" class="hide">
+      <div class="controls">
+        <a class="btn ghost sm" href="#">Back to my schedule</a>
+        <div class="step">
+          <button id="pPrev" aria-label="Previous pay period"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <span class="rangelbl" id="pLbl" aria-live="polite"></span>
+          <button id="pNext" aria-label="Next pay period"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </div>
+      <div id="pMsg" class="msg"></div>
+      <div id="pBody"></div>
     </section>
   </main>
 
@@ -243,13 +265,16 @@
     // ---- T35: My hours ----
     var hPeriod="", hData=null;
     function hoursOn(){ return location.hash==="#hours" && me && me.technician_id; }
+    function payOn(){ return location.hash==="#pay" && me && me.technician_id; } // T36
     function route(){
-      var on=!!hoursOn();
-      el("hoursView").classList.toggle("hide", !on);
+      var hOn=!!hoursOn(), pOn=!!payOn(), on=hOn||pOn;
+      el("hoursView").classList.toggle("hide", !hOn);
+      el("payView").classList.toggle("hide", !pOn);
       ["controls","glance","msg","list","sbPanel"].forEach(function(id){ if(on) el(id).classList.add("hide"); });
       if(!on){ el("controls").classList.remove("hide"); ["glance","msg","list"].forEach(function(id){ el(id).classList.remove("hide"); }); }
-      el("title").firstChild.textContent=on?"My hours ":(me&&me.role==="admin"?"Schedule ":"My schedule ");
-      if(on) loadHours();
+      el("title").firstChild.textContent=hOn?"My hours ":pOn?"My pay ":(me&&me.role==="admin"?"Schedule ":"My schedule ");
+      if(hOn) loadHours();
+      if(pOn) loadPay();
     }
     window.addEventListener("hashchange", function(){ if(me) route(); });
     function hm(m){ return Math.floor(m/60)+":"+pad(m%60); }
@@ -290,6 +315,36 @@
           .catch(function(e){ btn.disabled=false; if(e) el("hSent").textContent=e.message; });
       };
     }
+    // ---- T36: My pay (own statement only; estimated until the owner closes the period) ----
+    var pPeriod="", pData=null;
+    function payMoney(c){ c=c||0; return (c<0?"-":"")+"$"+(Math.abs(c)/100).toFixed(2); }
+    function loadPay(){
+      el("pMsg").textContent=""; el("pBody").innerHTML='<div class="card" style="overflow:hidden" aria-hidden="true"><div class="skel"></div><div class="skel"></div></div>';
+      fetch(API+"/api/staff/pay"+(pPeriod?"?period="+encodeURIComponent(pPeriod):""),{credentials:"include"})
+        .then(function(r){ if(r.status===401){ gone(r); throw 0; } return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||"Could not load your pay."); return d; }); })
+        .then(renderPay)
+        .catch(function(e){ el("pBody").innerHTML=""; if(e){ el("pMsg").textContent=e.message||"Could not load."; el("pMsg").className="msg err"; } });
+    }
+    function renderPay(d){
+      pData=d; pPeriod=d.period.id; el("pLbl").textContent=d.period.label;
+      var b=el("pBody"), st=d.statement, h="";
+      var when=d.estimated?'<span class="badge warn">Estimate: the owner has not closed this period yet</span>':'<span class="badge ok">Final for the accountant</span>';
+      if(!st){ b.innerHTML='<div class="card empty"><b>No pay to show</b>'+esc(d.message||"")+'</div>'; return; }
+      var T=st.totals||{};
+      h+='<div class="card psum"><span class="muted">Gross pay this period</span><b>'+esc(payMoney(T.gross_cents))+'</b>'+when+
+        '<span class="muted" style="flex-basis:100%">Paid by '+esc(d.period.due_label)+'. Taxes and deductions are worked out by the accountant, so the amount you receive is less.</span></div>';
+      if(st.hours) h+='<div class="card ptot" style="margin-top:14px"><div>Regular hours<b>'+esc((st.hours.regular_minutes/60).toFixed(2))+'</b></div><div>Overtime (1.5x)<b>'+esc((st.hours.ot_minutes/60).toFixed(2))+'</b></div><div>Double time (2x)<b>'+esc((st.hours.dt_minutes/60).toFixed(2))+'</b></div></div>';
+      h+='<div class="card" style="margin-top:14px">'+(st.lines.length?st.lines.map(function(l){
+        var nw=l.kind==="tips"||l.kind==="reimbursement";
+        return '<div class="pline'+(nw?' nw':'')+'"><span class="pl">'+esc(l.label||l.kind)+(l.late?' <span class="badge warn">late</span>':'')+'</span><span class="pa">'+esc(payMoney(l.amount_cents))+'</span>'+(l.note?'<span class="pn">'+esc(l.note)+'</span>':'')+'</div>';
+      }).join(""):'<div class="empty"><b>Nothing yet this period</b></div>')+
+        '<div class="ptot"><div>Gross wages<b>'+esc(payMoney(T.gross_cents))+'</b></div><div>Tips (yours, not wages)<b>'+esc(payMoney(T.tips_cents))+'</b></div>'+(T.reimbursements_cents?'<div>Reimbursements<b>'+esc(payMoney(T.reimbursements_cents))+'</b></div>':'')+'</div></div>';
+      if((st.visits||[]).length) h+='<div class="card hreq" style="margin-top:14px"><h3>Completed visits</h3><ul>'+st.visits.map(function(v){ return '<li><b>'+esc(fmtDay(v.date))+'</b>: '+esc(v.label||"Visit")+' '+esc(payMoney(v.amount_cents))+(v.late?' <span class="badge warn">late</span>':'')+'</li>'; }).join("")+'</ul></div>';
+      h+='<p class="muted" style="margin-top:14px">Questions about your pay? Ask the owner before payday.</p>';
+      b.innerHTML=h;
+    }
+    el("pPrev").onclick=function(){ if(pData){ pPeriod=pData.period.prev; loadPay(); } };
+    el("pNext").onclick=function(){ if(pData){ pPeriod=pData.period.next; loadPay(); } };
     el("hPrev").onclick=function(){ if(hData){ hPeriod=hData.period.prev; loadHours(); } };
     el("hNext").onclick=function(){ if(hData){ hPeriod=hData.period.next; loadHours(); } };
     // ---- boot: verify session ----
@@ -298,7 +353,7 @@
       .then(function(m){
         me=m; cursor=todayStr(); IDLE.start();
         el("controls").classList.remove("hide");
-        if(m.technician_id){ el("toHours").classList.remove("hide"); if(hoursOn()) route(); } // T35
+        if(m.technician_id){ el("toHours").classList.remove("hide"); el("toPay").classList.remove("hide"); if(hoursOn()||payOn()) route(); } // T35, T36
         SB=window.LBStaffBooking({api:API, fetch:function(u,o){ return fetch(u,o).then(function(r){ if(r.status===401) gone(r); return r; }); },
           esc:esc, role:m.role, techId:m.technician_id, onDone:sbDone});
         if(m.role==="admin"){

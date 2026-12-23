@@ -64,6 +64,30 @@
     details.ts-hist summary{cursor:pointer;font-weight:600;padding:16px 22px;font-family:var(--serif);font-size:17px}
     details.ts-hist ul{padding:0 22px 16px}
     @media (max-width:640px){.ts-day{grid-template-columns:minmax(0,1fr) auto;padding:12px 16px}.ts-day .sh{grid-column:1 / -1;grid-row:2}.ts-head{padding:16px 16px 10px}}
+    /* T36: payroll */
+    .pay-tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px;margin-top:6px}
+    .pay-tot div{font-size:13px;color:var(--muted)}.pay-tot b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+    .pay-tbl td,.pay-tbl th{white-space:nowrap}.pay-tbl td.num,.pay-tbl th.num{text-align:right}
+    .pay-tbl tr.pay-detail td{white-space:normal;background:var(--well);font-weight:400;padding:14px 16px}
+    .pay-wrap{overflow-x:auto;padding:4px 24px 18px}
+    .pay-lines{width:100%;border-collapse:collapse;font-size:13.5px}
+    .pay-lines td{padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}.pay-lines tr:first-child td{border-top:0}
+    .pay-lines td.num{text-align:right;white-space:nowrap}.pay-lines .nt{color:var(--muted);font-size:12.5px}
+    .pay-lines tr.nw td{color:var(--muted)}
+    .pay-sub{margin-top:14px}.pay-sub h4{font-size:13px;font-weight:600;margin-bottom:6px}
+    .pay-blk li{list-style:none;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}.pay-blk li:first-child{border-top:0}
+    .pay-hist li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.pay-hist li:first-child{border-top:0}
+    .pb-list li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.pb-list li:first-child{border-top:0}
+    .pb-list li.void{color:var(--muted);text-decoration:line-through}
+    @media (max-width:640px){.pay-wrap{padding:4px 16px 16px}.pay-tbl td,.pay-tbl th{white-space:normal}}
+    @media print{
+      .bar,.tabs,.toolbar,.headrow,.pay-noprint,.rowbtns,#msg{display:none!important}
+      body,.card{background:#fff!important;box-shadow:none!important}
+      .card{border:1px solid #ccc!important;break-inside:avoid}
+      .pay-tbl tr.pay-detail{display:table-row!important}
+      .pay-print-head{display:block!important}
+    }
+    .pay-print-head{display:none;font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:8px}
     .setup-sec{margin-top:18px;padding:22px 24px}
     .setup-sec.flush{padding:0;overflow:hidden}
     .sec-head{padding:22px 24px 12px}
@@ -240,6 +264,7 @@
       <button class="tab" id="tabSetup">Services &amp; hours</button>
       <button class="tab" id="tabAccounts">Team</button>
       <button class="tab" id="tabTimes">Timesheets</button>
+      <button class="tab" id="tabPay">Payroll</button>
       <button class="tab" id="tabPromos">Promo codes</button>
       <button class="tab" id="tabGifts">Gift cards</button>
       <button class="tab" id="tabSignups">Signups</button>
@@ -293,6 +318,16 @@
       <button class="btn ghost sm" id="tsNext" type="button" aria-label="Next pay period"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
       <button class="btn ghost" id="tsCsv" type="button">Download CSV</button>
       <button class="btn" id="tsPunchBtn" type="button" aria-expanded="false">Clock someone in or out</button>
+    </div>
+
+    <!-- T36: payroll toolbar -->
+    <div class="toolbar hide" id="payToolbar">
+      <button class="btn ghost sm" id="payPrev" type="button" aria-label="Previous pay period"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <b id="payLabel" aria-live="polite"></b>
+      <button class="btn ghost sm" id="payNext" type="button" aria-label="Next pay period"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+      <span id="payStatus"></span>
+      <button class="btn ghost" id="payCsv" type="button">Export CSV</button>
+      <button class="btn ghost" id="payPrint" type="button">Print summary</button>
     </div>
 
     <!-- promos toolbar -->
@@ -726,7 +761,7 @@
     var curTab="bookings";
     function showTab(which){
       var prevTab=curTab; curTab=which;
-      var T={bookings:"tabBookings",clients:"tabClients",signups:"tabSignups",setup:"tabSetup",accounts:"tabAccounts",times:"tabTimes",promos:"tabPromos",gifts:"tabGifts"};
+      var T={bookings:"tabBookings",clients:"tabClients",signups:"tabSignups",setup:"tabSetup",accounts:"tabAccounts",times:"tabTimes",pay:"tabPay",promos:"tabPromos",gifts:"tabGifts"};
       Object.keys(T).forEach(function(k){ var t=el(T[k]), on=k===which; t.classList.toggle("tab-on", on); if(on){ t.setAttribute("aria-current","page"); t.scrollIntoView({block:"nearest",inline:"center"}); } else t.removeAttribute("aria-current"); });
       el("pageTitle").textContent=el(T[which]).textContent;
       el("toolbar").classList.toggle("hide", which!=="bookings");
@@ -737,6 +772,7 @@
       el("setupToolbar").classList.toggle("hide", which!=="setup");
       el("acctToolbar").classList.toggle("hide", which!=="accounts");
       el("timesToolbar").classList.toggle("hide", which!=="times"); // T35
+      el("payToolbar").classList.toggle("hide", which!=="pay"); // T36
       el("promoToolbar").classList.toggle("hide", which!=="promos");
       el("giftToolbar").classList.toggle("hide", which!=="gifts");
       el("list").innerHTML=""; setMsg("");
@@ -747,6 +783,7 @@
       else if(which==="promos") loadPromos();
       else if(which==="gifts") loadGiftcards();
       else if(which==="times") loadTimesheets();
+      else if(which==="pay") loadPayroll();
       else loadAccounts();
     }
 
@@ -1388,14 +1425,18 @@
     // ---- accounts + technicians (unified) ----
     var ALLSERVICES=[], STUDIOHOURS={}, acctSel=null, newLogin=null;
     var SELF=null; // the signed-in admin's own account id (from /api/admin/accounts)
+    var PAYBASES={}, PAYTODAY=""; // T36: pay bases per technician (history, newest first)
     function loadAccounts(){
       if(!authed()) return;
       setMsg(""); skeleton();
       Promise.all([
         authFetch(api()+"/api/admin/accounts").then(function(r){ if(r.status===401) throw new Error("Your sign-in has expired. Please sign in again."); if(!r.ok) throw new Error("Request failed ("+r.status+")."); return r.json(); }),
         authFetch(api()+"/api/admin/technicians").then(function(r){ return r.ok?r.json():{technicians:[]}; }),
-        authFetch(api()+"/api/config").then(function(r){ return r.ok?r.json():{services:[]}; })
-      ]).then(function(res){ setMsg(""); ALLSERVICES=res[2].services||[]; STUDIOHOURS=res[2].hours||{}; SELF=res[0].self||null; renderAccounts(res[0].accounts||[], res[1].technicians||[]); })
+        authFetch(api()+"/api/config").then(function(r){ return r.ok?r.json():{services:[]}; }),
+        authFetch(api()+"/api/admin/payroll/bases").then(function(r){ return r.ok?r.json():{bases:[]}; }).catch(function(){ return {bases:[]}; }) // T36
+      ]).then(function(res){ setMsg(""); ALLSERVICES=res[2].services||[]; STUDIOHOURS=res[2].hours||{}; SELF=res[0].self||null;
+        PAYBASES={}; (res[3].bases||[]).forEach(function(b){ (PAYBASES[b.technician_id]=PAYBASES[b.technician_id]||[]).push(b); }); PAYTODAY=res[3].today||"";
+        renderAccounts(res[0].accounts||[], res[1].technicians||[]); })
         .catch(function(e){ setMsg(e.message||"Could not load.", true); el("list").innerHTML=""; });
     }
     function renderAccounts(accts, techs){
@@ -1550,6 +1591,7 @@
           (a?'<div class="fld wide"><label>Login email</label><input class="t-email" id="t-email-'+esc(t.id)+'" type="email" autocapitalize="none" aria-describedby="t-emsg-'+esc(t.id)+'" value="'+esc(a.login)+'"><p class="muted hint" style="margin-top:6px">'+esc(LOGIN_HINT)+'</p><div class="t-emsg" id="t-emsg-'+esc(t.id)+'" role="status"></div></div>':'')+
         '</div>'+
         '<div class="rowbtns"><button class="btn t-save">Save</button>'+(t.active?'<button class="btn ghost sm t-del">Deactivate</button>':'<button class="btn ghost sm t-react">Reactivate</button>')+'<button class="btn danger t-offboard">Offboard tech</button><span class="t-msg" role="status"></span></div>'+
+        '<div class="block"><h4>Pay</h4><p class="muted">How they are paid, from a date. A change is a new entry from its date; the history is kept and the Payroll tab uses the one in force on each day.</p><div class="t-pay"></div></div>'+
         '<div class="block"><h4>Sign-in</h4><p class="muted">Lets them see their own schedule. They sign in with Google using this email.</p><div class="login">'+(a
           ? '<span class="id">'+esc(a.login)+'</span>'+acctBadges(a)+(a.active
               ? '<button class="btn ghost sm p-reset">Reset Google link</button>'
@@ -1617,6 +1659,7 @@
       if(q(".p-reset")) q(".p-reset").onclick=function(){ resetGoogleLink(a, q(".p-reset"), q(".t-msg")); };
       if(q(".p-react")) q(".p-react").onclick=function(){ reactivateLogin(a, q(".p-react"), q(".t-msg")); };
       if(q(".p-addlogin")) q(".p-addlogin").onclick=function(){ var email=prompt("Email for "+t.name+"'s login.\n\n"+LOGIN_HINT); if(!email) return; postAdmin("/api/admin/accounts",{login:email.trim(),role:"technician",technician_id:t.id},q(".p-addlogin"),q(".t-msg"),function(res){ if(res&&res.login) alert("Login added for "+t.name+".\n\nThey sign in with Google using "+res.login+"."); loadAccounts(); }); };
+      payBasisBlock(t, q(".t-pay"));
       var svcWrap=q(".t-svcs");
       ALLSERVICES.forEach(function(s){ var checked=(t.service_ids||[]).indexOf(s.id)>=0; var lbl=document.createElement("label"); lbl.className="cl"; lbl.innerHTML='<input type="checkbox" value="'+esc(s.id)+'"'+(checked?' checked':'')+'> '+esc(s.label); svcWrap.appendChild(lbl); });
       svcWrap.addEventListener("change",function(){ var ids=[]; svcWrap.querySelectorAll("input:checked").forEach(function(x){ ids.push(x.value); }); postAdmin("/api/admin/technician/services",{id:t.id,service_ids:ids},q(".t-save"),q(".t-msg"),null); });
@@ -1624,6 +1667,52 @@
       var offWrap=q(".t-off"); (t.timeoff||[]).forEach(function(o){ offWrap.appendChild(techOffRow(t,o)); });
       q(".to-add").onclick=function(){ var d=q(".to-date").value; if(!d){ setRowMsg(q(".t-msg"),"Pick a date for time off",true); return; } var payload={id:t.id,date:d,reason:q(".to-reason").value.trim()||undefined}; if(q(".to-start").value) payload.start_min=timeToMin(q(".to-start").value); if(q(".to-end").value) payload.end_min=timeToMin(q(".to-end").value); postAdmin("/api/admin/technician/timeoff",payload,q(".to-add"),q(".t-msg"),function(){ loadAccounts(); }); };
       return card;
+    }
+    // ---- T36: a technician's pay basis (effective-dated; history kept) ----
+    var PAYKIND_LABELS={hourly:"Hourly",hourly_commission:"Hourly plus commission",commission_min:"Commission with an hourly minimum",salary:"Salary (exempt)"};
+    function payMoney(c){ c=c||0; return (c<0?"-":"")+"$"+(Math.abs(c)/100).toFixed(2); }
+    function dollarsToCents(v){ v=String(v||"").replace(/[$,\s]/g,""); if(!/^-?\d+(\.\d{1,2})?$/.test(v)) return null; return Math.round(parseFloat(v)*100); }
+    function basisText(b){
+      var parts=[PAYKIND_LABELS[b.kind]||b.kind];
+      if(b.kind==="salary") parts.push(payMoney(b.salary_cents)+" a year");
+      else parts.push((b.kind==="commission_min"?"minimum ":"")+payMoney(b.hourly_cents)+"/h");
+      if(b.commission_pct) parts.push(b.commission_pct+"% commission");
+      return parts.join(", ");
+    }
+    function payBasisBlock(t, wrap){
+      var hist=PAYBASES[t.id]||[], type=t.employment_type;
+      if(!type){ wrap.innerHTML='<p class="muted">Set the employment type above first.</p>'; return; }
+      var kinds=type==="salaried"?["salary"]:["hourly","hourly_commission","commission_min"];
+      var live=hist.filter(function(b){ return !b.voided_at; });
+      wrap.innerHTML=(hist.length?'<ul class="pb-list">'+hist.map(function(b){
+          var current=!b.voided_at&&live.filter(function(x){ return x.effective_from<=PAYTODAY; })[0]===b;
+          return '<li class="'+(b.voided_at?'void':'')+'"><b>From '+esc(shortDay(b.effective_from))+'</b>: '+esc(basisText(b))+(current?' <span class="badge ok">current</span>':'')+(!b.voided_at&&b.effective_from>PAYTODAY?' <span class="badge">upcoming</span>':'')+
+            (b.note?' <span class="muted">- '+esc(b.note)+'</span>':'')+(b.voided_at?' <span class="muted">(removed: '+esc(b.void_reason||"")+')</span>':' <button type="button" class="btn ghost sm pb-del" data-id="'+esc(b.id)+'">Remove</button>')+'</li>';
+        }).join("")+'</ul>':'<p class="muted">No pay basis yet. The Payroll tab cannot close a period until one is set.</p>')+
+        '<div class="fgrid" style="margin-top:12px"><div class="fld"><label>How they are paid</label><select class="pb-kind">'+kinds.map(function(k){ return '<option value="'+k+'">'+esc(PAYKIND_LABELS[k])+'</option>'; }).join("")+'</select></div>'+
+          '<div class="fld pb-h"><label class="pb-hl">Hourly rate ($)</label><input class="pb-hourly" inputmode="decimal" placeholder="20.00"></div>'+
+          '<div class="fld pb-c"><label>Commission (%)</label><input class="pb-pct" inputmode="decimal" placeholder="40"></div>'+
+          '<div class="fld pb-s"><label>Salary per year ($)</label><input class="pb-salary" inputmode="decimal" placeholder="78000"></div>'+
+          '<div class="fld"><label>Takes effect</label><input type="date" class="pb-from" value="'+esc(PAYTODAY)+'"></div>'+
+          '<div class="fld wide"><label>Note (optional)</label><input class="pb-note" maxlength="300" placeholder="Raise after review"></div></div>'+
+        '<div class="rowbtns"><button type="button" class="btn sm pb-save">Save pay basis</button><span class="pb-msg" role="status"></span></div>';
+      var q=function(x){ return wrap.querySelector(x); };
+      function sync(){ var k=q(".pb-kind").value;
+        q(".pb-h").classList.toggle("hide", k==="salary"); q(".pb-s").classList.toggle("hide", k!=="salary"); q(".pb-c").classList.toggle("hide", k==="hourly");
+        q(".pb-hl").textContent=k==="commission_min"?"Hourly minimum ($)":"Hourly rate ($)"; }
+      q(".pb-kind").onchange=sync; sync();
+      q(".pb-save").onclick=function(){
+        var k=q(".pb-kind").value, body={technician_id:t.id,kind:k,effective_from:q(".pb-from").value,note:q(".pb-note").value.trim()||undefined};
+        if(k==="salary"){ body.salary_cents=dollarsToCents(q(".pb-salary").value); if(body.salary_cents==null){ setRowMsg(q(".pb-msg"),"Enter the salary per year.",true); return; } }
+        else { body.hourly_cents=dollarsToCents(q(".pb-hourly").value); if(body.hourly_cents==null){ setRowMsg(q(".pb-msg"),"Enter the hourly amount.",true); return; } }
+        if(k!=="hourly"&&q(".pb-pct").value.trim()!=="") body.commission_pct=Number(q(".pb-pct").value.trim());
+        postAdmin("/api/admin/payroll/bases",body,q(".pb-save"),q(".pb-msg"),function(d){ if(d&&d.warnings&&d.warnings.length) alert(d.warnings.join("\n")); loadAccounts(); });
+      };
+      wrap.querySelectorAll(".pb-del").forEach(function(b){ b.onclick=function(){
+        var r=prompt("Why remove this pay basis? (It stays in the history.)"); if(r===null) return;
+        if(r.trim().length<3){ setRowMsg(q(".pb-msg"),"Please give a reason.",true); return; }
+        postAdmin("/api/admin/payroll/bases/remove",{id:b.getAttribute("data-id"),reason:r.trim()},b,q(".pb-msg"),function(){ loadAccounts(); });
+      }; });
     }
     function techHoursRow(t, wd){
       var custom=t.hours&&t.hours[wd]; var open=custom?t.hours[wd][0]:null, close=custom?t.hours[wd][1]:null;
@@ -1794,6 +1883,155 @@
         postAdmin("/api/admin/timesheets/edit",{punch_id:id,remove:true,reason:r},q(".te-del"),q(".te-msg"),function(){ tsEditing=""; loadTimesheets(); }); };
       q(".te-reason").focus();
     }
+    // ---- T36: Payroll (gross pay per person per pay period, for the accountant; no tax or net pay) ----
+    // Open periods are computed live (an estimate); a closed period shows the numbers stored at close.
+    var payPeriod="", payData=null, payShown={};
+    function payH(m){ return m==null?"":(m/60).toFixed(2); }
+    function loadPayroll(){
+      if(!authed()) return;
+      setMsg(""); skeleton();
+      getJSON("/api/admin/payroll"+(payPeriod?"?period="+encodeURIComponent(payPeriod):"")).then(renderPayroll)
+        .catch(function(e){ setMsg(e.message||"Could not load.", true); el("list").innerHTML=""; });
+    }
+    function payCsv(){
+      if(!authed()||!payData) return;
+      var btn=el("payCsv"), orig=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+      var name="payroll-"+payData.period.id+(payData.period.status==="closed"?"":"-estimate")+".csv";
+      authFetch(api()+"/api/admin/payroll?format=csv&period="+encodeURIComponent(payData.period.id)).then(function(r){ if(!r.ok) throw new Error("failed"); return r.blob(); })
+        .then(function(b){ btn.disabled=false; btn.innerHTML=orig; var u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u); })
+        .catch(function(){ btn.disabled=false; btn.innerHTML=orig; setMsg("Could not download the CSV.", true); });
+    }
+    function payFlags(fs){ var d=payData||{}; return (fs||[]).length?' '+fs.map(function(f){ return '<span class="badge warn">'+esc((d.flag_labels||{})[f]||f)+'</span>'; }).join(" "):''; }
+    function payTypeLabel(s){ return s.employment_type==="salaried"?"Salaried (exempt)":"Hourly (non-exempt)"; }
+    function renderPayroll(d){
+      payData=d; payPeriod=d.period.id; el("payLabel").textContent=d.period.label;
+      var P=d.period, closed=P.status==="closed", T=d.totals||{}, list=el("list"); list.innerHTML="";
+      el("payStatus").innerHTML=closed?'<span class="badge ok">Closed</span>':'<span class="badge warn">Open: estimate</span>';
+      // Summary, payday, close / reopen.
+      var sm=document.createElement("div"); sm.className="card setup-sec";
+      sm.innerHTML='<div class="pay-print-head">Payroll summary, '+esc(P.label)+'</div><h3>Pay period '+esc(P.label)+'</h3>'+
+        '<p class="hint muted">'+(closed?'Closed '+esc(new Date(P.closed_at).toLocaleString())+(P.closed_by?' by '+esc(P.closed_by):'')+'. These numbers are stored and do not change; later corrections go into the next period as adjustments.'
+          :'Open: the numbers are an estimate and change as hours, visits, tips and adjustments come in. Close the period to freeze them for the accountant.')+
+        (P.reopened_reason&&!closed?' Reopened: '+esc(P.reopened_reason)+'.':'')+'</p>'+
+        '<p><b>Wages due by '+esc(P.due_label)+'</b> <span class="muted">(California: the 1st-15th by the 26th; the 16th-end by the 10th of the next month)</span></p>'+
+        '<div class="pay-tot"><div>Gross wages<b>'+esc(payMoney(T.gross_cents))+'</b></div><div>Tips (not wages)<b>'+esc(payMoney(T.tips_cents))+'</b></div><div>Reimbursements<b>'+esc(payMoney(T.reimbursements_cents))+'</b></div>'+
+          '<div>Hours (reg / OT / DT)<b>'+esc(payH(T.regular_minutes))+' / '+esc(payH(T.ot_minutes))+' / '+esc(payH(T.dt_minutes))+'</b></div></div>'+
+        '<div class="rowbtns">'+(closed?'<button type="button" class="btn ghost pay-reopen">Reopen period</button>':'<button type="button" class="btn pay-close"'+((d.blockers||[]).length?' disabled title="Fix the items below first"':'')+'>Close period</button>')+'<span class="pay-msg" role="status"></span></div>';
+      var q=function(x){ return sm.querySelector(x); };
+      if(q(".pay-close")) q(".pay-close").onclick=function(){
+        if(!confirm("Close "+P.label+"?\n\nThe numbers are stored for the accountant and stop changing. Later corrections go into the next period."))return;
+        var btn=q(".pay-close");
+        postAdmin("/api/admin/payroll/close",{period:P.id},btn,q(".pay-msg"),function(){ loadPayroll(); },function(){ loadPayroll(); });
+      };
+      if(q(".pay-reopen")) q(".pay-reopen").onclick=function(){
+        var r=prompt("Why reopen "+P.label+"? (Logged. The stored numbers are dropped and computed again.)"); if(r===null) return;
+        if(r.trim().length<3){ setRowMsg(q(".pay-msg"),"Please give a reason.",true); return; }
+        postAdmin("/api/admin/payroll/reopen",{period:P.id,reason:r.trim()},q(".pay-reopen"),q(".pay-msg"),function(){ loadPayroll(); });
+      };
+      list.appendChild(sm);
+      // What must be fixed before closing.
+      if((d.blockers||[]).length){
+        var bk=document.createElement("div"); bk.className="card setup-sec pay-noprint";
+        bk.innerHTML='<h3>Before closing ('+d.blockers.length+')</h3><ul class="pay-blk">'+d.blockers.map(function(b,i){
+          return '<li><span class="badge warn">'+esc(b.label)+'</span> '+esc(b.text||"")+(b.kind==="meal_unreviewed"?' <button type="button" class="btn ghost sm" data-meal="'+i+'" data-dec="premium">Pay the meal premium</button> <button type="button" class="btn ghost sm" data-meal="'+i+'" data-dec="cleared">Clear the flag</button> <span class="mr-msg" role="status"></span>':'')+'</li>';
+        }).join("")+'</ul>';
+        bk.querySelectorAll("[data-meal]").forEach(function(btn){ btn.onclick=function(){ mealReview(d.blockers[+btn.getAttribute("data-meal")], btn.getAttribute("data-dec"), btn, btn.parentNode.querySelector(".mr-msg")); }; });
+        list.appendChild(bk);
+      }
+      // Per person.
+      var tb=document.createElement("div"); tb.className="card setup-sec flush";
+      var sts=d.statements||[];
+      tb.innerHTML='<div class="sec-head"><h3>Per person <span class="muted">'+sts.length+'</span></h3><p class="hint muted">Tap a name to see every line and how it was worked out.</p></div>'+
+        (sts.length?'<div class="pay-wrap"><table class="tbl pay-tbl"><thead><tr><th>Name</th><th>Type</th><th class="num">Reg h</th><th class="num">OT h</th><th class="num">DT h</th><th class="num">Commission</th><th class="num">Premiums</th><th class="num">Tips</th><th class="num">Adjustments</th><th class="num">Gross wages</th></tr></thead><tbody>'+
+          sts.map(function(s){
+            var t=s.totals, h=s.hours, open=!!payShown[s.technician_id];
+            return '<tr><td><button type="button" class="pt" data-pay="'+esc(s.technician_id)+'" aria-expanded="'+open+'">'+esc(s.name)+'</button>'+payFlags(s.flags)+'</td><td data-l="Type">'+esc(payTypeLabel(s))+'</td>'+
+              '<td class="num" data-l="Regular h">'+esc(h?payH(h.regular_minutes):"-")+'</td><td class="num" data-l="OT h">'+esc(h?payH(h.ot_minutes):"-")+'</td><td class="num" data-l="DT h">'+esc(h?payH(h.dt_minutes):"-")+'</td>'+
+              '<td class="num" data-l="Commission">'+esc(payMoney(t.commission_cents))+'</td><td class="num" data-l="Premiums">'+esc(payMoney(t.premiums_cents))+'</td><td class="num" data-l="Tips">'+esc(payMoney(t.tips_cents))+'</td>'+
+              '<td class="num" data-l="Adjustments">'+esc(payMoney(t.adjustments_cents))+'</td><td class="num" data-l="Gross wages"><b>'+esc(payMoney(t.gross_cents))+'</b></td></tr>'+
+              '<tr class="pay-detail'+(open?'':' hide')+'" data-detail="'+esc(s.technician_id)+'"><td colspan="10">'+payDetail(s, d)+'</td></tr>';
+          }).join("")+'<tr><td><b>Total</b></td><td></td><td class="num" data-l="Regular h">'+esc(payH(T.regular_minutes))+'</td><td class="num" data-l="OT h">'+esc(payH(T.ot_minutes))+'</td><td class="num" data-l="DT h">'+esc(payH(T.dt_minutes))+'</td>'+
+            '<td class="num" data-l="Commission">'+esc(payMoney(T.commission_cents))+'</td><td class="num" data-l="Premiums">'+esc(payMoney(T.premiums_cents))+'</td><td class="num" data-l="Tips">'+esc(payMoney(T.tips_cents))+'</td><td class="num" data-l="Adjustments">'+esc(payMoney(T.adjustments_cents))+'</td><td class="num" data-l="Gross wages"><b>'+esc(payMoney(T.gross_cents))+'</b></td></tr>'+
+          '</tbody></table></div>':'<div class="empty" style="padding:0 24px 22px"><b>Nobody to pay in this period</b>Set each technician\'s employment type and pay basis on the Team tab.</div>');
+      tb.querySelectorAll("[data-pay]").forEach(function(b){ b.onclick=function(){ var id=b.getAttribute("data-pay"); payShown[id]=!payShown[id]; b.setAttribute("aria-expanded",String(!!payShown[id])); tb.querySelector('[data-detail="'+CSS.escape(id)+'"]').classList.toggle("hide",!payShown[id]); }; });
+      tb.querySelectorAll("[data-adjdel]").forEach(function(b){ b.onclick=function(){ if(!confirm("Remove this adjustment?")) return; postAdmin("/api/admin/payroll/adjustments/remove",{id:b.getAttribute("data-adjdel")},b,b.nextElementSibling,function(){ loadPayroll(); }); }; });
+      tb.querySelectorAll("[data-mealday]").forEach(function(b){ b.onclick=function(){ var x=b.getAttribute("data-mealday").split("|"); mealReview({technician_id:x[0],date:x[1]}, b.getAttribute("data-dec"), b, b.parentNode.querySelector(".mr-msg")); }; });
+      list.appendChild(tb);
+      if(!closed) list.appendChild(payEntry(d));
+      // The minimum wage rows (California; add next year's each January).
+      var mw=document.createElement("div"); mw.className="card setup-sec pay-noprint";
+      mw.innerHTML='<h3>Minimum wage</h3><p class="hint muted">Used for the minimum wage check, non-productive time (AB 1513) and the exempt salary check (2 x the minimum wage x 2,080 h: '+esc(payMoney(d.exempt_threshold_cents))+' a period now). Thousand Oaks follows the state rate as far as we know; please confirm with the accountant.</p>'+
+        '<ul class="pay-hist">'+(d.min_wages||[]).map(function(m){ return '<li><b>From '+esc(shortDay(m.effective_from))+'</b>: '+esc(payMoney(m.cents))+' an hour</li>'; }).join("")+'</ul>'+
+        '<div class="fgrid" style="margin-top:12px"><div class="fld"><label>Takes effect</label><input type="date" class="mw-from"></div><div class="fld"><label>Per hour ($)</label><input class="mw-cents" inputmode="decimal" placeholder="17.40"></div><div class="fld wide"><label>Note</label><input class="mw-note" maxlength="300" placeholder="California minimum wage 2028"></div></div>'+
+        '<div class="rowbtns"><button type="button" class="btn ghost sm mw-save">Add minimum wage</button><span class="mw-msg" role="status"></span></div>';
+      mw.querySelector(".mw-save").onclick=function(){ var c=dollarsToCents(mw.querySelector(".mw-cents").value); if(c==null){ setRowMsg(mw.querySelector(".mw-msg"),"Enter the rate per hour.",true); return; }
+        postAdmin("/api/admin/payroll/min-wage",{effective_from:mw.querySelector(".mw-from").value,cents:c,note:mw.querySelector(".mw-note").value.trim()||undefined},mw.querySelector(".mw-save"),mw.querySelector(".mw-msg"),function(){ loadPayroll(); }); };
+      list.appendChild(mw);
+      // Close and reopen history.
+      var hi=document.createElement("details"); hi.className="card ts-hist pay-noprint"; hi.style.marginTop="18px";
+      hi.innerHTML='<summary>Close and reopen history ('+(d.events||[]).length+')</summary>'+((d.events||[]).length?'<ul class="ts-list">'+d.events.map(function(e){ return '<li><b>'+(e.action==="close"?"Closed":"Reopened")+'</b> '+esc(new Date(e.at).toLocaleString())+(e.by_login?' by '+esc(e.by_login):'')+(e.reason?'<br><span class="muted">Reason: '+esc(e.reason)+'</span>':'')+'</li>'; }).join("")+'</ul>':'<p class="muted" style="padding:0 22px 16px">Not closed yet.</p>');
+      list.appendChild(hi);
+    }
+    function payDetail(s, d){
+      var closed=d.period.status==="closed";
+      var h='<table class="pay-lines"><tbody>'+s.lines.map(function(l){
+        var u=l.unit&&l.quantity===1&&/s$/.test(l.unit)?l.unit.slice(0,-1):l.unit;
+        var q=l.quantity==null?"":(l.unit==="h"?Number(l.quantity).toFixed(2)+" h":l.quantity+(u?" "+u:""));
+        var nw=l.kind==="tips"||l.kind==="reimbursement";
+        return '<tr class="'+(nw?'nw':'')+'"><td><b>'+esc(l.label||l.kind)+'</b>'+(l.late?' <span class="badge warn">late</span>':'')+(l.note?'<div class="nt">'+esc(l.note)+'</div>':'')+'</td><td class="num">'+esc(q)+'</td><td class="num">'+(l.rate_cents!=null?esc(payMoney(l.rate_cents))+(l.unit==="h"?"/h":""):"")+'</td><td class="num"><b>'+esc(payMoney(l.amount_cents))+'</b></td></tr>';
+      }).join("")+(s.lines.length?'':'<tr><td class="muted">No lines.</td></tr>')+'</tbody></table>';
+      if(s.employment_type==="salaried"&&s.exempt_threshold_cents) h+='<p class="muted" style="margin-top:8px">Exempt salary check: at least '+esc(payMoney(s.exempt_threshold_cents))+' a period.</p>';
+      if((s.weeks||[]).length) h+='<div class="pay-sub"><h4>Regular rate of pay by workweek</h4>'+s.weeks.map(function(w){ return esc("Week of "+shortDay(w.start)+": "+payMoney(w.regular_rate_cents)+"/h over "+payH(w.minutes)+" h"); }).join("<br>")+'</div>';
+      if((s.meal_days||[]).length) h+='<div class="pay-sub"><h4>Meal break flags</h4>'+s.meal_days.map(function(m){
+        return '<div>'+esc(fmtDay(m.date))+': '+(m.decision==="cleared"?'cleared ('+esc(m.reason||"")+')':m.decision==="premium"?'premium paid':'<b>not reviewed</b>')+
+          (closed?'':' <button type="button" class="btn ghost sm" data-mealday="'+esc(s.technician_id+"|"+m.date)+'" data-dec="premium">Pay premium</button> <button type="button" class="btn ghost sm" data-mealday="'+esc(s.technician_id+"|"+m.date)+'" data-dec="cleared">Clear</button> <span class="mr-msg" role="status"></span>')+'</div>';
+      }).join("")+'</div>';
+      if((s.visits||[]).length) h+='<div class="pay-sub"><h4>Completed visits ('+s.visits.length+')</h4>'+s.visits.map(function(v){ return esc(shortDay(v.date)+"  "+(v.reference||"")+"  "+(v.label||"")+"  "+payMoney(v.amount_cents)+(v.commission_pct?"  ("+v.commission_pct+"%)":""))+(v.late?' <span class="badge warn">late</span>':''); }).join("<br>")+'</div>';
+      var adj=(d.adjustments||[]).filter(function(a){ return a.technician_id===s.technician_id; });
+      if(adj.length&&!closed) h+='<div class="pay-sub pay-noprint"><h4>Adjustments entered</h4>'+adj.map(function(a){ return '<div>'+esc((d.adjustment_kinds||{})[a.kind]||a.kind)+': '+esc(a.hours!=null?a.hours+" h on "+shortDay(a.date):payMoney(a.amount_cents))+' <span class="muted">- '+esc(a.reason)+'</span> <button type="button" class="btn ghost sm" data-adjdel="'+esc(a.id)+'">Remove</button><span class="mr-msg" role="status"></span></div>'; }).join("")+'</div>';
+      return h;
+    }
+    function mealReview(b, decision, btn, msgEl){
+      var body={technician_id:b.technician_id,date:b.date,decision:decision};
+      if(decision==="cleared"){ var r=prompt("Why clear this meal break flag? (For example: a signed on-duty meal agreement.)"); if(r===null) return; if(r.trim().length<3){ setRowMsg(msgEl,"Please give a reason.",true); return; } body.reason=r.trim(); }
+      postAdmin("/api/admin/payroll/meal-review",body,btn,msgEl,function(){ loadPayroll(); });
+    }
+    // Tips (one amount per person per day) and adjustments for this period.
+    function payEntry(d){
+      var c=document.createElement("div"); c.className="card setup-sec pay-noprint";
+      var techOpts=(d.technicians||[]).map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join("");
+      var kinds=d.adjustment_kinds||{};
+      var lastDay=d.period.end<d.today?d.period.end:d.today;
+      c.innerHTML='<h3>Tips</h3><p class="hint muted">One amount per person per day, cash and card together. Tips are theirs: reported separately, never counted as wages. Entering a day again replaces it; 0 removes it.</p>'+
+        '<div class="fgrid"><div class="fld"><label>Technician</label><select class="tp-tech">'+techOpts+'</select></div><div class="fld"><label>Day</label><input type="date" class="tp-day" min="'+esc(d.period.start)+'" max="'+esc(lastDay)+'" value="'+esc(lastDay>=d.period.start?lastDay:"")+'"></div>'+
+          '<div class="fld"><label>Tips ($)</label><input class="tp-amt" inputmode="decimal" placeholder="45.00"></div></div>'+
+        '<div class="rowbtns"><button type="button" class="btn sm tp-save"'+(techOpts?'':' disabled')+'>Save tips</button><span class="tp-msg" role="status"></span></div>'+
+        ((d.tips||[]).length?'<ul class="pay-hist" style="margin-top:10px">'+d.tips.map(function(x){ var t=(d.technicians||[]).filter(function(y){ return y.id===x.technician_id; })[0]; return '<li>'+esc(shortDay(x.day))+': <b>'+esc(t?t.name:x.technician_id)+'</b> '+esc(payMoney(x.amount_cents))+'</li>'; }).join("")+'</ul>':'')+
+        '<h3 class="next">Adjustments</h3><p class="hint muted">Product commission (counts in the regular rate for overtime), bonus, correction (negative to take back), reimbursement (not wages), or a missed rest break (hours at the regular rate, hourly employees). A reason is required.</p>'+
+        '<div class="fgrid"><div class="fld"><label>Technician</label><select class="aj-tech">'+techOpts+'</select></div><div class="fld"><label>Kind</label><select class="aj-kind">'+Object.keys(kinds).map(function(k){ return '<option value="'+esc(k)+'">'+esc(kinds[k])+'</option>'; }).join("")+'</select></div>'+
+          '<div class="fld aj-a"><label>Amount ($)</label><input class="aj-amt" inputmode="decimal" placeholder="25.00"></div>'+
+          '<div class="fld aj-h hide"><label>Hours</label><input class="aj-hours" inputmode="decimal" value="1"></div><div class="fld aj-h hide"><label>Day</label><input type="date" class="aj-date" min="'+esc(d.period.start)+'" max="'+esc(d.period.end)+'"></div>'+
+          '<div class="fld wide"><label>Reason</label><input class="aj-reason" maxlength="300" placeholder="Retail sales, Dec 1-15"></div></div>'+
+        '<div class="rowbtns"><button type="button" class="btn sm aj-save"'+(techOpts?'':' disabled')+'>Add adjustment</button><span class="aj-msg" role="status"></span></div>';
+      var q=function(x){ return c.querySelector(x); };
+      q(".tp-save").onclick=function(){ var a=dollarsToCents(q(".tp-amt").value); if(a==null||a<0){ setRowMsg(q(".tp-msg"),"Enter the tips in dollars.",true); return; }
+        postAdmin("/api/admin/payroll/tips",{technician_id:q(".tp-tech").value,day:q(".tp-day").value,amount_cents:a},q(".tp-save"),q(".tp-msg"),function(){ loadPayroll(); }); };
+      function sync(){ var h=q(".aj-kind").value==="rest_break_premium"; c.querySelectorAll(".aj-h").forEach(function(x){ x.classList.toggle("hide",!h); }); q(".aj-a").classList.toggle("hide",h); }
+      q(".aj-kind").onchange=sync; sync();
+      q(".aj-save").onclick=function(){
+        var k=q(".aj-kind").value, body={period:d.period.id,technician_id:q(".aj-tech").value,kind:k,reason:q(".aj-reason").value.trim()};
+        if(body.reason.length<3){ setRowMsg(q(".aj-msg"),"Please give a reason.",true); return; }
+        if(k==="rest_break_premium"){ body.hours=Number(q(".aj-hours").value||1); body.date=q(".aj-date").value; }
+        else { body.amount_cents=dollarsToCents(q(".aj-amt").value); if(body.amount_cents==null){ setRowMsg(q(".aj-msg"),"Enter the amount.",true); return; } }
+        postAdmin("/api/admin/payroll/adjustments",body,q(".aj-save"),q(".aj-msg"),function(){ loadPayroll(); });
+      };
+      return c;
+    }
+    el("tabPay").onclick=function(){ showTab("pay"); }; // T36
+    el("payPrev").onclick=function(){ if(payData){ payPeriod=payData.period.prev; loadPayroll(); } };
+    el("payNext").onclick=function(){ if(payData){ payPeriod=payData.period.next; loadPayroll(); } };
+    el("payCsv").onclick=function(){ payCsv(); };
+    el("payPrint").onclick=function(){ window.print(); };
     el("tabBookings").onclick=function(){ showTab("bookings"); };
     el("tabSignups").onclick=function(){ showTab("signups"); };
     el("tabClients").onclick=function(){ showTab("clients"); };
@@ -1814,6 +2052,7 @@
       else if(curTab==="clients"){ if(clientView) openClient(clientView); else loadClients(); loadCampaignLog(); }
       else if(curTab==="signups") loadSubs();
       else if(curTab==="times") loadTimesheets();
+      else if(curTab==="pay") loadPayroll();
       else if(curTab==="setup") loadSetup();
       else if(curTab==="promos") loadPromos();
       else if(curTab==="gifts") loadGiftcards();
