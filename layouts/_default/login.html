@@ -1941,10 +1941,25 @@
       if((d.blockers||[]).length){
         var bk=document.createElement("div"); bk.className="card setup-sec pay-noprint";
         bk.innerHTML='<h3>Before closing ('+d.blockers.length+')</h3><ul class="pay-blk">'+d.blockers.map(function(b,i){
-          return '<li><span class="badge warn">'+esc(b.label)+'</span> '+esc(b.text||"")+(b.kind==="meal_unreviewed"?' <button type="button" class="btn ghost sm" data-meal="'+i+'" data-dec="premium">Pay the meal premium</button> <button type="button" class="btn ghost sm" data-meal="'+i+'" data-dec="cleared">Clear the flag</button> <span class="mr-msg" role="status"></span>':'')+'</li>';
+          return '<li><span class="badge warn">'+esc(b.label)+'</span> '+esc(b.text||"")+(b.kind==="meal_unreviewed"?' <button type="button" class="btn ghost sm" data-meal="'+i+'" data-dec="premium">Pay the meal premium</button> <button type="button" class="btn ghost sm" data-meal="'+i+'" data-dec="cleared">Clear the flag</button> <span class="mr-msg" role="status"></span>':'')+
+            (b.kind==="long_shift"&&b.punch_id?' <button type="button" class="btn ghost sm" data-long="'+i+'">The shift is real: confirm</button> <span class="mr-msg" role="status"></span>':'')+'</li>';
         }).join("")+'</ul>';
+        bk.querySelectorAll("[data-long]").forEach(function(btn){ btn.onclick=function(){
+          var b=d.blockers[+btn.getAttribute("data-long")];
+          var r=prompt("Why was this shift really this long? (Logged with your name.)"); if(r===null) return;
+          if(r.trim().length<3){ setRowMsg(btn.parentNode.querySelector(".mr-msg"),"Please give a reason.",true); return; }
+          postAdmin("/api/admin/payroll/long-shift",{punch_id:b.punch_id,reason:r.trim()},btn,btn.parentNode.querySelector(".mr-msg"),function(){ loadPayroll(); });
+        }; });
         bk.querySelectorAll("[data-meal]").forEach(function(btn){ btn.onclick=function(){ mealReview(d.blockers[+btn.getAttribute("data-meal")], btn.getAttribute("data-dec"), btn, btn.parentNode.querySelector(".mr-msg")); }; });
         list.appendChild(bk);
+      }
+      // Shifts over 16 hours confirmed as real.
+      if((d.long_shifts_confirmed||[]).length){
+        var ls=document.createElement("div"); ls.className="card setup-sec pay-noprint";
+        var nm=function(id){ var t=(d.technicians||[]).filter(function(y){ return y.id===id; })[0]; return t?t.name:id; };
+        ls.innerHTML='<h3>Long shifts confirmed ('+d.long_shifts_confirmed.length+')</h3><ul class="pay-hist">'+d.long_shifts_confirmed.map(function(x){
+          return '<li><b>'+esc(nm(x.technician_id))+'</b>, '+esc(shortDay(x.date))+': '+esc(x.reason)+' <span class="muted">('+esc(new Date(x.at).toLocaleString())+(x.by_login?' by '+esc(x.by_login):'')+')</span></li>'; }).join("")+'</ul>';
+        list.appendChild(ls);
       }
       // Visits paid by a closed period and refunded, cancelled or marked no-show since.
       if((d.notices||[]).length){
@@ -1990,7 +2005,11 @@
     // An entered adjustment as paid: the amount of its line (premiums are worked out from hours), and its day.
     function payAdjText(a, s){
       var l=(s.lines||[]).filter(function(x){ return x.adjustment_id===a.id; })[0];
-      var amt=payMoney(l?l.amount_cents:(a.amount_cents||0)), on=a.date?" on "+shortDay(a.date):"";
+      var on=a.date?" on "+shortDay(a.date):"";
+      // No line: not paid (a premium on a day paid by salary or with no pay basis, or a second one that day).
+      if(!l) return "not paid"+on+" ("+(s.flags&&s.flags.indexOf("premium_not_hourly")>=0?"that day is paid by salary; premiums are for hourly days":
+        s.flags&&s.flags.indexOf("no_basis")>=0?"no pay basis on that day":"already one that day")+")";
+      var amt=payMoney(l.amount_cents);
       if(a.kind==="split_shift_premium") return "1 h at the minimum wage"+on+": "+amt;
       if(a.kind==="rest_break_premium") return "1 h at the regular rate"+on+": "+amt;
       if(a.hours!=null) return a.hours+" h at the regular rate"+on+": "+amt;
