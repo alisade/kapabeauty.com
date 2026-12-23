@@ -1160,9 +1160,9 @@
       authFetch(api()+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
         .then(function(r){ return r.json().then(function(d){return {ok:r.ok,d:d}}); })
         .then(function(res){ btn.disabled=false; btn.innerHTML=orig;
-          if(!res.ok){ setRowMsg(msgEl,(res.d&&res.d.error)||"Save failed",true); if(failed) failed(); return; }
+          if(!res.ok){ setRowMsg(msgEl,(res.d&&res.d.error)||"Save failed",true); if(failed) failed(res.d); return; }
           setRowMsg(msgEl,"Saved",false); if(done) done(res.d);
-        }).catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(msgEl,"Network error",true); if(failed) failed(); });
+        }).catch(function(){ btn.disabled=false; btn.innerHTML=orig; setRowMsg(msgEl,"Network error",true); if(failed) failed({error:"Network error"}); });
     }
     function loadSetup(){
       if(!authed()) return;
@@ -1705,7 +1705,11 @@
         var k=q(".pb-kind").value, body={technician_id:t.id,kind:k,effective_from:q(".pb-from").value,note:q(".pb-note").value.trim()||undefined};
         if(k==="salary"){ body.salary_cents=dollarsToCents(q(".pb-salary").value); if(body.salary_cents==null){ setRowMsg(q(".pb-msg"),"Enter the salary per year.",true); return; } }
         else { body.hourly_cents=dollarsToCents(q(".pb-hourly").value); if(body.hourly_cents==null){ setRowMsg(q(".pb-msg"),"Enter the hourly amount.",true); return; } }
-        if(k!=="hourly"&&q(".pb-pct").value.trim()!=="") body.commission_pct=Number(q(".pb-pct").value.trim());
+        var pct=q(".pb-pct").value.trim().replace(/\s*%$/,"");
+        if(k!=="hourly"&&pct!==""){
+          if(!/^\d+(\.\d{1,2})?$/.test(pct)||Number(pct)>100){ setRowMsg(q(".pb-msg"),"Enter the commission as a percent from 0 to 100, for example 40 or 12.5.",true); return; }
+          body.commission_pct=Number(pct);
+        } else if(k==="hourly_commission"||k==="commission_min"){ setRowMsg(q(".pb-msg"),"Enter the commission percent.",true); return; }
         postAdmin("/api/admin/payroll/bases",body,q(".pb-save"),q(".pb-msg"),function(d){ if(d&&d.warnings&&d.warnings.length) alert(d.warnings.join("\n")); loadAccounts(); });
       };
       wrap.querySelectorAll(".pb-del").forEach(function(b){ b.onclick=function(){
@@ -1903,6 +1907,7 @@
     }
     function payFlags(fs){ var d=payData||{}; return (fs||[]).length?' '+fs.map(function(f){ return '<span class="badge warn">'+esc((d.flag_labels||{})[f]||f)+'</span>'; }).join(" "):''; }
     function payTypeLabel(s){ return s.employment_type==="salaried"?"Salaried (exempt)":"Hourly (non-exempt)"; }
+    var payCloseErr=null; // a refused close's message, shown again after the reload
     function renderPayroll(d){
       payData=d; payPeriod=d.period.id; el("payLabel").textContent=d.period.label;
       var P=d.period, closed=P.status==="closed", T=d.totals||{}, list=el("list"); list.innerHTML="";
@@ -1921,10 +1926,13 @@
       if(q(".pay-close")) q(".pay-close").onclick=function(){
         if(!confirm("Close "+P.label+"?\n\nThe numbers are stored for the accountant and stop changing. Later corrections go into the next period."))return;
         var btn=q(".pay-close");
-        postAdmin("/api/admin/payroll/close",{period:P.id},btn,q(".pay-msg"),function(){ loadPayroll(); },function(){ loadPayroll(); });
+        // A refusal reloads (the blockers may have changed) and keeps its message on screen.
+        postAdmin("/api/admin/payroll/close",{period:P.id},btn,q(".pay-msg"),function(){ loadPayroll(); },function(e){ payCloseErr={period:P.id,text:(e&&e.error)||"The period was not closed."}; loadPayroll(); });
       };
+      if(payCloseErr&&payCloseErr.period===P.id){ setRowMsg(q(".pay-msg"),payCloseErr.text,true); }
+      payCloseErr=null;
       if(q(".pay-reopen")) q(".pay-reopen").onclick=function(){
-        var r=prompt("Why reopen "+P.label+"? (Logged. The stored numbers are dropped and computed again.)"); if(r===null) return;
+        var r=prompt("Why reopen "+P.label+"? (Logged. The stored numbers are kept in the history and the period is computed again.)"); if(r===null) return;
         if(r.trim().length<3){ setRowMsg(q(".pay-msg"),"Please give a reason.",true); return; }
         postAdmin("/api/admin/payroll/reopen",{period:P.id,reason:r.trim()},q(".pay-reopen"),q(".pay-msg"),function(){ loadPayroll(); });
       };
@@ -1937,6 +1945,13 @@
         }).join("")+'</ul>';
         bk.querySelectorAll("[data-meal]").forEach(function(btn){ btn.onclick=function(){ mealReview(d.blockers[+btn.getAttribute("data-meal")], btn.getAttribute("data-dec"), btn, btn.parentNode.querySelector(".mr-msg")); }; });
         list.appendChild(bk);
+      }
+      // Visits paid by a closed period and refunded, cancelled or marked no-show since.
+      if((d.notices||[]).length){
+        var nt=document.createElement("div"); nt.className="card setup-sec pay-noprint";
+        nt.innerHTML='<h3>Check: paid, then reversed ('+d.notices.length+')</h3><p class="hint muted">Commission for these visits was paid in a closed period. If it should be taken back, add a correction below (nothing is entered for you). Closing this period marks them as seen.</p>'+
+          '<ul class="pay-blk">'+d.notices.map(function(n){ return '<li>'+(n.name?'<b>'+esc(n.name)+'</b>: ':'')+esc(n.text)+'</li>'; }).join("")+'</ul>';
+        list.appendChild(nt);
       }
       // Per person.
       var tb=document.createElement("div"); tb.className="card setup-sec flush";
@@ -1969,7 +1984,7 @@
       list.appendChild(mw);
       // Close and reopen history.
       var hi=document.createElement("details"); hi.className="card ts-hist pay-noprint"; hi.style.marginTop="18px";
-      hi.innerHTML='<summary>Close and reopen history ('+(d.events||[]).length+')</summary>'+((d.events||[]).length?'<ul class="ts-list">'+d.events.map(function(e){ return '<li><b>'+(e.action==="close"?"Closed":"Reopened")+'</b> '+esc(new Date(e.at).toLocaleString())+(e.by_login?' by '+esc(e.by_login):'')+(e.reason?'<br><span class="muted">Reason: '+esc(e.reason)+'</span>':'')+'</li>'; }).join("")+'</ul>':'<p class="muted" style="padding:0 22px 16px">Not closed yet.</p>');
+      hi.innerHTML='<summary>Close and reopen history ('+(d.events||[]).length+')</summary>'+((d.events||[]).length?'<ul class="ts-list">'+d.events.map(function(e){ return '<li><b>'+(e.action==="close"?"Closed":"Reopened")+'</b> '+esc(new Date(e.at).toLocaleString())+(e.by_login?' by '+esc(e.by_login):'')+(e.action==="close"&&e.gross_cents!=null?', gross wages stored '+esc(payMoney(e.gross_cents)):'')+(e.reason?'<br><span class="muted">Reason: '+esc(e.reason)+'</span>':'')+'</li>'; }).join("")+'</ul>':'<p class="muted" style="padding:0 22px 16px">Not closed yet.</p>');
       list.appendChild(hi);
     }
     function payDetail(s, d){
@@ -2007,22 +2022,35 @@
           '<div class="fld"><label>Tips ($)</label><input class="tp-amt" inputmode="decimal" placeholder="45.00"></div></div>'+
         '<div class="rowbtns"><button type="button" class="btn sm tp-save"'+(techOpts?'':' disabled')+'>Save tips</button><span class="tp-msg" role="status"></span></div>'+
         ((d.tips||[]).length?'<ul class="pay-hist" style="margin-top:10px">'+d.tips.map(function(x){ var t=(d.technicians||[]).filter(function(y){ return y.id===x.technician_id; })[0]; return '<li>'+esc(shortDay(x.day))+': <b>'+esc(t?t.name:x.technician_id)+'</b> '+esc(payMoney(x.amount_cents))+'</li>'; }).join("")+'</ul>':'')+
-        '<h3 class="next">Adjustments</h3><p class="hint muted">Product commission (counts in the regular rate for overtime), bonus, correction (negative to take back), reimbursement (not wages), or a missed rest break (hours at the regular rate, hourly employees). A reason is required.</p>'+
+        '<h3 class="next">Adjustments</h3><p class="hint muted">Product commission and a promised (non-discretionary) bonus count in the regular rate for overtime; a discretionary bonus and a reimbursement (not wages) do not; a correction (negative to take back) lets you choose. Premiums are entered by hand for hourly days: a missed rest break (1 hour at the regular rate, one a day), a split shift (1 hour at the minimum wage, one a day), and reporting time pay (hours at the regular rate, or an amount). A reason is required.</p>'+
         '<div class="fgrid"><div class="fld"><label>Technician</label><select class="aj-tech">'+techOpts+'</select></div><div class="fld"><label>Kind</label><select class="aj-kind">'+Object.keys(kinds).map(function(k){ return '<option value="'+esc(k)+'">'+esc(kinds[k])+'</option>'; }).join("")+'</select></div>'+
           '<div class="fld aj-a"><label>Amount ($)</label><input class="aj-amt" inputmode="decimal" placeholder="25.00"></div>'+
-          '<div class="fld aj-h hide"><label>Hours</label><input class="aj-hours" inputmode="decimal" value="1"></div><div class="fld aj-h hide"><label>Day</label><input type="date" class="aj-date" min="'+esc(d.period.start)+'" max="'+esc(d.period.end)+'"></div>'+
+          '<div class="fld aj-h hide"><label class="aj-hl">Hours</label><input class="aj-hours" inputmode="decimal" placeholder="1"></div><div class="fld aj-d hide"><label>Day</label><input type="date" class="aj-date" min="'+esc(d.period.start)+'" max="'+esc(d.period.end)+'"></div>'+
+          '<div class="fld aj-r hide"><label><input type="checkbox" class="aj-rr"> Counts in the regular rate</label></div>'+
           '<div class="fld wide"><label>Reason</label><input class="aj-reason" maxlength="300" placeholder="Retail sales, Dec 1-15"></div></div>'+
         '<div class="rowbtns"><button type="button" class="btn sm aj-save"'+(techOpts?'':' disabled')+'>Add adjustment</button><span class="aj-msg" role="status"></span></div>';
       var q=function(x){ return c.querySelector(x); };
       q(".tp-save").onclick=function(){ var a=dollarsToCents(q(".tp-amt").value); if(a==null||a<0){ setRowMsg(q(".tp-msg"),"Enter the tips in dollars.",true); return; }
         postAdmin("/api/admin/payroll/tips",{technician_id:q(".tp-tech").value,day:q(".tp-day").value,amount_cents:a},q(".tp-save"),q(".tp-msg"),function(){ loadPayroll(); }); };
-      function sync(){ var h=q(".aj-kind").value==="rest_break_premium"; c.querySelectorAll(".aj-h").forEach(function(x){ x.classList.toggle("hide",!h); }); q(".aj-a").classList.toggle("hide",h); }
+      var rules=d.adjustment_rules||{};
+      function rule(){ return rules[q(".aj-kind").value]||{}; }
+      function sync(){ var r=rule();
+        c.querySelectorAll(".aj-h").forEach(function(x){ x.classList.toggle("hide",!r.hours); });
+        c.querySelectorAll(".aj-d").forEach(function(x){ x.classList.toggle("hide",!(r.hours||r.per_day)); });
+        q(".aj-a").classList.toggle("hide",!!(r.hours&&!r.or_amount)||!!(r.per_day&&!r.hours));
+        q(".aj-r").classList.toggle("hide",!r.choose_rr);
+        q(".aj-hl").textContent=r.or_amount?"Hours (or leave empty and enter an amount)":"Hours"+(r.max_hours?" (up to "+r.max_hours+")":""); }
       q(".aj-kind").onchange=sync; sync();
       q(".aj-save").onclick=function(){
-        var k=q(".aj-kind").value, body={period:d.period.id,technician_id:q(".aj-tech").value,kind:k,reason:q(".aj-reason").value.trim()};
+        var k=q(".aj-kind").value, r=rule(), body={period:d.period.id,technician_id:q(".aj-tech").value,kind:k,reason:q(".aj-reason").value.trim()};
         if(body.reason.length<3){ setRowMsg(q(".aj-msg"),"Please give a reason.",true); return; }
-        if(k==="rest_break_premium"){ body.hours=Number(q(".aj-hours").value||1); body.date=q(".aj-date").value; }
-        else { body.amount_cents=dollarsToCents(q(".aj-amt").value); if(body.amount_cents==null){ setRowMsg(q(".aj-msg"),"Enter the amount.",true); return; } }
+        if(r.hours||r.per_day){ body.date=q(".aj-date").value; if(!body.date){ setRowMsg(q(".aj-msg"),"Choose the day.",true); return; } }
+        var hv=q(".aj-hours").value.trim();
+        if(r.hours&&!(r.or_amount&&hv==="")){
+          if(!/^\d+(\.\d+)?$/.test(hv)||Number(hv)<=0||(r.max_hours&&Number(hv)>r.max_hours)||Number(hv)*4!==Math.round(Number(hv)*4)){ setRowMsg(q(".aj-msg"),"Enter the hours as a number in quarter hours"+(r.max_hours?", up to "+r.max_hours:"")+".",true); return; }
+          body.hours=Number(hv);
+        } else if(!(r.per_day&&!r.hours)){ body.amount_cents=dollarsToCents(q(".aj-amt").value); if(body.amount_cents==null||body.amount_cents===0){ setRowMsg(q(".aj-msg"),"Enter the amount.",true); return; } }
+        if(r.choose_rr) body.in_regular_rate=q(".aj-rr").checked;
         postAdmin("/api/admin/payroll/adjustments",body,q(".aj-save"),q(".aj-msg"),function(){ loadPayroll(); });
       };
       return c;
