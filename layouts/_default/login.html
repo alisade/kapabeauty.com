@@ -1987,6 +1987,15 @@
       hi.innerHTML='<summary>Close and reopen history ('+(d.events||[]).length+')</summary>'+((d.events||[]).length?'<ul class="ts-list">'+d.events.map(function(e){ return '<li><b>'+(e.action==="close"?"Closed":"Reopened")+'</b> '+esc(new Date(e.at).toLocaleString())+(e.by_login?' by '+esc(e.by_login):'')+(e.action==="close"&&e.gross_cents!=null?', gross wages stored '+esc(payMoney(e.gross_cents)):'')+(e.reason?'<br><span class="muted">Reason: '+esc(e.reason)+'</span>':'')+'</li>'; }).join("")+'</ul>':'<p class="muted" style="padding:0 22px 16px">Not closed yet.</p>');
       list.appendChild(hi);
     }
+    // An entered adjustment as paid: the amount of its line (premiums are worked out from hours), and its day.
+    function payAdjText(a, s){
+      var l=(s.lines||[]).filter(function(x){ return x.adjustment_id===a.id; })[0];
+      var amt=payMoney(l?l.amount_cents:(a.amount_cents||0)), on=a.date?" on "+shortDay(a.date):"";
+      if(a.kind==="split_shift_premium") return "1 h at the minimum wage"+on+": "+amt;
+      if(a.kind==="rest_break_premium") return "1 h at the regular rate"+on+": "+amt;
+      if(a.hours!=null) return a.hours+" h at the regular rate"+on+": "+amt;
+      return amt+on;
+    }
     function payDetail(s, d){
       var closed=d.period.status==="closed";
       var h='<table class="pay-lines"><tbody>'+s.lines.map(function(l){
@@ -2003,7 +2012,7 @@
       }).join("")+'</div>';
       if((s.visits||[]).length) h+='<div class="pay-sub"><h4>Completed visits ('+s.visits.length+')</h4>'+s.visits.map(function(v){ return esc(shortDay(v.date)+"  "+(v.reference||"")+"  "+(v.label||"")+"  "+payMoney(v.amount_cents)+(v.commission_pct?"  ("+v.commission_pct+"%)":""))+(v.late?' <span class="badge warn">late</span>':''); }).join("<br>")+'</div>';
       var adj=(d.adjustments||[]).filter(function(a){ return a.technician_id===s.technician_id; });
-      if(adj.length&&!closed) h+='<div class="pay-sub pay-noprint"><h4>Adjustments entered</h4>'+adj.map(function(a){ return '<div>'+esc((d.adjustment_kinds||{})[a.kind]||a.kind)+': '+esc(a.hours!=null?a.hours+" h on "+shortDay(a.date):payMoney(a.amount_cents))+' <span class="muted">- '+esc(a.reason)+'</span> <button type="button" class="btn ghost sm" data-adjdel="'+esc(a.id)+'">Remove</button><span class="mr-msg" role="status"></span></div>'; }).join("")+'</div>';
+      if(adj.length&&!closed) h+='<div class="pay-sub pay-noprint"><h4>Adjustments entered</h4>'+adj.map(function(a){ return '<div>'+esc((d.adjustment_kinds||{})[a.kind]||a.kind)+': '+esc(payAdjText(a, s))+' <span class="muted">- '+esc(a.reason)+'</span> <button type="button" class="btn ghost sm" data-adjdel="'+esc(a.id)+'">Remove</button><span class="mr-msg" role="status"></span></div>'; }).join("")+'</div>';
       return h;
     }
     function mealReview(b, decision, btn, msgEl){
