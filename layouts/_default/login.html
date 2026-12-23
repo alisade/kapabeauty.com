@@ -1948,7 +1948,7 @@
           var b=d.blockers[+btn.getAttribute("data-long")];
           var r=prompt("Why was this shift really this long? (Logged with your name.)"); if(r===null) return;
           if(r.trim().length<3){ setRowMsg(btn.parentNode.querySelector(".mr-msg"),"Please give a reason.",true); return; }
-          postAdmin("/api/admin/payroll/long-shift",{punch_id:b.punch_id,reason:r.trim()},btn,btn.parentNode.querySelector(".mr-msg"),function(){ loadPayroll(); });
+          postAdmin("/api/admin/payroll/long-shift",{punch_id:b.punch_id,out_punch_id:b.out_punch_id,reason:r.trim()},btn,btn.parentNode.querySelector(".mr-msg"),function(){ loadPayroll(); });
         }; });
         bk.querySelectorAll("[data-meal]").forEach(function(btn){ btn.onclick=function(){ mealReview(d.blockers[+btn.getAttribute("data-meal")], btn.getAttribute("data-dec"), btn, btn.parentNode.querySelector(".mr-msg")); }; });
         list.appendChild(bk);
@@ -2006,9 +2006,8 @@
     function payAdjText(a, s){
       var l=(s.lines||[]).filter(function(x){ return x.adjustment_id===a.id; })[0];
       var on=a.date?" on "+shortDay(a.date):"";
-      // No line: not paid (a premium on a day paid by salary or with no pay basis, or a second one that day).
-      if(!l) return "not paid"+on+" ("+(s.flags&&s.flags.indexOf("premium_not_hourly")>=0?"that day is paid by salary; premiums are for hourly days":
-        s.flags&&s.flags.indexOf("no_basis")>=0?"no pay basis on that day":"already one that day")+")";
+      // No line: not paid, with the reason the calculation gives for this entry.
+      if(!l){ var u=(s.unpaid_adjustments||[]).filter(function(x){ return x.adjustment_id===a.id; })[0]; return "not paid"+on+(u?" ("+u.text+")":""); }
       var amt=payMoney(l.amount_cents);
       if(a.kind==="split_shift_premium") return "1 h at the minimum wage"+on+": "+amt;
       if(a.kind==="rest_break_premium") return "1 h at the regular rate"+on+": "+amt;
