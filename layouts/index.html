@@ -260,7 +260,7 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                     <!-- Hero photo: a different look on each page load (set by the script below). Only the chosen file is downloaded
                          before the page has loaded; after that the script crossfades to the next look every 8 seconds (T39). -->
                     <img id="hero-photo" alt="" class="w-full h-full object-cover object-[7.6%_50%] select-none" fetchpriority="high">
-                    <img id="hero-photo-b" alt="" aria-hidden="true" class="select-none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease">
+                    <img id="hero-photo-b" alt="" aria-hidden="true" class="select-none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;pointer-events:none">
                     <noscript><img alt="Woman with emerald and gold nails looking through torn paper" src="/images/hero-emerald-gold.webp" class="absolute inset-0 w-full h-full object-cover object-[7.6%_50%]"></noscript>
 
                     <!-- Avant-Garde Floating Editorial Caption Card in Warm Nude-Alabaster -->
@@ -307,8 +307,8 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                             // One photo is fetched at a time, in the background, and shown only once decoded
                             // (a photo that fails is skipped). Paused while the tab is hidden; off with reduced motion.
                             var EVERY = 8000;
-                            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                            if (reduce || !layer) return;
+                            var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+                            if ((mq && mq.matches) || !layer) return;
                             // The first photo stays underneath; the layer above it fades in to show the
                             // next look, and fades out again once the photo underneath holds the look after.
                             var cur = i, timer = null, busy = false, onTop = false;
@@ -325,8 +325,12 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                                 if (document.hidden || busy) return;
                                 busy = true;
                                 var next = (cur + 1) % looks.length;
-                                var pre = new Image();
+                                var pre = new Image(), done = false;
+                                // a request that never finishes must not stop the rotation for good
+                                var stall = setTimeout(function () { if (!done) { done = true; pre.onload = pre.onerror = null; busy = false; schedule(); } }, 20000);
                                 pre.onload = function () {
+                                    if (done) return;
+                                    done = true; clearTimeout(stall);
                                     var show = function () {
                                         if (!onTop) { setLook(layer, next, pre.src); hide(photo); layer.style.opacity = '1'; }
                                         else { setLook(photo, next, pre.src); hide(layer); layer.style.opacity = '0'; }
@@ -340,10 +344,16 @@ m519 -449 c261 -128 260 -565 -1 -680 -114 -51 -301 2 -379 107 -24 33 -24 35
                                     };
                                     if (pre.decode) pre.decode().then(show, show); else show();
                                 };
-                                pre.onerror = function () { cur = next; busy = false; schedule(); };
+                                pre.onerror = function () { if (done) return; done = true; clearTimeout(stall); cur = next; busy = false; schedule(); };
                                 pre.src = '/images/hero-' + looks[next][0] + '.webp';
                             }
-                            function schedule() { if (!timer && !document.hidden) timer = setTimeout(tick, EVERY); }
+                            var stopped = false;
+                            function schedule() { if (!stopped && !timer && !document.hidden) timer = setTimeout(tick, EVERY); }
+                            // reduced motion switched on mid-visit: stop where we are
+                            if (mq) {
+                                var onMq = function () { if (mq.matches) { stopped = true; if (timer) { clearTimeout(timer); timer = null; } } };
+                                if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+                            }
                             document.addEventListener('visibilitychange', function () {
                                 if (document.hidden) { if (timer) { clearTimeout(timer); timer = null; } }
                                 else schedule();
